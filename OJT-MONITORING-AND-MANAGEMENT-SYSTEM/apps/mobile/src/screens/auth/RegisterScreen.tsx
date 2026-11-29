@@ -116,7 +116,7 @@ export default function RegisterScreen({ navigation }: Props) {
       <Text style={g.group}>Your details</Text>
       {([
         { label: 'Full legal name', field: 'full_name', placeholder: 'Juan Dela Cruz', keyboard: 'default' },
-        { label: 'Institutional email', field: 'email', placeholder: 'username@cdm.edu.ph', keyboard: 'email-address' },
+        { label: 'Email address', field: 'email', placeholder: 'name@example.com', keyboard: 'email-address' },
         { label: 'Student number', field: 'student_number', placeholder: '2021-00001', keyboard: 'default' },
       ] as const).map(({ label, field, placeholder, keyboard }) => (
         <AuthInput

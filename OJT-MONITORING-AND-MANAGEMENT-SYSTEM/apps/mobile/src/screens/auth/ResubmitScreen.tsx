@@ -135,7 +135,7 @@ export default function ResubmitScreen({ navigation }: Props) {
 
             {!!error && <View style={s.alert}><Text style={s.alertText}>{error}</Text></View>}
 
-            <Text style={s.label}>Institutional Email</Text>
+            <Text style={s.label}>Email address</Text>
             <Text style={s.readOnly}>{details?.email}</Text>
             <Text style={s.help}>To change the email connected to this account, contact OJT Coordinator.</Text>
 
