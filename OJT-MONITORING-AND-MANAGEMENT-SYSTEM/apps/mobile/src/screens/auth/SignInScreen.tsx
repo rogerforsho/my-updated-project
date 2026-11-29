@@ -187,7 +187,7 @@ export default function SignInScreen({ navigation }: Props) {
 
   if (showForgot) return (
     <AuthShell headline="Reset your password." subline="Request a one-time reset link using your registered student email. Your password will be changed inside this app.">
-      <AuthInput label="Registered student email" value={email} onChangeText={setEmail} placeholder="student@cdm.edu.ph" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <AuthInput label="Registered student email" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       {!!resetMsg && <AuthAlert message={resetMsg} tone={resetOk ? 'info' : 'error'} />}
       <PrimaryButton label="Send Reset Link" onPress={handleReset} loading={resetLoading} />
       <SecondaryButton label="Return to Sign In" onPress={() => { setShowForgot(false); setResetMsg(''); }} />
@@ -213,8 +213,8 @@ export default function SignInScreen({ navigation }: Props) {
 
   return (
     <>
-      <AuthShell headline="Welcome back." subline="Sign in with your institutional email to log attendance and track your hours.">
-        <AuthInput label="Institutional email" value={email} onChangeText={setEmail} placeholder="username@cdm.edu.ph" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <AuthShell headline="Welcome." subline="Sign in with your email address to log attendance and track your hours.">
+        <AuthInput label="Email address" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
         <PasswordInput label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="current-password" />
         {!!error && <AuthAlert message={error} />}
         <PrimaryButton label="Sign In" onPress={handleSignIn} loading={loading} loadingLabel={loadingLabel} />
