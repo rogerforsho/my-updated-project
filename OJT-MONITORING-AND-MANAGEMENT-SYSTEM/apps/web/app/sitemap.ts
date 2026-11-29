@@ -5,7 +5,7 @@ import type { MetadataRoute } from 'next';
  * Only advertises public, indexable institutional endpoints. Internal authenticated routes are excluded.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ojt.cdm.edu.ph';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://cdm-ojt.com';
 
   return [
     {

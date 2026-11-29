@@ -7,7 +7,7 @@ import type { MetadataRoute } from 'next';
  * All authenticated student records, supervisor evaluations, coordinator actions, and admin portals are disallowed.
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ojt.cdm.edu.ph';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://cdm-ojt.com';
 
   return {
     rules: {

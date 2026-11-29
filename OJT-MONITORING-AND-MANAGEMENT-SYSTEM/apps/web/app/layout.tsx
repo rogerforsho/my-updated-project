@@ -18,7 +18,7 @@ const outfit = Outfit({
   weight: ["500", "600", "700", "800", "900"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ojt.cdm.edu.ph';
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://cdm-ojt.com';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
