@@ -2400,7 +2400,7 @@ test('createCompanyBranch explains an RLS refusal instead of a generic failure',
   };
   const denied = await run({ code: '42501' });
   assert.equal(denied.code, 'FORBIDDEN');
-  assert.match(denied.message, /pending practicum schedule/);
+  assert.match(denied.message, /active OJT Coordinator/);
   assert.equal((await run({ code: '23505' })).code, 'DUPLICATE_REQUEST');
   assert.equal((await run({ code: 'XX000' })).code, 'SERVER_FAILURE');
 });

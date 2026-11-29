@@ -204,6 +204,46 @@ async function main() {
   const kept = (await db.query(`SELECT branch_latitude, branch_longitude FROM public.company_requests WHERE request_id='${pinned}'`)).rows[0];
   assert.equal(Number(kept.branch_latitude), 14.7315);
   assert.equal(Number(kept.branch_longitude), 121.115);
+
+  const creationMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261129062904_allow_preplacement_hte_branches.sql'), 'utf8');
+  await db.exec(creationMigration);
+
+  // A Coordinator can prepare an active HTE's work location before any student submits a schedule.
+  await db.exec(`SELECT set_config('request.jwt.claim.sub','${ids[1]}',false); SET ROLE authenticated;`);
+  const prepared = await db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude,geofence_radius_meters,geofence_enabled)
+    VALUES ('${ids[3]}','Prepared Branch','11 New Road',14.75,121.14,50,true) RETURNING branch_id`);
+  const preparedId = prepared.rows[0].branch_id;
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM public.company_branches WHERE branch_id='${preparedId}'`)).rows[0].n, 1);
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','prepared branch','11 New Road',14.75,121.14)`), /uq_company_branches_name/);
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Bad Location','12 New Road',91,121.14)`));
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude,geofence_radius_meters)
+    VALUES ('${ids[3]}','Bad Radius','12 New Road',14.75,121.14,29)`), /geofence_radius_meters_check/);
+  await db.exec('RESET ROLE');
+  await db.exec(`UPDATE public.companies SET status='inactive' WHERE company_id='${ids[3]}'`);
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Inactive Branch','12 New Road',14.75,121.14)`));
+  await db.exec('RESET ROLE');
+  await db.exec(`UPDATE public.companies SET status='active' WHERE company_id='${ids[3]}'`);
+  await db.exec(`UPDATE public.users SET account_status='inactive' WHERE user_id='${ids[1]}'`);
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Inactive Coordinator Branch','12 New Road',14.75,121.14)`));
+  await db.exec('RESET ROLE');
+  await db.exec(`UPDATE public.users SET account_status='active' WHERE user_id='${ids[1]}'`);
+  await db.exec(`UPDATE public.staff_capability_grants SET revoked_at=now() WHERE user_id='${ids[1]}'`);
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Ungrant Branch','12 New Road',14.75,121.14)`));
+  await db.exec(`RESET ROLE; SELECT set_config('request.jwt.claim.sub','${ids[0]}',false); SET ROLE authenticated;`);
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Student Branch','12 New Road',14.75,121.14)`));
+  await db.exec(`RESET ROLE; SELECT set_config('request.jwt.claim.sub','${ids[5]}',false); SET ROLE authenticated;`);
+  await assert.rejects(() => db.query(`INSERT INTO public.company_branches(company_id,branch_name,address,latitude,longitude)
+    VALUES ('${ids[3]}','Supervisor Branch','12 New Road',14.75,121.14)`));
+  await db.exec('RESET ROLE');
   await db.close();
   console.log('PASS: HTE branch migration backfills assignments, restricts request decisions to the audited RPC, and keeps student evidence paths owned.');
 }
