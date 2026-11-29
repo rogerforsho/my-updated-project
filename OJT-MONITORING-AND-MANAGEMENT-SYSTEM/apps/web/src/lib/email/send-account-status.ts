@@ -12,7 +12,7 @@ const colors = {
   paleRed: '#FBEDEA', red: '#8B3A32',
 };
 
-const portalUrl = () => (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_APP_URL) || 'https://ojt.cdm.edu.ph';
+const portalUrl = () => (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_APP_URL) || 'https://cdm-ojt.com';
 
 function renderShell(title: string, content: string): string {
   const logoUrl = `${portalUrl()}/logo.png`;

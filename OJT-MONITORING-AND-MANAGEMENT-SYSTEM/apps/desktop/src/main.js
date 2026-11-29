@@ -34,7 +34,7 @@ function getDesktopConfig() {
     console.error('Error reading desktop-config.json:', e);
   }
   return {
-    productionUrl: 'https://my-updated-project-ojt-project.vercel.app/auth/sign-in',
+    productionUrl: 'https://cdm-ojt.com/auth/sign-in',
     developmentUrl: 'http://localhost:3000/auth/sign-in',
   };
 }
