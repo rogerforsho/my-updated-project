@@ -7,7 +7,7 @@ import { Users } from '@/src/components/ui/Icons';
 import Link from 'next/link';
 import ClearanceActionModal from '@/src/components/coordinator/ClearanceActionModal';
 import { departmentScope } from '@/src/lib/department-scope';
-import { COURSE_DEPARTMENT, STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
+import { STUDENT_REGISTRATION_COURSES, accessPrograms } from '@ojt/shared';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
 
 interface Props {
@@ -30,8 +30,8 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
   const students = data?.students ?? [];
   const total = data?.total ?? 0;
 
-  const { departments } = await departmentScope(supabase, user.id, profile?.role ?? '');
-  const courses = ['All', ...STUDENT_REGISTRATION_COURSES.filter(c => departments.includes(COURSE_DEPARTMENT[c]))];
+  const { departments, programs } = await departmentScope(supabase, user.id, profile?.role ?? '');
+  const courses = ['All', ...STUDENT_REGISTRATION_COURSES.filter(c => (programs ?? accessPrograms(departments)).includes(c))];
   const statusTabs = [
     { label: 'All Trainees', key: '' },
     { label: 'Not started', key: 'not_started' },
