@@ -14,6 +14,8 @@ export interface CompanyInput {
   longitude?: number | null;
   geofence_radius_meters?: number;
   geofence_enabled?: boolean;
+  /** Required only when the Coordinator holds both departments; a company stays in the department that created it. */
+  department?: 'ICS' | 'IBE';
 }
 
 export interface CompanyWithSupervisors extends DbCompany {
@@ -43,8 +45,8 @@ export async function listCompanies(
   page = 1,
   pageSize = 20,
   opts: { search?: string; status?: string } = {}
-): Promise<AppResult<{ companies: CompanyWithSupervisors[]; total: number }>> {
-  const { supabase, authorized } = await getCoordinator({ scoped: false });
+): Promise<AppResult<{ companies: CompanyWithSupervisors[]; total: number; departments: string[] }>> {
+  const { supabase, authorized, scope } = await getCoordinator();
   if (!authorized) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
 
   const from = (page - 1) * pageSize;
@@ -69,7 +71,7 @@ export async function listCompanies(
 
   const { data, error, count } = await query;
   if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load companies.' } };
-  return { data: { companies: data as CompanyWithSupervisors[], total: count ?? 0 }, error: null };
+  return { data: { companies: data as CompanyWithSupervisors[], total: count ?? 0, departments: scope.departments }, error: null };
 }
 
 export async function searchActiveCompanies(
@@ -171,12 +173,17 @@ export async function createCompany(input: CompanyInput): Promise<AppResult<DbCo
   const validationError = validateCompanyInput(input);
   if (validationError) return { data: null, error: { code: 'VALIDATION_FAILURE', message: validationError } };
 
-  const { supabase, user, authorized } = await getCoordinator({ scoped: false });
+  const { supabase, user, authorized, scope } = await getCoordinator();
   if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
+
+  // A company belongs to the department that created it (database policy enforces the same).
+  const department = input.department ?? scope.department;
+  if (!department) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Choose the department this company belongs to.' } };
+  if (!scope.departments.includes(department)) return { data: null, error: { code: 'FORBIDDEN', message: 'You are not granted that department.' } };
 
   const normalizedName = input.company_name.trim();
 
-  // Duplicate Company Detection
+  // Duplicate Company Detection (row-level security limits this to the Coordinator's own departments)
   const { data: existing } = await supabase
     .from('companies')
     .select('company_id, company_name')
@@ -199,6 +206,7 @@ export async function createCompany(input: CompanyInput): Promise<AppResult<DbCo
       longitude: input.longitude ?? null,
       geofence_radius_meters: input.geofence_radius_meters ?? 50,
       geofence_enabled: input.geofence_enabled ?? false,
+      department,
       status: 'active',
     })
     .select()
@@ -211,7 +219,7 @@ export async function createCompany(input: CompanyInput): Promise<AppResult<DbCo
     action: 'COMPANY_CREATED',
     entity_type: 'company',
     entity_id: data.company_id,
-    details: { company_name: data.company_name, geofence_enabled: data.geofence_enabled },
+    details: { company_name: data.company_name, geofence_enabled: data.geofence_enabled, department },
   });
 
   return { data: data as DbCompany, error: null };

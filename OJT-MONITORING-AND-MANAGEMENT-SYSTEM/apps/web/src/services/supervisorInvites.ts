@@ -46,8 +46,9 @@ export async function createSupervisorInvite(input: { company_id: string; depart
   if (!siteUrl) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Invitation links are not configured.' } };
 
   const db = getServiceClient();
-  const { data: company } = await db.from('companies').select('company_id, status').eq('company_id', input.company_id).maybeSingle();
-  if (!company || company.status !== 'active')
+  const { data: company } = await db.from('companies').select('company_id, status, department').eq('company_id', input.company_id).maybeSingle();
+  // The service client skips row-level security, so keep the department rule here: another department's company is "not found".
+  if (!company || company.status !== 'active' || (company.department && !actor.departments.includes(company.department as 'ICS' | 'IBE')))
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Choose an active company.' } };
 
   const token = crypto.randomBytes(32).toString('base64url');
