@@ -8,7 +8,7 @@ import { Badge } from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
-import { COURSE_DEPARTMENT, STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
+import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import { FileText, GraduationCap } from '@/src/components/ui/Icons';
 
 const MIN_REJECTION_REASON = 10;
@@ -45,7 +45,7 @@ export default function CoordinatorApprovalsPage() {
   const [batchLoading, setBatchLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [courseFilter, setCourseFilter] = useState('All');
-  const [departments, setDepartments] = useState<string[]>([]);
+  const [programs, setPrograms] = useState<string[]>([]);
   const requestRef = useRef(0);
   const [viewingId, setViewingId] = useState<{ frontUrl: string; backUrl?: string; name: string; number: string; course: string; yearLevel: number } | null>(null);
 
@@ -66,7 +66,7 @@ export default function CoordinatorApprovalsPage() {
       if (result.error) { setError(result.error.message); return; }
       setStudents(result.data?.students ?? []);
       setTotal(result.data?.total ?? 0);
-      setDepartments(result.data?.departments ?? []);
+      setPrograms(result.data?.programs ?? []);
     } catch {
       if (requestId === requestRef.current) setError('Unable to load registrations. Please retry.');
     } finally {
@@ -175,7 +175,7 @@ export default function CoordinatorApprovalsPage() {
     );
   };
 
-  const courses = ['All', ...STUDENT_REGISTRATION_COURSES.filter(c => departments.includes(COURSE_DEPARTMENT[c]))];
+  const courses = ['All', ...STUDENT_REGISTRATION_COURSES.filter(c => programs.includes(c))];
   const filteredStudents = students;
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -243,7 +243,7 @@ export default function CoordinatorApprovalsPage() {
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <GraduationCap className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-medium text-slate-600">No pending registrations match this view.</p>
-            <p className="text-xs text-slate-400 mt-1">Try another degree program or page.</p>
+            <p className="text-xs text-slate-400 mt-1">{courses.length > 2 ? 'Try another degree program or page.' : 'New registrations for your program will appear here.'}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

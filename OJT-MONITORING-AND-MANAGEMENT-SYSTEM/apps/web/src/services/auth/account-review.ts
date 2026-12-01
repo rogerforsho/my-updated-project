@@ -7,12 +7,12 @@ import { serviceClient, authActionLimit } from './internal';
 import { defaultStudentPassword } from '@/src/lib/default-password';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { toPublicSupabaseUrl } from '@/src/lib/supabase/public-url';
-import type { AppResult } from '@ojt/shared';
+import { accessPrograms, type AppResult } from '@ojt/shared';
 export async function listPendingStudents(
   page = 1,
   pageSize = 20,
   courseFilter?: string
-): Promise<AppResult<{ students: Array<{ user_id: string; full_name: string; email: string; student_number: string; course: string; year_level: number; created_at: string; id_card_path?: string | null; id_card_front_signed_url?: string | null; id_card_back_signed_url?: string | null }>; total: number; departments: string[] }>> {
+): Promise<AppResult<{ students: Array<{ user_id: string; full_name: string; email: string; student_number: string; course: string; year_level: number; created_at: string; id_card_path?: string | null; id_card_front_signed_url?: string | null; id_card_back_signed_url?: string | null }>; total: number; departments: string[]; programs: string[] }>> {
   const { supabase, scope, authorized } = await getCoordinator();
   const departments = scope.departments;
   if (!authorized) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
@@ -64,7 +64,8 @@ export async function listPendingStudents(
     };
   }));
 
-  return { data: { students, total: count ?? 0, departments }, error: null };
+  // Tabs follow the granted programs; a department-wide grant (programs null) expands to all its programs.
+  return { data: { students, total: count ?? 0, departments, programs: scope.programs ?? accessPrograms(departments) }, error: null };
 }
 
 function cleanSearchTerm(searchQuery: string) {
