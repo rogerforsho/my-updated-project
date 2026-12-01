@@ -28,12 +28,15 @@ interface Props {
   summary: DepartmentSummaryData;
   initialStudents: StudentProgressDetail[];
   userDepartment: string;
+  /** Programs this Coordinator is granted; cards and filters for the others are not shown. */
+  programs: string[];
 }
 
 export default function DepartmentReportsClient({
   summary,
   initialStudents,
   userDepartment,
+  programs,
 }: Props) {
   const [activeDept, setActiveDept] = useState<'ICS' | 'IBE'>(userDepartment === 'IBE' ? 'IBE' : 'ICS');
   const [courseFilter, setCourseFilter] = useState<string>('ALL');
@@ -256,6 +259,7 @@ export default function DepartmentReportsClient({
         {isICSView ? (
           <>
             {/* BSIT Breakdown */}
+            {programs.includes('BSIT') && (
             <Card className="border-slate-200/80 shadow-xs bg-white rounded-2xl">
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
@@ -290,8 +294,10 @@ export default function DepartmentReportsClient({
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* BS-CPE Breakdown */}
+            {programs.includes('BS-CPE') && (
             <Card className="border-slate-200/80 shadow-xs bg-white rounded-2xl">
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
@@ -326,10 +332,12 @@ export default function DepartmentReportsClient({
                 </div>
               </CardContent>
             </Card>
+            )}
           </>
         ) : (
           <>
             {/* BSBA-HRM Breakdown */}
+            {programs.includes('BSBA-HRM') && (
             <Card className="border-slate-200/80 shadow-xs bg-white rounded-2xl">
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
@@ -364,8 +372,10 @@ export default function DepartmentReportsClient({
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* BSEntrep Breakdown */}
+            {programs.includes('BSENTREP') && (
             <Card className="border-slate-200/80 shadow-xs bg-white rounded-2xl">
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
@@ -400,6 +410,7 @@ export default function DepartmentReportsClient({
                 </div>
               </CardContent>
             </Card>
+            )}
           </>
         )}
       </div>
@@ -421,7 +432,7 @@ export default function DepartmentReportsClient({
                 >
                   All ICS Trainees ({summary.ics.total})
                 </button>
-                <button
+                {programs.includes('BSIT') && (<button
                   onClick={() => setCourseFilter('BSIT')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                     courseFilter === 'BSIT'
@@ -430,8 +441,8 @@ export default function DepartmentReportsClient({
                   }`}
                 >
                   BSIT ({summary.ics.bsit.total})
-                </button>
-                <button
+                </button>)}
+                {programs.includes('BS-CPE') && (<button
                   onClick={() => setCourseFilter('BS-CPE')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                     courseFilter === 'BS-CPE'
@@ -440,7 +451,7 @@ export default function DepartmentReportsClient({
                   }`}
                 >
                   BS-CPE ({summary.ics.bscpe.total})
-                </button>
+                </button>)}
               </>
             ) : (
               <>
@@ -454,7 +465,7 @@ export default function DepartmentReportsClient({
                 >
                   All IBE Trainees ({summary.ibe.total})
                 </button>
-                <button
+                {programs.includes('BSBA-HRM') && (<button
                   onClick={() => setCourseFilter('BSBA-HRM')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                     courseFilter === 'BSBA-HRM'
@@ -463,8 +474,8 @@ export default function DepartmentReportsClient({
                   }`}
                 >
                   BSBA-HRM ({summary.ibe.bsbaHrm.total})
-                </button>
-                <button
+                </button>)}
+                {programs.includes('BSENTREP') && (<button
                   onClick={() => setCourseFilter('BSENTREP')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                     courseFilter === 'BSENTREP'
@@ -473,7 +484,7 @@ export default function DepartmentReportsClient({
                   }`}
                 >
                   BSEntrep ({summary.ibe.bsEntrep.total})
-                </button>
+                </button>)}
               </>
             )}
           </div>

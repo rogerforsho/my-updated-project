@@ -3,6 +3,7 @@ import { createClient } from '@/src/lib/supabase/server';
 import { getDepartmentSummary, listCohortProgress } from '@/src/services/progress';
 import DepartmentReportsClient from './DepartmentReportsClient';
 import { departmentScope } from '@/src/lib/department-scope';
+import { accessPrograms } from '@ojt/shared';
 
 export default async function CoordinatorReportsPage() {
   const supabase = await createClient();
@@ -21,6 +22,7 @@ export default async function CoordinatorReportsPage() {
     throw new Error('Your department assignment could not be verified. Contact an administrator.');
   }
   const userDepartment = scope.department ?? 'ALL';
+  const programs = scope.programs ?? accessPrograms(scope.departments);
 
   const [summaryRes, cohortRes] = await Promise.all([
     getDepartmentSummary(),
@@ -46,6 +48,7 @@ export default async function CoordinatorReportsPage() {
       summary={summary}
       initialStudents={initialStudents}
       userDepartment={userDepartment}
+      programs={programs}
     />
   );
 }

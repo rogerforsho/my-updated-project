@@ -18,7 +18,7 @@ import {
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { getSignedDocumentUrl } from '@/src/services/storage';
 import { PagerBar, usePageSize, usePagedList } from '@/src/components/ui/ListControls';
-import { describeReportType, GATEWAY_DOCUMENT_SPECS, isBundleType, isCoordinatorReviewType } from '@ojt/shared';
+import { describeReportType, GATEWAY_DOCUMENT_SPECS, isBundleType, isCoordinatorReviewType, programForCourse, STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import { AlertTriangle, Building2, CheckCircle2, FileText, GraduationCap, Hourglass, Search } from '@/src/components/ui/Icons';
 
 /** One row for a student's single combined file, otherwise the four legacy documents. */
@@ -262,6 +262,10 @@ export default function CoordinatorSubmissionsPage() {
     setTimeout(() => setSuccessToast(null), 4000);
   }
 
+  // Only programs this Coordinator can see (the roster is already limited by their grant), so no empty options.
+  const programOptions = useMemo(() => STUDENT_REGISTRATION_COURSES.filter(program =>
+    (complianceData?.students ?? []).some(student => programForCourse(student.course) === program)), [complianceData]);
+
   // ─── Filtered Students Roster ──────────────────────────────────────────────
   const filteredStudents = useMemo(() => {
     if (!complianceData?.students) return [];
@@ -276,7 +280,7 @@ export default function CoordinatorSubmissionsPage() {
       }
 
       // 2. Course Filter
-      if (courseFilter !== 'all' && student.course !== courseFilter) {
+      if (courseFilter !== 'all' && programForCourse(student.course) !== courseFilter) {
         return false;
       }
 
@@ -485,10 +489,7 @@ export default function CoordinatorSubmissionsPage() {
                 className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0A3824] cursor-pointer"
               >
                 <option value="all">All Departments / Courses</option>
-                <option value="BSIT">ICS: BS Information Technology</option>
-                <option value="BSCpE">ICS: BS Computer Engineering</option>
-                <option value="BSBA-HRM">IBE: BSBA Human Resource Mgmt</option>
-                <option value="BS-Entrep">IBE: BS Entrepreneurship</option>
+                {programOptions.map(program => <option key={program} value={program}>{program}</option>)}
               </select>
 
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
