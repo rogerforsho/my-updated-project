@@ -100,6 +100,8 @@ export interface DbCompany {
   geofence_enabled?: boolean;
   max_interns?: number | null;
   accepting_students?: boolean;
+  /** The department that created the company; null for a legacy company shared by both. */
+  department?: 'ICS' | 'IBE' | null;
   created_at: string;
   updated_at: string;
 }

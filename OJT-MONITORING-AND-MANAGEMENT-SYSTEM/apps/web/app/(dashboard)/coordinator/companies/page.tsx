@@ -44,6 +44,7 @@ const EMPTY_FORM: CompanyInput = {
 export default function CoordinatorCompaniesPage() {
   const [companies, setCompanies] = useState<CompanyWithSupervisors[]>([]);
   const [total, setTotal] = useState(0);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, changePageSize] = usePageSize();
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,6 +82,7 @@ export default function CoordinatorCompaniesPage() {
     if (result.error) { setError(result.error.message); return; }
     setCompanies(result.data!.companies);
     setTotal(result.data!.total);
+    setDepartments(result.data!.departments);
   }, [debouncedSearch, statusFilter, pageSize]);
 
   useEffect(() => {
@@ -319,6 +321,7 @@ export default function CoordinatorCompaniesPage() {
                     <td className="pl-5 pr-8 py-3.5 max-w-[280px]">
                       <p className="font-semibold text-slate-900 text-sm leading-snug truncate" title={c.company_name}>
                         {c.company_name}
+                        {c.department && <span className="ml-2 align-middle text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{c.department}</span>}
                       </p>
                       <p className="text-xs text-slate-500 mt-0.5 truncate" title={c.address}>
                         {c.address?.trim() ? c.address : <span className="text-slate-400 italic">No address provided</span>}
@@ -405,6 +408,22 @@ export default function CoordinatorCompaniesPage() {
         onClose={() => setModalOpen(false)}
       >
         <div className="space-y-4">
+          {!editing && departments.length > 1 && (
+            <div className="flex flex-col gap-1 w-full">
+              <label htmlFor="company-department" className="text-xs font-bold text-slate-700 dark:text-slate-300">Department</label>
+              <select
+                id="company-department"
+                value={form.department ?? ''}
+                onChange={e => setForm(f => ({ ...f, department: (e.target.value || undefined) as CompanyInput['department'] }))}
+                className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
+                required
+              >
+                <option value="">Choose the department…</option>
+                {departments.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+              <p className="text-xs text-slate-500">Only Coordinators of this department can see this company.</p>
+            </div>
+          )}
           <Input label="Company Name" value={form.company_name} onChange={e => setForm(f => ({ ...f, company_name: e.target.value }))} required />
           <Input label="Address" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} required />
           <Input label="Contact Person" value={form.contact_person} onChange={e => setForm(f => ({ ...f, contact_person: e.target.value }))} required />
