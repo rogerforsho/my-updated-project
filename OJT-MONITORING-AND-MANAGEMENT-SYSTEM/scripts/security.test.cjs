@@ -1597,6 +1597,14 @@ test('course filtering happens before pending-student pagination and returns a f
   assert.equal(result.data.students.every(row => row.course === 'BSENTREP'), true);
 });
 
+test('pending-student programs follow the Coordinator grant, not the whole department', async () => {
+  const grant = program_scope => ({ tables: { staff_capability_grants: [{ user_id: 'actor', capability: 'academic_workflows', department_scope: 'IBE', program_scope, revoked_at: null }] } });
+  const narrow = await workflowFixture('Coordinator', grant(['BSENTREP'])).module('auth').listPendingStudents(1, 5);
+  assert.equal(narrow.data.programs.join(), 'BSENTREP');
+  const whole = await workflowFixture('Coordinator', grant(null)).module('auth').listPendingStudents(1, 5);
+  assert.equal(whole.data.programs.join(), 'BSBA-HRM,BSENTREP');
+});
+
 test('role boundaries reject other roles, anonymous users, and inactive users before privileged service access', async () => {
   const cases = [
     ['admin', 'listAllUsers', [], ['Admin']],
