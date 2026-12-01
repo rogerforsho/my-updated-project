@@ -686,7 +686,7 @@ test('mobile APK download redirects to the pinned mobile release without calling
   const route = load('apps/web/app/downloads/[filename]/route.ts', { fs: { existsSync() { return false; } } }, {}, { fetch: async () => { apiCalls++; throw new Error('should not be called'); } });
   const result = await route.GET(new Request('http://localhost/downloads/x'), { params: Promise.resolve({ filename: 'CdM-OJT-Mobile.apk' }) });
   assert.equal(result.status, 302);
-  assert.equal(result.headers.get('location'), 'https://github.com/rogerforsho/my-updated-project/releases/download/mobile-v1.1.0/CdM-OJT-Mobile.apk');
+  assert.equal(result.headers.get('location'), 'https://github.com/rogerforsho/my-updated-project/releases/download/mobile-v1.1.0-r2/CdM-OJT-Mobile.apk');
   assert.equal(apiCalls, 0);
 });
 

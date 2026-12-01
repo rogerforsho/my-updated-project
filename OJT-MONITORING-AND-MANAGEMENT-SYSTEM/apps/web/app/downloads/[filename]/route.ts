@@ -13,7 +13,7 @@ const FALLBACK_EXE_URL = `https://github.com/${REPO}/releases/download/v1.0.1/Cd
 
 // The mobile APK lives in its own release (published with --latest=false so /releases/latest keeps
 // serving the desktop installer). shortcut: pinned tag, bump it when a new mobile build is released.
-const MOBILE_APK_URL = `https://github.com/${REPO}/releases/download/mobile-v1.1.0/CdM-OJT-Mobile.apk`;
+const MOBILE_APK_URL = `https://github.com/${REPO}/releases/download/mobile-v1.1.0-r2/CdM-OJT-Mobile.apk`;
 
 const SETUP_EXE ={ match: /Setup.*\.exe$/, fallback: FALLBACK_EXE_URL };
 
