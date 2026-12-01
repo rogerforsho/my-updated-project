@@ -69,6 +69,25 @@ DROP TRIGGER IF EXISTS guard_company_department ON public.companies;
 CREATE TRIGGER guard_company_department BEFORE UPDATE OF department ON public.companies
   FOR EACH ROW EXECUTE FUNCTION public.guard_company_department();
 
+-- A Coordinator who holds exactly one department gets it by default, so the web app deployed before this migration
+-- (which sends no department) keeps creating companies. A Coordinator holding both must say which; the policy below rejects NULL.
+CREATE OR REPLACE FUNCTION public.default_company_department()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' SET row_security = off AS $$
+BEGIN
+  IF NEW.department IS NULL AND auth.uid() IS NOT NULL THEN
+    SELECT CASE WHEN count(DISTINCT g.department_scope) = 1 THEN min(g.department_scope) END INTO NEW.department
+    FROM public.users u JOIN public.staff_capability_grants g ON g.user_id = u.user_id
+    WHERE u.user_id = auth.uid() AND u.role = 'Coordinator' AND u.account_status = 'active'
+      AND g.capability = 'academic_workflows' AND g.revoked_at IS NULL AND g.department_scope IN ('ICS', 'IBE');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.default_company_department() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS default_company_department ON public.companies;
+CREATE TRIGGER default_company_department BEFORE INSERT ON public.companies
+  FOR EACH ROW EXECUTE FUNCTION public.default_company_department();
+
 CREATE OR REPLACE FUNCTION private.coordinator_can_see_company(p_company_id uuid)
 RETURNS boolean LANGUAGE sql SECURITY DEFINER STABLE
 SET search_path = public SET row_security = off AS $$

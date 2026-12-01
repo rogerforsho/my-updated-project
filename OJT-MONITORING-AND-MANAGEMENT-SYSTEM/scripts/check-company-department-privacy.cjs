@@ -128,7 +128,10 @@ async function main() {
   same((await asUser(ICS_COORD, `UPDATE public.companies SET address = 'ok' WHERE company_id = '${A}' RETURNING 1`)).length, 1, 'can edit own department');
   await asUser(ICS_COORD, `INSERT INTO public.companies(company_name, department) VALUES ('New ICS co', 'ICS')`); checks++;
   await reject(ICS_COORD, `INSERT INTO public.companies(company_name, department) VALUES ('Sneaky', 'IBE')`, 'cannot create for another department');
-  await reject(ICS_COORD, `INSERT INTO public.companies(company_name) VALUES ('Ownerless')`, 'a new company needs a department');
+  // The app deployed before this migration sends no department: a one-department Coordinator gets theirs, a two-department one must choose.
+  await asUser(ICS_COORD, `INSERT INTO public.companies(company_name) VALUES ('Old app co')`);
+  same(await db.query(`SELECT department AS d FROM public.companies WHERE company_name = 'Old app co'`).then(r => r.rows[0].d), 'ICS', 'department defaults to the single granted one'); 
+  await reject(DUAL_COORD, `INSERT INTO public.companies(company_name) VALUES ('Ownerless')`, 'a Coordinator holding both departments must choose');
   await asUser(DUAL_COORD, `INSERT INTO public.companies(company_name, department) VALUES ('New IBE co', 'IBE')`); checks++;
   same(await names(IBE_COORD).then(n => n.includes('New ICS co')), false, 'IBE cannot see a new ICS company');
   same(await names(ICS_COORD).then(n => n.includes('New IBE co')), false, 'ICS cannot see a new IBE company');
