@@ -10,14 +10,14 @@ export interface EmailMessage {
 
 let smtpTransport: ReturnType<typeof nodemailer.createTransport> | undefined;
 
-/** Sends through Gmail SMTP; needs SMTP_USER and SMTP_PASS. */
+/** Sends through the Resend SMTP relay (smtp.resend.com); needs SMTP_USER and SMTP_PASS. */
 export async function deliverEmail(message: EmailMessage): Promise<{ success: boolean; error?: string }> {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
   if (!smtpUser || !smtpPass) return { success: false, error: 'Email delivery is not configured.' };
   try {
-    // shortcut: Gmail SMTP has no idempotency key and ~500 mails/day, so retries can duplicate; use a domain-verified SMTP relay for production.
-    smtpTransport ??= nodemailer.createTransport({ service: 'gmail', auth: { user: smtpUser, pass: smtpPass } });
+    // shortcut: SMTP has no idempotency key, so retries can duplicate; Resend free tier caps at 100/day, upgrade to a paid plan before a large same-day registration batch.
+    smtpTransport ??= nodemailer.createTransport({ host: 'smtp.resend.com', port: 587, auth: { user: smtpUser, pass: smtpPass } });
     await smtpTransport.sendMail({
       from: process.env.EMAIL_FROM || smtpUser,
       to: message.to,
