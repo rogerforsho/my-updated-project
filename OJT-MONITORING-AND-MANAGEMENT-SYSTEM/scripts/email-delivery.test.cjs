@@ -28,7 +28,7 @@ test('reports not configured when no provider is set', async () => {
   assert.equal(result.error, 'Email delivery is not configured.');
 });
 
-test('uses Gmail SMTP when SMTP credentials are set', async () => {
+test('uses SMTP when SMTP credentials are set', async () => {
   const sent = [];
   const result = await load({ SMTP_USER: 'u@g.co', SMTP_PASS: 'p' }, async () => assert.fail('no fetch'), sent)(msg);
   assert.equal(result.success, true);
