@@ -137,7 +137,7 @@ export async function registerStudent(
 
   if (authError || !authData.user || authData.user.identities?.length === 0) {
     const duplicate = authError?.message?.toLowerCase().includes('already registered') || authData?.user?.identities?.length === 0;
-    if (authError && !duplicate) console.error('[registerStudent] Auth signup failed', { code: authError.code, status: authError.status });
+    if (authError && !duplicate) console.error('[registerStudent] Auth signup failed', { code: authError.code, status: authError.status, message: authError.message });
     return { data: null, error: {
       code: duplicate ? 'DUPLICATE_REQUEST' : 'SERVER_FAILURE',
       message: duplicate || authData?.user?.identities?.length === 0
