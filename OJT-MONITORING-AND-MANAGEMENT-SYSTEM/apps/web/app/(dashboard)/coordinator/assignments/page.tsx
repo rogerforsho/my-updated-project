@@ -585,7 +585,7 @@ export default function AssignmentsPage() {
               <div className="flex justify-between items-center">
                 <span className="font-bold text-slate-800 text-sm">{selectedProposal.students?.users?.full_name}</span>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                  Gateway 2/2 Cleared ✓
+                  Requirements Cleared ✓
                 </span>
               </div>
               <p className="text-slate-500">
@@ -804,7 +804,7 @@ export default function AssignmentsPage() {
             return (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center gap-2">
                 <span className="text-emerald-600 font-bold">✓</span>
-                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (2/2).</span>
+                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (4/4).</span>
               </div>
             );
           })()}
@@ -874,7 +874,7 @@ export default function AssignmentsPage() {
                   disabled={Boolean(isBlocked)}
                   className={isBlocked ? 'opacity-50 cursor-not-allowed bg-slate-400' : ''}
                 >
-                  {isBlocked ? 'Gateway Clearance Required (2/2)' : 'Confirm Deployment'}
+                  {isBlocked ? 'Requirements Clearance Required (4/4)' : 'Confirm Deployment'}
                 </Button>
               </div>
             );
