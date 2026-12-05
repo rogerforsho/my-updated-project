@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { loadShared } = require('./ts-load.cjs');
 
 test('four documents gate scheduling and placement (ADR 0012)', async () => {
   const { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, normalizeDocType, STUDENT_REPORT_TYPES, isCoordinatorReviewType } = await import('../shared/gateway.ts');
@@ -109,4 +110,31 @@ test('students submit Weekly Journal, not Daily Journal; every type says who rev
   assert.equal(isCoordinatorReviewType(COMPILED_JOURNALS_TYPE), true);
   assert.equal(isCoordinatorReviewType('Weekly Journal'), false);
   for (const type of STUDENT_REPORT_TYPES) assert.ok(describeReportType(type).label && !describeReportType(type).label.includes('_'));
+});
+
+test('requirement wording follows the program, not BSIT; file names and inputs are checked', async () => {
+  const r = loadShared('requirements');
+  const it = r.programWording('BSIT');
+  assert.deepEqual([it.department, it.hours, it.institute], ['ICS', 486, 'Institute of Computing Studies']);
+  const biz = r.programWording('BSBA-HRM');
+  assert.deepEqual([biz.department, biz.hours, biz.institute], ['IBE', 300, 'Institute of Business and Entrepreneurship']);
+  assert.match(biz.programName, /Human Resource/);
+  assert.equal(r.programWording('BSIT', 500).hours, 500, 'the student\'s own hours win');
+
+  assert.equal(r.lastNameOf('Dela Cruz, Juan'), 'DelaCruz');
+  assert.equal(r.lastNameOf('Juan Santos'), 'Santos');
+  assert.equal(r.lastNameOf('Niño Peña'), 'Pena');
+  assert.equal(r.requirementFileName('Juan Santos', 'BSIT', 'resume'), 'Santos_ICS-OJT-Resume.pdf');
+  assert.equal(r.requirementFileName('Ana Reyes', 'BSENTREP', 'placement'), 'Reyes_IBE-OJT-Placement-Form.pdf');
+
+  const ok = { mobile_number: '+63 917 123 4567', address: '12 Rizal St', skills: 'SQL', certifications: '',
+    education: [{ level: 'Senior High School', school: 'Montalban NHS', address: '', year_graduated: '2022' }] };
+  assert.equal(r.checkResumeInput(ok).error, null);
+  assert.ok(r.checkResumeInput({ ...ok, mobile_number: 'call me' }).error);
+  assert.ok(r.checkResumeInput({ ...ok, education: [] }).error);
+  assert.ok(r.checkResumeInput({ ...ok, education: [{ ...ok.education[0], year_graduated: '22' }] }).error);
+  assert.ok(r.checkResumeInput({ ...ok, education: [{ ...ok.education[0], level: 'College' }] }).error);
+  assert.ok(r.checkResumeInput({ ...ok, skills: 'x'.repeat(601) }).error);
+  assert.equal(r.checkPlacementDetails({ company_name: 'Acme', address: 'Manila', supervisor_name: 'J. Doe', position: 'Manager' }).error, null);
+  assert.ok(r.checkPlacementDetails({ company_name: 'Acme' }).error);
 });
