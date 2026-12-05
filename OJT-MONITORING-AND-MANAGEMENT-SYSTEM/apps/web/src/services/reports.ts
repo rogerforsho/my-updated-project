@@ -8,7 +8,8 @@ import { getServiceClient } from '@/src/lib/supabase/service';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { validateUploadedBytes } from '@/src/lib/uploadValidation';
 import { authActionLimit } from '@/src/services/auth/internal';
-import { BUNDLE_EXTENSIONS, BUNDLE_MAX_BYTES, WEEKLY_JOURNAL_MAX_BYTES, WEEKLY_JOURNAL_TYPE, GATEWAY_DOCUMENT_SPECS, getGatewayStatus, isBundleType, isCoordinatorReviewType, STUDENT_REPORT_TYPES, SUPERVISOR_REVIEW_REPORT_TYPES, matchesDoc } from '@ojt/shared';
+import { BUNDLE_EXTENSIONS, BUNDLE_MAX_BYTES, WEEKLY_JOURNAL_MAX_BYTES, WEEKLY_JOURNAL_TYPE, GATEWAY_DOCUMENT_SPECS, LEGACY_GATEWAY_DOCUMENT_SPECS, describeReportType, getGatewayStatus, getRequirementSteps, isBundleType, isCoordinatorReviewType, STUDENT_REPORT_TYPES, SUPERVISOR_REVIEW_REPORT_TYPES, matchesDoc } from '@ojt/shared';
+import type { RequirementState } from '@ojt/shared';
 import type { AppResult, DbReport } from '@ojt/shared';
 
 
@@ -304,6 +305,19 @@ export interface StudentGatewayStatus {
   approved_documents: string[];
   compliance_state: 'not_started' | 'in_progress' | 'ready_for_review' | 'ready_for_placement' | 'deployed';
   assigned_company: string | null;
+  /** The four ordered requirement steps (ADR 0012), with the file behind each one. */
+  requirement_steps: Array<{
+    id: string; name: string; state: RequirementState; remarks: string | null;
+    report_id: string | null; file_path: string | null; submission_date: string | null;
+  }>;
+  /** Old combined-file or legacy-only documents still waiting for a decision. */
+  extra_reviews: Array<{ report_id: string; name: string; file_path: string; submission_date: string; remarks: string | null }>;
+  /** Steps and old documents waiting for the Coordinator. */
+  awaiting_review: number;
+  /** Cleared by the four documents, an approved combined file, the legacy four, or already placed. Computed, never stored. */
+  is_cleared: boolean;
+  /** The company the student is placed at, else the one they entered with the Placement Form. */
+  target_company: string | null;
   /** The student's single combined requirements file, if they submitted one. */
   bundle: { report_id: string; status: 'submitted' | 'approved' | 'rejected'; file_path: string; submission_date: string; remarks: string | null } | null;
   documents: {
@@ -321,6 +335,8 @@ export interface GatewayComplianceSummary {
   students: StudentGatewayStatus[];
   total_students: number;
   needs_requirements: number;
+  /** Students with at least one document waiting for the Coordinator. */
+  needs_review: number;
   ready_for_review: number;
   ready_for_placement: number;
   deployed: number;
@@ -378,7 +394,7 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
   // 3. Fetch all reports
   const { data: reportsData } = await supabase
     .from('reports')
-    .select('report_id, student_id, report_type, status, file_path, submission_date, remarks')
+    .select('report_id, student_id, report_type, status, file_path, submission_date, remarks, details')
     .order('submission_date', { ascending: false });
 
   const studentReportsMap = new Map<string, any[]>();
@@ -436,6 +452,20 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       };
     });
 
+    // ADR 0012: ordered steps, the old documents still waiting, and a clearance that is computed from the reports.
+    const steps = getRequirementSteps(userReports);
+    const requirement_steps = steps.map(step => {
+      const row = userReports.find(r => r.report_id === step.report_id);
+      return { id: step.id, name: step.name, state: step.state, remarks: step.remarks, report_id: step.report_id, file_path: row?.file_path ?? null, submission_date: row?.submission_date ?? null };
+    });
+    const extra_reviews = userReports
+      .filter(r => r.status === 'submitted' && (isBundleType(r.report_type)
+        || (LEGACY_GATEWAY_DOCUMENT_SPECS.some(spec => matchesDoc(r.report_type, spec.name)) && !GATEWAY_DOCUMENT_SPECS.some(spec => matchesDoc(r.report_type, spec.name)))))
+      .map(r => ({ report_id: r.report_id, name: describeReportType(r.report_type).label, file_path: r.file_path, submission_date: r.submission_date, remarks: r.remarks ?? null }));
+    const awaiting_review = steps.filter(step => step.state === 'for_review').length + extra_reviews.length;
+    const is_cleared = Boolean(assignedCompany) || getGatewayStatus(userReports.filter(r => r.status === 'approved')).isCleared;
+    const placementRow = userReports.find(r => matchesDoc(r.report_type, GATEWAY_DOCUMENT_SPECS[1].name) && r.details?.company_name);
+
     let complianceState: StudentGatewayStatus['compliance_state'] = 'not_started';
     if (assignedCompany) {
       complianceState = 'deployed';
@@ -464,6 +494,8 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       approved_documents: approvedDocs,
       compliance_state: complianceState,
       assigned_company: assignedCompany,
+      requirement_steps, extra_reviews, awaiting_review, is_cleared,
+      target_company: assignedCompany ?? placementRow?.details?.company_name ?? null,
       documents,
       bundle: bundle ? {
         report_id: bundle.report_id,
@@ -480,6 +512,7 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       students,
       total_students: students.length,
       needs_requirements: students.filter(s => s.compliance_state === 'not_started' || s.compliance_state === 'in_progress').length,
+      needs_review: students.filter(s => s.awaiting_review > 0).length,
       ready_for_review: students.filter(s => s.compliance_state === 'ready_for_review').length,
       ready_for_placement: students.filter(s => s.compliance_state === 'ready_for_placement').length,
       deployed: students.filter(s => s.compliance_state === 'deployed').length,
@@ -498,7 +531,7 @@ export async function sendRequirementReminder(studentUserId: string, missingDocs
 
   const service = getServiceClient();
   const docsText = missingDocs.join(', ');
-  const message = `Coordinator Notice: Please upload ONE PDF or DOCX file that contains all your pre-deployment requirements (${docsText}) via your mobile app, under "Pre-deployment Requirements", to unlock company assignment and daily attendance.`;
+  const message = `Coordinator Notice: Please finish your pre-deployment requirements (${docsText}) in your mobile app, under Reports > Requirements, to unlock company assignment and daily attendance.`;
 
   const { error } = await service.from('notifications').insert({
     receiver_user_id: studentUserId,
