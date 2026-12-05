@@ -83,6 +83,9 @@ export async function POST(request: Request) {
   }).select('report_id').single();
   if (error || !report) {
     await getServiceClient().storage.from('private-documents').remove([filePath]);
+    // The one-pending-per-requirement index refused a double tap.
+    if (error?.code === '23505')
+      return mobileBffFailure({ status: 409, code: 'FORBIDDEN', message: 'This document is already waiting for review.' });
     return mobileBffFailure({ status: 503, code: 'SERVER_FAILURE', message: 'Failed to submit report document.' });
   }
 

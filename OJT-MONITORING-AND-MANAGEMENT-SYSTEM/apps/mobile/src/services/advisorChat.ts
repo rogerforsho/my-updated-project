@@ -17,12 +17,14 @@ export interface AdvisorThread { has_advisor: boolean; conversation_id: string |
 
 /** The student's own thread; RLS limits every row to their own conversation. Marks it read. */
 export async function loadAdvisorThread(): Promise<AppResult<AdvisorThread>> {
-  const [link, conv] = await Promise.all([
-    supabase.from('advisor_students').select('advisor_user_id').is('ended_at', null).maybeSingle(),
-    // After a reassignment there can be one thread per advisor; the newest is the current advisor's.
-    supabase.from('advisor_conversations').select('conversation_id').order('created_at', { ascending: false }).limit(1).maybeSingle(),
-  ]);
-  if (link.error || conv.error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load your advisor chat.' } };
+  const link = await supabase.from('advisor_students').select('advisor_user_id').is('ended_at', null).maybeSingle();
+  if (link.error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load your advisor chat.' } };
+  // RLS lets a student read every thread they ever had. With an advisor, open that advisor's thread only, so a reassigned
+  // student never replies into the previous advisor's thread; without one, the newest thread stays readable as history.
+  let convQuery = supabase.from('advisor_conversations').select('conversation_id').order('created_at', { ascending: false }).limit(1);
+  if (link.data) convQuery = convQuery.eq('advisor_user_id', link.data.advisor_user_id as string);
+  const conv = await convQuery.maybeSingle();
+  if (conv.error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load your advisor chat.' } };
   const conversationId = (conv.data?.conversation_id as string | undefined) ?? null;
   if (!conversationId) return { data: { has_advisor: !!link.data, conversation_id: null, messages: [] }, error: null };
   const { data, error } = await supabase.from('advisor_messages')
