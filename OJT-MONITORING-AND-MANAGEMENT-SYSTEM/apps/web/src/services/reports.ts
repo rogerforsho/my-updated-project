@@ -439,7 +439,8 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
     let complianceState: StudentGatewayStatus['compliance_state'] = 'not_started';
     if (assignedCompany) {
       complianceState = 'deployed';
-    } else if (approvedCount === GATEWAY_DOCUMENT_SPECS.length) {
+    } else if (approvedCount === GATEWAY_DOCUMENT_SPECS.length || getGatewayStatus(userReports.filter(r => r.status === 'approved')).isCleared) {
+      // The second test covers students cleared by the legacy four documents (ADR 0012).
       complianceState = 'ready_for_placement';
     } else if (submittedCount === GATEWAY_DOCUMENT_SPECS.length) {
       complianceState = 'ready_for_review';

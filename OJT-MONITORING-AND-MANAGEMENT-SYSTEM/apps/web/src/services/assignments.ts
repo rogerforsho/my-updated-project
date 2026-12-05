@@ -4,7 +4,7 @@ import { getCoordinator } from '@/src/lib/actor';
 import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { checkStudentGatewayStatus } from './reports';
-import { GATEWAY_DOCUMENT_SPECS, isBundleType, matchesDoc, practicumWindowError } from '@ojt/shared';
+import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, practicumWindowError } from '@ojt/shared';
 import type { AppResult, DbStudentAssignment, AssignmentStatus, StudentStatus } from '@ojt/shared';
 
 export interface AssignmentInput {
@@ -336,15 +336,9 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
     .select('student_id, report_type')
     .eq('status', 'approved');
 
-  const studentApprovedSpecsMap = new Map<string, Set<string>>();
+  const approvedByStudent = new Map<string, Array<{ report_type: string }>>();
   (approvedReports ?? []).forEach(r => {
-    const set = studentApprovedSpecsMap.get(r.student_id) || new Set<string>();
-    for (const spec of GATEWAY_DOCUMENT_SPECS) {
-      if (isBundleType(r.report_type) || matchesDoc(r.report_type, spec.name)) {
-        set.add(spec.id);
-      }
-    }
-    studentApprovedSpecsMap.set(r.student_id, set);
+    approvedByStudent.set(r.student_id, [...(approvedByStudent.get(r.student_id) ?? []), r]);
   });
 
   interface AssignmentStudentRow {
@@ -357,9 +351,10 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
 
   const students: StudentAssignmentOption[] = (data ?? []).map((s: AssignmentStudentRow) => {
     const user = Array.isArray(s.users) ? s.users[0] : s.users;
-    const approvedSpecs = studentApprovedSpecsMap.get(s.student_id) || new Set<string>();
-    const isCleared = approvedSpecs.size === GATEWAY_DOCUMENT_SPECS.length;
-    const missing = GATEWAY_DOCUMENT_SPECS.filter(spec => !approvedSpecs.has(spec.id)).map(spec => spec.name);
+    // Same rule as the server-side placement check (getGatewayStatus), so a legacy-cleared student is not shown as incomplete.
+    const gateway = getGatewayStatus(approvedByStudent.get(s.student_id) ?? []);
+    const isCleared = gateway.isCleared;
+    const missing = gateway.missing;
 
     return {
       student_id: s.student_id,
@@ -368,7 +363,7 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
       course: s.course,
       status: s.status,
       is_gateway_cleared: isCleared,
-      gateway_approved_count: approvedSpecs.size,
+      gateway_approved_count: gateway.approvedCount,
       missing_gateway_documents: missing,
       has_active_assignment: assignedStudentIds.has(s.student_id),
     };
