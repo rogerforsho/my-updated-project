@@ -72,10 +72,10 @@ test('requirement steps unlock in order and the latest row decides', async () =>
   assert.equal(canSubmitRequirement(fresh, 'nope'), false);
 });
 
-test('one combined Pre-deployment Requirements file replaces the four uploads', async () => {
+test('an approved combined Pre-deployment Requirements file still clears a student', async () => {
   const { PRE_DEPLOYMENT_BUNDLE_TYPE, getGatewayStatus, STUDENT_REPORT_TYPES, isCoordinatorReviewType, isBundleType, BUNDLE_MAX_BYTES, BUNDLE_EXTENSIONS } = await import('../shared/gateway.ts');
-  assert.ok(STUDENT_REPORT_TYPES.includes(PRE_DEPLOYMENT_BUNDLE_TYPE));
-  assert.equal(isCoordinatorReviewType(PRE_DEPLOYMENT_BUNDLE_TYPE), true);
+  assert.equal(STUDENT_REPORT_TYPES.includes(PRE_DEPLOYMENT_BUNDLE_TYPE), false, 'ADR 0012: the combined file is no longer submitted');
+  assert.equal(isCoordinatorReviewType(PRE_DEPLOYMENT_BUNDLE_TYPE), true, 'but an old one is still reviewed');
   assert.equal(isBundleType(PRE_DEPLOYMENT_BUNDLE_TYPE), true);
   assert.equal(isBundleType('Medical Certificate'), false);
   assert.equal(BUNDLE_MAX_BYTES, 25 * 1024 * 1024);
@@ -97,7 +97,7 @@ test('one combined Pre-deployment Requirements file replaces the four uploads', 
 
 test('students submit Weekly Journal, not Daily Journal; every type says who reviews it', async () => {
   const { STUDENT_REPORT_TYPES, SUPERVISOR_REVIEW_REPORT_TYPES, COMPILED_JOURNALS_TYPE, describeReportType, isCoordinatorReviewType } = await import('../shared/gateway.ts');
-  assert.deepEqual(STUDENT_REPORT_TYPES, ['Pre-deployment Requirements', 'Weekly Journal', 'Incident Report', 'final_report']);
+  assert.deepEqual(STUDENT_REPORT_TYPES, ['Weekly Journal', 'Incident Report', 'final_report']);
   // Retired types stay reviewable so pending old rows are not stranded.
   for (const legacy of ['Daily Journal', 'Accomplishment Report']) {
     assert.ok(SUPERVISOR_REVIEW_REPORT_TYPES.includes(legacy));

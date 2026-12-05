@@ -5,12 +5,15 @@ import {
   KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StudentStackParamList } from '../../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { compileWeeklyJournals, listStudentReports, submitFinalReportDraft, submitStudentReport } from '../../services/reports';
 import { isNetworkAvailable } from '../../lib/syncEngine';
 import NetworkToast from '../../components/NetworkToast';
-import { FINAL_REPORT_TYPE, GATEWAY_DOCUMENT_SPECS, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_TYPE, describeReportType, isBundleType, reviewerHint, type DbReport } from '@ojt/shared';
+import { FINAL_REPORT_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_TYPE, describeReportType, reviewerHint, type DbReport } from '@ojt/shared';
 import CompanyRequestModal from '../../components/CompanyRequestModal';
 import IncidentReportModal from '../../components/IncidentReportModal';
 
@@ -25,6 +28,7 @@ function formatFileSize(bytes?: number): string {
 
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
   const [reports, setReports] = useState<DbReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -193,6 +197,13 @@ export default function ReportsScreen() {
           <Text style={s.subtitle}>Requirements, weekly journals & final report (PDF only)</Text>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <TouchableOpacity onPress={() => navigation.navigate('Requirements')} style={s.btnSubmitHeader} activeOpacity={0.85}
+          accessibilityRole="button" accessibilityLabel="Open your pre-deployment requirements">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="checkbox" size={16} color="#E4DBC4" />
+            <Text style={s.btnSubmitHeaderText}>Requirements</Text>
+          </View>
+        </TouchableOpacity>
         <TouchableOpacity onPress={() => setIncidentOpen(true)} style={s.btnSubmitHeader} activeOpacity={0.85}
           accessibilityRole="button" accessibilityLabel="Report a confidential concern to your OJT Coordinator">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -395,23 +406,6 @@ export default function ReportsScreen() {
                 <Ionicons name="paper-plane-outline" size={14} color="#0A3824" />
                 <Text style={{ fontSize: 12, fontWeight: '700', color: '#0A3824', flex: 1 }}>{reviewerHint(selectedType)}</Text>
               </View>
-
-              {isBundleType(selectedType) ? (
-                <View style={{ marginBottom: 12, padding: 12, borderRadius: 10, backgroundColor: '#F3F0E4' }}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#0A3824', marginBottom: 6 }}>
-                    Upload ONE PDF that contains all of these (max 25 MB):
-                  </Text>
-                  {GATEWAY_DOCUMENT_SPECS.map((spec, i) => (
-                    <View key={spec.id} style={{ marginBottom: 4 }}>
-                      <Text style={{ fontSize: 12, color: '#0A3824' }}>{i + 1}. {spec.name}</Text>
-                      {spec.hint ? <Text style={{ fontSize: 11, color: '#526257', marginLeft: 14 }}>{spec.hint}</Text> : null}
-                    </View>
-                  ))}
-                  <Text style={{ fontSize: 11, color: '#526257', marginTop: 6 }}>
-                    Put each document on its own page, in this order. Combine scanned pages into a single PDF before uploading.
-                  </Text>
-                </View>
-              ) : null}
 
               <Text style={s.fieldLabel}>Attach Document File</Text>
               {attachedFile ? (

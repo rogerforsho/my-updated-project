@@ -19,5 +19,6 @@ export type StudentStackParamList = {
   Tabs: undefined;
   Evaluations: undefined;
   HteEvaluation: undefined;
+  Requirements: undefined;
   Profile: undefined;
 };

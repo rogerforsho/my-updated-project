@@ -102,9 +102,11 @@ export const FINAL_REPORT_TYPE = 'final_report';
 export const FINAL_REPORT_MAX_BYTES = 45 * 1024 * 1024;
 export const INCIDENT_REPORT_TYPE = 'Incident Report';
 
-/** What a student can pick in the Submit form. Daily Journal and Accomplishment Report are retired. */
+/**
+ * What a student can pick in the Submit form. Daily Journal and Accomplishment Report are retired, and the four
+ * pre-deployment requirements have their own ordered screen (ADR 0012), so the combined file is no longer offered.
+ */
 export const STUDENT_REPORT_TYPES = [
-  PRE_DEPLOYMENT_BUNDLE_TYPE,
   WEEKLY_JOURNAL_TYPE,
   INCIDENT_REPORT_TYPE,
   FINAL_REPORT_TYPE,

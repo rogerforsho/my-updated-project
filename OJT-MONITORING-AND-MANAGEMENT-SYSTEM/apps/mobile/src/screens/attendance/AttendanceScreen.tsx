@@ -752,7 +752,7 @@ export default function AttendanceScreen() {
 
               <Text style={s.gatewayDesc}>
                 {!isGatewayCleared
-                  ? 'Under Colegio de Montalban practicum rules, daily check-in is unlocked only after your Pre-deployment Requirements are verified by your OJT Coordinator. Submit ONE PDF or DOCX file that contains all four: consent waiver, medical certificate, orientation certificate and endorsement letter.'
+                  ? 'Under Colegio de Montalban practicum rules, daily check-in is unlocked only after your Pre-deployment Requirements are verified by your OJT Coordinator. Finish the four steps in order: resume, placement form, endorsement letter and consent and waiver.'
                   : 'All mandatory credentials have been verified! Please submit your proposed Practicum Work Schedule so your OJT Coordinator can deploy you.'}
               </Text>
 
@@ -787,6 +787,14 @@ export default function AttendanceScreen() {
                   </View>
                 ))}
               </View>
+
+              {!isGatewayCleared && !isOffline && (
+                <TouchableOpacity onPress={() => navigation.navigate('Requirements')} activeOpacity={0.85} accessibilityRole="button"
+                  accessibilityLabel="Open your pre-deployment requirements"
+                  style={{ marginTop: 14, minHeight: 44, borderRadius: 12, backgroundColor: '#0A3824', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#FFFEFB', fontWeight: '700', fontSize: 14 }}>Open requirements</Text>
+                </TouchableOpacity>
+              )}
 
               {isGatewayCleared ? (
                 <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#F4F6F2' }}>
