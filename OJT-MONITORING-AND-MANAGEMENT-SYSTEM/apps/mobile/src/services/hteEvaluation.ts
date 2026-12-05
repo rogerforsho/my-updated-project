@@ -27,4 +27,6 @@ export interface HteEvaluationInput {
 }
 
 export const getHteEvaluation = () => getWebBff<HteEvaluationState>('/api/mobile/hte-evaluation');
+/** A short download link to the filled-in HTE form as a PDF. */
+export const getHteEvaluationPdfUrl = () => postWebBff<{ signedUrl: string }>('/api/mobile/hte-evaluation/pdf', {});
 export const submitHteEvaluation = (input: HteEvaluationInput) => postWebBff<null>('/api/mobile/hte-evaluation', input);

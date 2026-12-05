@@ -8,6 +8,7 @@ export * from './geo';
 export * from './gateway';
 export * from './requirements';
 export * from './hteEvaluation';
+export * from './traineeEvaluation';
 export * from './attendanceDate';
 export * from './schedulePolicy';
 export * from './courses';

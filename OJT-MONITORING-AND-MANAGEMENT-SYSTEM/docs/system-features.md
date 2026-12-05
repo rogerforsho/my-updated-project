@@ -34,7 +34,7 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - **Attendance:** time-in/time-out with GPS and a selfie (native face detection, needs an Expo development build); out-of-bounds entries are flagged; a note can be added; offline queue with auto-sync, and synced items are marked pending verification; server receipt time is stored separately from device time; future-dated and out-of-assignment credit is blocked; lunch overlap handling; forgotten time-out is closed server-side and held for review.
 - **Pre-deployment Requirements (ADR 0012, in progress):** four ordered steps (Resume built in the app, Placement Form, Endorsement Letter, Consent and Waiver), each approved by the OJT Coordinator before the next unlocks. Until the build ships, the combined-file flow below still applies.
 - **Reports:** Pre-deployment Requirements (combined file, being replaced), Weekly Journals, Incident Report and Final Report, PDF only (validated), each labelled with its reviewer (HTE Supervisor or OJT Coordinator). After Required Hours are complete, one tap merges all approved Weekly Journals into one PDF for the OJT Coordinator.
-- **HTE Evaluation:** a tab that unlocks after Required Hours; the student rates their Host Training Establishment (ICS form, 11 criteria) once. Only the OJT Coordinator can read it.
+- **HTE Evaluation:** a tab that unlocks after Required Hours; the student rates their Host Training Establishment (ICS form, 11 criteria) once and can download the filled-in form as a PDF. Only the OJT Coordinator can read it.
 - **Report a concern:** confidential incident report readable only by the department OJT Coordinator (not anonymous).
 - Progress and hours, evaluation results, appeals of evaluations (submission path not fully traced), notifications and announcements, profile/settings.
 - Certificate view on the web side after clearance.
@@ -44,7 +44,7 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - Dashboard of assigned students.
 - Attendance review: Verify or mark Disputed (stored as Rejected).
 - Weekly Journals: approve or return with required feedback (retired Daily Journals and Accomplishment Reports stay reviewable).
-- One final evaluation per trainee on a 1–5 scale, allowed only after the required hours are finished; a comment is required for scores below 3.
+- One final **Evaluation Form for Practicum Trainees** per trainee (ICS form: A. Work Experience 5 × 10%, B. Personality Traits 10 × 5%, plus division, field of training and recommendations), each criterion rated 1–5 and weighted to 100; allowed only after the required hours are finished; a comment is required for any rating below 3. Evaluations saved with the older five-dimension rubric stay as legacy records. The filled-in form downloads as a PDF laid out like the paper form (Supervisor, and the department Coordinator).
 - Text chat with the Coordinator, notifications.
 - Off-site/schedule dates are finite (migration `finite_offsite_schedule_dates`); the approval UI is only partly traced.
 

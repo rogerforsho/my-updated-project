@@ -221,6 +221,7 @@ function workflowFixture(role = 'Admin', options = {}) {
         ...load('shared/courses.ts'),
         ...load('shared/gateway.ts'),
         ...load('shared/schedulePolicy.ts'),
+        ...load('shared/traineeEvaluation.ts'),
       },
       'server-only': {},
       'next/headers': { async headers() { return new Headers(); } },
@@ -705,15 +706,23 @@ test('clearance details require authentication and students can read only their 
   assert.equal(own.data.student_name, 'Self');
 });
 
+// The 15 criteria of the Evaluation Form for Practicum Trainees, all rated 4 unless overridden.
+const traineeForm = (ratings = {}, extra = {}) => ({
+  division_assigned: 'IT Department', field_of_training: 'Web development', certified: true,
+  ratings: { ...Object.fromEntries(['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10'].map(id => [id, 4])), ...ratings },
+  ...extra,
+});
+
 test('evaluation rejects invalid numeric scores and out-of-range rubric entries before saving', async () => {
   const fixture = workflowFixture('Supervisor');
   for (const performance_score of [NaN, Infinity, -1, 101, '75']) {
     const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', performance_score });
     assert.equal(result.error.code, 'VALIDATION_FAILURE');
   }
-  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', performance_score: null,
-    criteria: { technical_competence: 26, productivity_dependability: 20, attendance_punctuality: 20, communication_skills: 15, work_ethics_professionalism: 19 } });
+  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', ...traineeForm({ A1: 6 }) });
   assert.equal(result.error.code, 'VALIDATION_FAILURE');
+  for (const bad of [{ division_assigned: '  ' }, { field_of_training: '' }, { certified: false }])
+    assert.equal((await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', ...traineeForm({}, bad) })).error.code, 'VALIDATION_FAILURE');
   assert.equal(fixture.writes.length, 0);
 });
 
@@ -723,25 +732,27 @@ test('evaluation uses a 5-point rating per criterion and requires a comment for 
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 486, required_hours: 486 }] });
   const evaluations = fixture.module('evaluations');
-  const ratings = { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 3, work_ethics_professionalism: 5 };
   for (const bad of [0, 6, 2.5, '4', NaN])
-    assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Fine', criteria: { ...ratings, communication_skills: bad } })).error.code, 'VALIDATION_FAILURE');
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: 99, feedback: 'No rubric' })).error.code, 'VALIDATION_FAILURE');
-  const low = { ...ratings, attendance_punctuality: 2 };
-  const missing = await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: '   ', criteria: low });
+    assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'Fine', ...traineeForm({ B3: bad }) })).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'No rubric', division_assigned: 'IT', field_of_training: 'Web', certified: true })).error.code, 'VALIDATION_FAILURE');
+  const missing = await evaluations.createEvaluation({ student_id: 'student', feedback: '   ', ...traineeForm({ A4: 2 }) });
   assert.equal(missing.error.code, 'VALIDATION_FAILURE');
   assert.match(missing.error.message, /below 3/);
   assert.equal(fixture.writes.length, 0);
 
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: '', criteria: ratings })).error, null);
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Often late in week 3.', criteria: low })).error, null);
-  const [midterm, final] = fixture.tables.evaluations;
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: '', ...traineeForm() })).error, null);
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'Often late in week 3.', ...traineeForm({ A4: 2 }) })).error, null);
+  const [first, second] = fixture.tables.evaluations;
   assert.deepEqual(fixture.tables.evaluations.map(e => e.evaluation_type), ['final', 'final']);
-  // stored as weighted points (25/20/20/15/20) so summaries, grades and appeals keep the 100-point scale
-  assert.deepEqual({ ...midterm.rubric_scores }, { technical_competence: 25, productivity_dependability: 16, attendance_punctuality: 16, communication_skills: 9, work_ethics_professionalism: 20 });
-  assert.equal(midterm.performance_score, 86);
-  assert.equal(midterm.feedback, '');
-  assert.equal(final.performance_score, 78);
+  // stored as weighted points per criterion (10 max for A1-A5, 5 max for B1-B10) so grades and appeals keep the 100-point scale
+  assert.equal(Object.keys(first.rubric_scores).length, 15);
+  assert.equal(first.rubric_scores.A1, 8);
+  assert.equal(first.rubric_scores.B10, 4);
+  assert.equal(first.performance_score, 80);
+  assert.equal(first.feedback, '');
+  assert.equal(first.division_assigned, 'IT Department');
+  assert.equal(first.field_of_training, 'Web development');
+  assert.equal(second.performance_score, 76);
 });
 
 test('a trainee who has not finished the required hours cannot be evaluated', async () => {
@@ -749,8 +760,7 @@ test('a trainee who has not finished the required hours cannot be evaluated', as
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 312, required_hours: 486 }] });
-  const ratings = { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 3, work_ethics_professionalism: 5 };
-  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', performance_score: null, feedback: '', criteria: ratings });
+  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: '', ...traineeForm() });
   assert.equal(result.error.code, 'VALIDATION_FAILURE');
   assert.match(result.error.message, /312 of 486 hours \(174 left\)/);
   assert.equal(fixture.writes.length, 0);
@@ -1574,8 +1584,8 @@ test('core student, OJT Coordinator, and supervisor service paths return useful 
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 486, required_hours: 486 }] });
-  assert.equal((await supervisor.module('evaluations').createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Good progress.', criteria: { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 4, work_ethics_professionalism: 4 } })).error, null);
-  assert.equal(supervisor.tables.evaluations[0].performance_score, 85);
+  assert.equal((await supervisor.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Good progress.', ...traineeForm({ A1: 5 }) })).error, null);
+  assert.equal(supervisor.tables.evaluations[0].performance_score, 82);
 
   const head = workflowFixture('Coordinator', { tables: { students: [{ student_id: 'student', course: 'BSIT', users: { account_status: 'active' }, internship_progress: { completed_hours: 120, progress_status: 'in_progress' } }] } });
   const summary = await head.module('progress').getDepartmentSummary();
@@ -1982,7 +1992,7 @@ test('former supervisors cannot verify attendance or submit evaluations through 
   attendance:[{attendance_id:attendanceId(1),student_id:'student',verification_status:'pending'}],
  }});
  assert.equal((await fixture.module('attendance').verifyAttendance(attendanceId(1),'verified')).error.code,'FORBIDDEN');
- assert.equal((await fixture.module('evaluations').createEvaluation({student_id:'student',performance_score:null,feedback:'Test',evaluation_type:'final',criteria: { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 4, work_ethics_professionalism: 4 }})).error.code,'FORBIDDEN');
+ assert.equal((await fixture.module('evaluations').createEvaluation({student_id:'student',feedback:'Test',...traineeForm()})).error.code,'FORBIDDEN');
  assert.equal(fixture.writes.length,0);
 });
 

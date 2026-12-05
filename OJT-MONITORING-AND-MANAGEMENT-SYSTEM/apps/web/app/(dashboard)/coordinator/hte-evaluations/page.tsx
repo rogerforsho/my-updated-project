@@ -78,6 +78,7 @@ export default function CoordinatorHteEvaluationsPage() {
                     Ratings (1-{HTE_RATING_MAX}): {HTE_EVALUATION_SECTIONS.flatMap(s => s.criteria).map(c => `${c.id}:${item.ratings[c.id] ?? '-'}`).join('  ')}
                   </p>
                   <p className="rounded-lg bg-slate-50 p-2 text-slate-700">{item.comments || 'No comments.'}</p>
+                  <a href={`/api/evaluations/${item.hte_evaluation_id}/pdf?type=hte`} download className="inline-block text-xs font-semibold text-emerald-800 underline">Download form (PDF)</a>
                 </div>
               ))}
             </div>

@@ -40,6 +40,12 @@ export async function signRequirementDownload(path: string, facts: StudentFacts,
   return error || !data?.signedUrl ? null : toPublicSupabaseUrl(data.signedUrl);
 }
 
+/** A short download link for an already stored PDF, saved under the given file name. */
+export async function signPdfDownload(path: string, filename: string) {
+  const { data, error } = await getServiceClient().storage.from(BUCKET).createSignedUrl(path, 300, { download: filename });
+  return error || !data?.signedUrl ? null : toPublicSupabaseUrl(data.signedUrl);
+}
+
 export async function storeGeneratedPdf(userId: string, bytes: Uint8Array): Promise<string | null> {
   const path = `${userId}/reports/${crypto.randomUUID()}.pdf`;
   const { error } = await getServiceClient().storage.from(BUCKET).upload(path, bytes, { contentType: 'application/pdf', upsert: false });

@@ -3,17 +3,17 @@ import { programWording, type PlacementDetails, type ResumeInput } from '@ojt/sh
 
 // Unsigned, pre-filled PDFs for the pre-deployment requirements (ADR 0012). Pure: no network, no storage.
 // shortcut: Helvetica is WinAnsi only, so other characters print as "?"; embed a Unicode font if names need it.
-const latin1 = (text: string) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
+export const latin1 = (text: string) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 
-const W = 595.28, H = 841.89, M = 48, BOTTOM = 56;
-const INK = rgb(0.1, 0.1, 0.15), MUTED = rgb(0.35, 0.37, 0.43), RULE = rgb(0.6, 0.6, 0.65);
+export const W = 595.28, H = 841.89, M = 48, BOTTOM = 56;
+export const INK = rgb(0.1, 0.1, 0.15), MUTED = rgb(0.35, 0.37, 0.43), RULE = rgb(0.6, 0.6, 0.65);
 
 export const manilaLongDate = (date = new Date()) =>
   date.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' });
 
 export interface StudentFacts { fullName: string; email: string; studentNumber: string; course: string; yearLevel: number; requiredHours: number | null }
 
-class Sheet {
+export class Sheet {
   y = H - M;
   constructor(readonly doc: PDFDocument, readonly page: PDFPage, readonly font: PDFFont, readonly bold: PDFFont) {}
 

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet, ScrollView,
-  RefreshControl, Alert, KeyboardAvoidingView, Platform,
+  RefreshControl, Alert, KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   HTE_EVALUATION_SECTIONS, HTE_RATING_MAX, HTE_RATING_MIN, isValidHteRatings, scoreHteEvaluation, scoreHteSection,
   type HteRatings,
 } from '@ojt/shared';
-import { getHteEvaluation, submitHteEvaluation, type HteEvaluationState } from '../../services/hteEvaluation';
+import { getHteEvaluation, getHteEvaluationPdfUrl, submitHteEvaluation, type HteEvaluationState } from '../../services/hteEvaluation';
 
 const SCALE = Array.from({ length: HTE_RATING_MAX - HTE_RATING_MIN + 1 }, (_, i) => HTE_RATING_MIN + i);
 
@@ -23,6 +23,16 @@ export default function HteEvaluationScreen() {
   const [comments, setComments] = useState('');
   const [certified, setCertified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const downloadPdf = async () => {
+    setDownloading(true);
+    setError('');
+    const result = await getHteEvaluationPdfUrl();
+    setDownloading(false);
+    if (result.error || !result.data) { setError(result.error?.message ?? 'Could not prepare the form.'); return; }
+    Linking.openURL(result.data.signedUrl).catch(() => setError('Could not open the form on this device.'));
+  };
 
   const load = useCallback(async () => {
     const result = await getHteEvaluation();
@@ -100,6 +110,9 @@ export default function HteEvaluationScreen() {
                   Sent to your OJT Coordinator on {new Date(submitted.submitted_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}.
                 </Text>
                 <Text style={s.total}>{Number(submitted.total_score).toFixed(0)} / 100</Text>
+                <TouchableOpacity onPress={downloadPdf} disabled={downloading} style={[s.btnSubmit, { marginTop: 10 }, downloading && { opacity: 0.7 }]} activeOpacity={0.85}>
+                  {downloading ? <ActivityIndicator color="#E4DBC4" /> : <Text style={s.btnSubmitText}>Download my form (PDF)</Text>}
+                </TouchableOpacity>
               </View>
             )}
 

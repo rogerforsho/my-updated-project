@@ -5,6 +5,7 @@ import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListCo
 import Alert from '@/src/components/ui/Alert';
 import { Badge } from '@/src/components/ui/Badge';
 import { listSubmittedEvaluations, type SubmittedEvaluationForCoordinator } from '@/src/services/evaluations';
+import { isTraineeFormScores } from '@ojt/shared';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
 
 export default function CoordinatorSupervisorEvaluationsPage() {
@@ -46,6 +47,9 @@ export default function CoordinatorSupervisorEvaluationsPage() {
             <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200">{row.performance_score ?? 'Not scored'}%</Badge>
           </div>
           <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{row.feedback || 'No feedback provided.'}</p>
+          {isTraineeFormScores(row.rubric_scores) && (
+            <a href={`/api/evaluations/${row.evaluation_id}/pdf?type=trainee`} download className="inline-block text-xs font-semibold text-emerald-800 underline">Download form (PDF)</a>
+          )}
         </article>
       ))}
       <PagerBar {...list.pager} />
