@@ -32,6 +32,10 @@ _Avoid_: Approved user (approval may refer to an individual request or record)
 A school account responsible for academic OJT workflows within its granted department scope.
 _Avoid_: OJT Staff, Program Head
 
+**OJT Advisor**:
+A faculty account in charge of assigned students (advisees). It monitors their pre-deployment documents, Credited Hours and attendance, leaves document feedback, and messages them; it cannot approve documents or attendance (ADR 0013). A student has one active advisor, assigned by an OJT Coordinator.
+_Avoid_: Adviser, Program Head, Supervisor (the Supervisor is the company-side mentor)
+
 **Program Access**:
 What the Super Admin grants an OJT Coordinator inside a department: the whole department (ICS or IBE), or only some of its programs (e.g. BSIT). A program-only Coordinator sees, notifies and sends to those programs' students only; the department group chat and the department's non-working days stay shared by the whole department.
 _Avoid_: Sub-department, track

@@ -11,7 +11,7 @@ Table users {
   user_id uuid [pk]
   full_name text
   email text [unique]
-  role text [note: 'Student, Supervisor, Coordinator, Admin']
+  role text [note: 'Student, Supervisor, Advisor, Coordinator, Admin']
   account_status text
 }
 
@@ -21,7 +21,40 @@ Table students {
   student_number text [unique]
   course text
   year_level int
+  section text [note: 'Optional block, e.g. 4A; used to assign an Advisor in bulk (ADR 0013)']
   required_hours int [note: 'Target Hours; filled from program_target_hours']
+}
+
+Table advisors {
+  user_id uuid [pk, ref: - users.user_id]
+  department text [note: 'ICS or IBE']
+  created_by uuid [ref: > users.user_id]
+}
+
+Table advisor_students {
+  student_id uuid [ref: > students.student_id, note: 'one active advisor per student']
+  advisor_user_id uuid [ref: > advisors.user_id]
+  assigned_by uuid [ref: > users.user_id]
+  assigned_at timestamptz
+  ended_at timestamptz [note: 'set when reassigned; ends the Advisor''s access']
+}
+
+Table advisor_conversations {
+  conversation_id uuid [pk]
+  advisor_user_id uuid [ref: > advisors.user_id]
+  student_id uuid [ref: > students.student_id]
+  advisor_last_read_at timestamptz
+  student_last_read_at timestamptz
+}
+
+Table advisor_messages {
+  message_id uuid [pk]
+  conversation_id uuid [ref: > advisor_conversations.conversation_id]
+  sender_user_id uuid [ref: > users.user_id]
+  content text
+  kind text [note: 'message, template or broadcast']
+  client_id uuid [note: 'idempotency key from the sender']
+  created_at timestamptz
 }
 
 Table program_target_hours {

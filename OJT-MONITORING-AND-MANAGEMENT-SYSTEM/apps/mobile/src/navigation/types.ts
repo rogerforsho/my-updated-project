@@ -20,5 +20,6 @@ export type StudentStackParamList = {
   Evaluations: undefined;
   HteEvaluation: undefined;
   Requirements: undefined;
+  AdvisorChat: undefined;
   Profile: undefined;
 };

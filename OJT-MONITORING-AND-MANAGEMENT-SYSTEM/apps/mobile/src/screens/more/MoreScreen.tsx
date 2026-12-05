@@ -9,6 +9,7 @@ import { type } from '../../theme';
 const ROWS: { route: Exclude<keyof StudentStackParamList, 'Tabs'>; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { route: 'Evaluations', label: 'Results', icon: 'star-outline' },
   { route: 'HteEvaluation', label: 'HTE Evaluation', icon: 'business-outline' },
+  { route: 'AdvisorChat', label: 'My Advisor', icon: 'chatbubble-ellipses-outline' },
   { route: 'Profile', label: 'Account', icon: 'person-outline' },
 ];
 

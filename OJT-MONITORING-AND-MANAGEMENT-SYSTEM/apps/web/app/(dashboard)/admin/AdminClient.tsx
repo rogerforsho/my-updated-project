@@ -31,6 +31,7 @@ import {
 import {
   updateUserAccountStatus,
   createSystemUser,
+  createAdvisor,
   deactivateSystemUser,
   updateCoordinatorDepartments,
   resendStaffInvite,
@@ -64,6 +65,7 @@ const ROLE_TABS = [
   { id: 'OJT Student', label: 'OJT Students' },
   { id: 'Supervisor', label: 'Supervisors' },
   { id: 'OJT Coordinator', label: 'OJT Coordinators' },
+  { id: 'OJT Advisor', label: 'OJT Advisors' },
   { id: 'Super Admin', label: 'Super Admins' },
 ] as const;
 
@@ -94,6 +96,7 @@ const ROLE_BADGE: Record<string, string> = {
   'OJT Student': 'bg-emerald-50 text-emerald-800 border-emerald-200',
   'OJT Coordinator': 'bg-blue-50 text-blue-800 border-blue-200',
   Supervisor: 'bg-orange-50 text-orange-800 border-orange-200',
+  'OJT Advisor': 'bg-violet-50 text-violet-800 border-violet-200',
   'Super Admin': 'bg-red-50 text-red-800 border-red-200',
 };
 
@@ -186,6 +189,8 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
     role: 'OJT Coordinator',
     programs: [...DEPARTMENT_PROGRAMS.ICS],
   });
+  const [inviteRole, setInviteRole] = useState<'OJT Coordinator' | 'OJT Advisor'>('OJT Coordinator');
+  const [advisorDept, setAdvisorDept] = useState<'ICS' | 'IBE'>('ICS');
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -411,7 +416,9 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
     setCreateLoading(true);
     setCreateError('');
 
-    const res = await createSystemUser(staffForm);
+    const res = inviteRole === 'OJT Advisor'
+      ? await createAdvisor({ full_name: staffForm.full_name, email: staffForm.email, department: advisorDept })
+      : await createSystemUser(staffForm);
     setCreateLoading(false);
 
     if (res.error) {
@@ -527,7 +534,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
           onClick={() => { setCreateError(''); setCreateModalOpen(true); }}
           className="shrink-0"
         >
-          + Invite OJT Coordinator
+          + Invite Staff Account
         </Button>
       </div>
 
@@ -691,7 +698,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                     ) : (
                       users.map((u) => {
                         const canApprove = u.account_status === 'pending' && u.role !== 'Student';
-                        const isStaff = u.role === 'Coordinator' || u.role === 'Supervisor';
+                        const isStaff = u.role === 'Coordinator' || u.role === 'Supervisor' || u.role === 'Advisor';
                         const hasActions = canApprove || u.account_status === 'active' || u.account_status === 'inactive';
                         return (
                           <tr key={u.user_id} className="h-[52px] hover:bg-[#F7FAF6] dark:hover:bg-slate-800/50 transition-colors">
@@ -1184,8 +1191,22 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
       </Modal>
 
       {/* Modal: Create Staff Account */}
-      <Modal title="Invite OJT Coordinator" open={createModalOpen} onClose={() => setCreateModalOpen(false)}>
+      <Modal title={`Invite ${inviteRole}`} open={createModalOpen} onClose={() => setCreateModalOpen(false)}>
         <form onSubmit={handleCreateStaff} className="space-y-4">
+          <div role="radiogroup" aria-label="Account type" className="grid grid-cols-2 gap-2">
+            {(['OJT Coordinator', 'OJT Advisor'] as const).map(r => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={inviteRole === r}
+                onClick={() => setInviteRole(r)}
+                className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${inviteRole === r ? 'border-[#0A3824] bg-[#EEF5EF] text-[#0A3824]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
           <Input
             label="Full Name"
             placeholder="e.g. Prof. Maria Santos"
@@ -1203,7 +1224,21 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
             required
           />
 
-          <ProgramAccessFields value={staffForm.programs} onChange={programs => setStaffForm({ ...staffForm, programs })} />
+          {inviteRole === 'OJT Coordinator' ? (
+            <ProgramAccessFields value={staffForm.programs} onChange={programs => setStaffForm({ ...staffForm, programs })} />
+          ) : (
+            <label className="block text-xs font-semibold text-slate-700">
+              Department
+              <select
+                value={advisorDept}
+                onChange={(e) => setAdvisorDept(e.target.value as 'ICS' | 'IBE')}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+              >
+                <option value="ICS">Institute of Computing Studies (ICS)</option>
+                <option value="IBE">Institute of Business and Entrepreneurship (IBE)</option>
+              </select>
+            </label>
+          )}
 
           {createError && (
             <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200">

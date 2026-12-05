@@ -10,9 +10,11 @@ interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'default' | 'lg' | 'xl' | '2xl';
+  /** 'right' opens a full-height slide-over panel (see Drawer); the default is the centered dialog. */
+  placement?: 'center' | 'right';
 }
 
-export default function Modal({ title, open, onClose, children, footer, size = 'default' }: ModalProps) {
+export default function Modal({ title, open, onClose, children, footer, size = 'default', placement = 'center' }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -69,10 +71,10 @@ export default function Modal({ title, open, onClose, children, footer, size = '
   const modalContent = (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+      className={`fixed inset-0 z-[9999] flex bg-black/60 backdrop-blur-xs ${placement === 'right' ? 'justify-end' : 'items-center justify-center p-3 sm:p-5 overflow-y-auto'}`}
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}
     >
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl w-full ${sizeClasses[size]} max-h-[90vh] flex flex-col my-auto border border-slate-200/80 dark:border-slate-800 overflow-hidden`}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xl w-full ${placement === 'right' ? 'sm:max-w-xl h-full sm:rounded-l-2xl' : `${sizeClasses[size]} max-h-[90vh] my-auto rounded-2xl`} flex flex-col border border-slate-200/80 dark:border-slate-800 overflow-hidden`}>
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">
           <h2 id={titleId} className="text-base font-bold text-slate-900 dark:text-white tracking-tight">{title}</h2>

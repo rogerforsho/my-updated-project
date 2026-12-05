@@ -31,7 +31,7 @@ ADR 0010 asked students for one combined PDF, which the Coordinator approved or 
 8. **Download names.** Stored files keep UUID paths, because the upload route validates that pattern. The friendly name `LastName_<ICS|IBE>-OJT-<Document>.pdf` is applied when the file is downloaded.
 9. **Data additions.** One table `student_resume_details` (the fields registration does not hold) and a nullable `reports.details jsonb` for the Step 2 company details. The company details are advisory: the Coordinator still verifies and assigns the placement (ADR 0006).
 10. **Attendance lock unchanged.** Attendance already needs an active assignment and an assignment needs a cleared gateway. No second lock is added.
-11. **Coordinator review is per student.** One card per student with four status pills, filtered by Needs Review, Incomplete, Cleared or All, and by program. A drawer lists that student's four documents with Approve and Reject (remarks required). Coordinator scope by department and program grant (ADR 0006) is unchanged. Section is not a field in the system, so there is no section filter.
+11. **Coordinator review is per student.** One card per student with four status pills, filtered by Needs Review, Incomplete, Cleared or All, and by program. A drawer lists that student's four documents with Approve and Reject (remarks required). Coordinator scope by department and program grant (ADR 0006) is unchanged. Section was not a field when this ADR was accepted, so there was no section filter; ADR 0013 (2026-12-05) adds an optional `students.section`, used for advisor assignment and advisor filters only. The Coordinator review filter is unchanged.
 
 ## Alternatives considered
 

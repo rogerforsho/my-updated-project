@@ -14,6 +14,7 @@ import ProfileScreen from '../screens/profile/ProfileScreen';
 import EvaluationsScreen from '../screens/evaluations/EvaluationsScreen';
 import HteEvaluationScreen from '../screens/hteEvaluation/HteEvaluationScreen';
 import GroupScreen from '../screens/group/GroupScreen';
+import AdvisorChatScreen from '../screens/advisor/AdvisorChatScreen';
 import RequirementsScreen from '../screens/requirements/RequirementsScreen';
 import MoreScreen from '../screens/more/MoreScreen';
 
@@ -94,6 +95,7 @@ export default function StudentNavigator() {
       <Stack.Screen name="Evaluations" component={EvaluationsScreen} options={{ ...pushedHeader, title: 'Results' }} />
       <Stack.Screen name="HteEvaluation" component={HteEvaluationScreen} options={{ ...pushedHeader, title: 'HTE Evaluation' }} />
       <Stack.Screen name="Requirements" component={RequirementsScreen} options={{ ...pushedHeader, title: 'Requirements' }} />
+      <Stack.Screen name="AdvisorChat" component={AdvisorChatScreen} options={{ ...pushedHeader, title: 'My Advisor' }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ ...pushedHeader, title: 'Account' }} />
     </Stack.Navigator>
   );

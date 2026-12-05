@@ -1,4 +1,4 @@
-// Creates one Super Admin, one Coordinator and one Supervisor in the LOCAL Supabase only.
+// Creates one Super Admin, one Coordinator, one Supervisor and one Advisor in the LOCAL Supabase only.
 // Run: node --env-file=apps/web/.env.local scripts/seed-local-accounts.mjs
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
@@ -21,6 +21,7 @@ const accounts = [
   { slug: 'admin', role: 'Admin', name: 'Local Super Admin' },
   { slug: 'coordinator', role: 'Coordinator', name: 'Local Coordinator' },
   { slug: 'supervisor', role: 'Supervisor', name: 'Local Supervisor' },
+  { slug: 'advisor', role: 'Advisor', name: 'Local Advisor' },
 ].map((a) => {
   // The guard only accepts id-cards/<10-16 digits>_<24 hex>_front|back.png.
   const id = `${String(randomBytes(6).readUIntBE(0, 6) % 1_000_000_000_000).padStart(12, '0')}_${randomBytes(12).toString('hex')}`;
@@ -78,6 +79,7 @@ const company = ok('Company', await supabase.from('companies').insert({
   geofence_enabled: false,
 }).select('company_id').single());
 ok('Supervisor profile', await supabase.from('supervisors').insert({ user_id: made.supervisor, company_id: company.company_id, position: 'Local Test Supervisor' }));
+ok('Advisor profile', await supabase.from('advisors').insert({ user_id: made.advisor, department: 'ICS', created_by: made.admin }));
 
 console.log('Created local accounts (password for all: ' + password + '):');
 for (const a of accounts) console.log(`  ${a.role.padEnd(11)} ${a.email}`);

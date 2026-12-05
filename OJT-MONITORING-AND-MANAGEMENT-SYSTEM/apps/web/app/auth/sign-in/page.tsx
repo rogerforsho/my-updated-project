@@ -21,6 +21,7 @@ interface SavedProfile {
 const ROLE_BADGES: Record<string, { label: string; bg: string; text: string }> = {
   Coordinator: { label: 'OJT Coordinator', bg: 'bg-emerald-100', text: 'text-emerald-800' },
   Supervisor: { label: 'Company Supervisor', bg: 'bg-emerald-100', text: 'text-emerald-800' },
+  Advisor: { label: 'OJT Advisor', bg: 'bg-emerald-100', text: 'text-emerald-800' },
   Admin: { label: 'Super Admin', bg: 'bg-emerald-100', text: 'text-emerald-800' },
   Student: { label: 'OJT Student', bg: 'bg-amber-100', text: 'text-amber-800' },
 };
@@ -157,7 +158,7 @@ function SignInContent() {
             <h1 className="text-xl font-black text-[#0A3824] font-serif">Web Account Recovery</h1>
           </div>
           <p className="text-xs text-slate-500">
-            Enter your registered email. If it belongs to an active Supervisor, OJT Coordinator, or Super Admin account, we will send a one-time recovery link.
+            Enter your registered email. If it belongs to an active Supervisor, OJT Advisor, OJT Coordinator, or Super Admin account, we will send a one-time recovery link.
           </p>
         </div>
 
@@ -270,7 +271,7 @@ function SignInContent() {
               <div className="text-xs leading-relaxed text-amber-800">
                 <p className="font-bold">Student Mobile App Access Only</p>
                 <p className="mt-0.5">
-                  OJT Student accounts use the <strong>CdM OJT Mobile App</strong> for registration and OJT workflows. Web sign-in is for Supervisors, OJT Coordinators, and Super Admins.
+                  OJT Student accounts use the <strong>CdM OJT Mobile App</strong> for registration and OJT workflows. Web sign-in is for Supervisors, OJT Advisors, OJT Coordinators, and Super Admins.
                 </p>
               </div>
             </div>
@@ -392,7 +393,7 @@ function SignInContent() {
           <div className="text-xs leading-relaxed text-amber-800">
             <p className="font-bold">Student Mobile App Access Only</p>
             <p className="mt-0.5">
-              OJT Student accounts use the <strong>CdM OJT Mobile App</strong> for registration and OJT workflows. Web sign-in is for Supervisors, OJT Coordinators, and Super Admins.
+              OJT Student accounts use the <strong>CdM OJT Mobile App</strong> for registration and OJT workflows. Web sign-in is for Supervisors, OJT Advisors, OJT Coordinators, and Super Admins.
             </p>
           </div>
         </div>

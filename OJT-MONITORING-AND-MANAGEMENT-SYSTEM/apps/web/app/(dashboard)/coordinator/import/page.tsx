@@ -61,7 +61,7 @@ export default function CoordinatorImportPage() {
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Import Students</h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Upload a CSV with the columns <code>full_name,email,student_number,course</code>. Courses: BSIT, BS-CPE, BSBA-HRM, BSENTREP.
+          Upload a CSV with the columns <code>full_name,email,student_number,course</code>. Courses: BSIT, BS-CPE, BSBA-HRM, BSENTREP. Optional extra columns: <code>section,advisor_email</code> (the advisor must already have an account in the student&apos;s department).
           Each student starts with their student number as the password (prefixed with &quot;cdm-&quot; if shorter than 8 characters)
           and must change it at first sign-in. If any row has an error, nothing is imported.
         </p>

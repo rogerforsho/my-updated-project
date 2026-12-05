@@ -38,6 +38,9 @@ const PAGE_TITLES: Record<string, string> = {
   '/coordinator/company-requests': 'Partner Companies (HTEs)',
   '/coordinator/map': 'Partner Companies (HTEs)',
   '/coordinator/supervisors': 'Company Supervisors',
+  '/coordinator/advisors': 'Advisors',
+  '/advisor': 'My Advisees',
+  '/advisor/messages': 'Messages',
   '/coordinator/assignments': 'Student Placement',
   '/coordinator/submissions': 'Report Submissions',
   '/coordinator/progress': 'Cohort Monitoring',
@@ -90,6 +93,7 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
     Student: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
     Coordinator: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
     Supervisor: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
+    Advisor: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
     Admin: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
   };
   const roleBadgeStyle = roleColor[user.role] || 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800 border-slate-200 dark:border-slate-700';

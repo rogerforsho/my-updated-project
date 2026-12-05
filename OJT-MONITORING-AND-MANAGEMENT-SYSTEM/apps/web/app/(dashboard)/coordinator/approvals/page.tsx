@@ -8,6 +8,7 @@ import { Badge } from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
+import { listAdvisorOptions, type AdvisorOption } from '@/src/services/advisors';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import { FileText, GraduationCap } from '@/src/components/ui/Icons';
 
@@ -44,6 +45,9 @@ export default function CoordinatorApprovalsPage() {
   const [actionLoading, setActionLoading] = useState('');
   const [batchLoading, setBatchLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [advisors, setAdvisors] = useState<AdvisorOption[]>([]);
+  const [approveAdvisorId, setApproveAdvisorId] = useState('');
+  useEffect(() => { listAdvisorOptions().then(r => { if (r.data) setAdvisors(r.data); }); }, []);
   const [courseFilter, setCourseFilter] = useState('All');
   const [programs, setPrograms] = useState<string[]>([]);
   const requestRef = useRef(0);
@@ -99,7 +103,7 @@ export default function CoordinatorApprovalsPage() {
     }
 
     setActionLoading(user_id);
-    const result = await updateStudentAccountStatus(user_id, status);
+    const result = await updateStudentAccountStatus(user_id, status, undefined, approveAdvisorId || undefined);
     setActionLoading('');
 
     if (result.error) {
@@ -107,6 +111,7 @@ export default function CoordinatorApprovalsPage() {
       return;
     }
 
+    if (result.data?.advisorError) setError(result.data.advisorError);
     setSuccess('Student registration approved; the notification was saved and the email was queued for delivery.');
     load(page);
   }
@@ -149,15 +154,18 @@ export default function CoordinatorApprovalsPage() {
     try {
       const chunkSize = 5;
       let approvedCount = 0;
+      let advisorFailures = 0;
       for (let i = 0; i < targetIds.length; i += chunkSize) {
         const chunk = targetIds.slice(i, i + chunkSize);
-        const results = await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active')));
+        const results = await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active', undefined, approveAdvisorId || undefined)));
         approvedCount += results.filter(r => r.status === 'fulfilled' && !r.value.error).length;
+        advisorFailures += results.filter(r => r.status === 'fulfilled' && !r.value.error && r.value.data?.advisorError).length;
       }
       setSelectedIds([]);
       await load(page);
       setSuccess(`Approved ${approvedCount} of ${targetIds.length} registrations. Notifications were saved and emails queued for delivery.`);
       if (approvedCount < targetIds.length) setError('Some registrations could not be approved. Review the refreshed list before retrying.');
+      else if (advisorFailures) setError(`${advisorFailures} approved student(s) have no advisor yet. Assign them from the Advisors page.`);
     } finally { setBatchLoading(false); }
   }
 
@@ -189,6 +197,17 @@ export default function CoordinatorApprovalsPage() {
         </div>
         {students.length > 0 && (
           <div className="flex items-center gap-3">
+            {advisors.length > 0 && (
+              <select
+                aria-label="Assign an advisor when approving"
+                value={approveAdvisorId}
+                onChange={e => setApproveAdvisorId(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-700"
+              >
+                <option value="">No advisor yet</option>
+                {advisors.map(a => <option key={a.user_id} value={a.user_id}>{a.full_name} ({a.department})</option>)}
+              </select>
+            )}
             <Button
               onClick={handleBatchApprove}
               loading={batchLoading}

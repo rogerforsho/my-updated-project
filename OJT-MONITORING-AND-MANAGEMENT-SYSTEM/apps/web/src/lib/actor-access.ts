@@ -18,6 +18,12 @@ export async function resolveCoordinator<A extends TrustedActor>(actor: A, scope
   return { supabase, user: user as A['user'], role, scope, authorized: isCoordinator && !scope.error };
 }
 
+/** Active OJT Advisor. Access to a student is a separate check (advisorOwnsStudent). */
+export function resolveAdvisor<A extends TrustedActor>(actor: A) {
+  const authorized = !!actor.user && actor.profile?.role === 'Advisor';
+  return { supabase: actor.supabase, user: actor.user as A['user'], authorized };
+}
+
 export function resolveSuperAdmin<A extends TrustedActor>(actor: A) {
   const authorized = !!actor.user && actor.profile?.role === 'Admin';
   return { supabase: actor.supabase, user: actor.user as A['user'], authorized };

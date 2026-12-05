@@ -166,7 +166,7 @@ function workflowFixture(role = 'Admin', options = {}) {
     async createUser(input) {
       // The real BEFORE INSERT trigger only lets staff through when the server registered their email first.
       const invite = (tables.pending_staff_invites || []).find(row => row.email === input.email);
-      const staffOk = invite && ['Coordinator', 'Supervisor'].includes(input.app_metadata?.role) && !Object.hasOwn(input, 'password') && input.email_confirm === true;
+      const staffOk = invite && ['Coordinator', 'Supervisor', 'Advisor'].includes(input.app_metadata?.role) && !Object.hasOwn(input, 'password') && input.email_confirm === true;
       // student_import invites skip only the ID-card check; year 4 and an approved course are still required.
       const importOk = invite?.kind === 'student_import' && input.app_metadata?.role === 'Student' && typeof input.password === 'string' &&
         input.email_confirm === true && input.user_metadata?.year_level === 4 && ['BSIT', 'BS-CPE', 'BSBA-HRM', 'BSENTREP'].includes(input.user_metadata?.course);
@@ -1047,6 +1047,148 @@ test('import commit removes every account it created when a later row fails', as
   assert.equal((fixture.tables.pending_staff_invites || []).length, 0);
   assert.equal(fixture.events.at(-1).action, 'STUDENT_IMPORT_FAILED');
   assert.equal(fixture.events.at(-1).details.rolled_back, 2);
+});
+
+const advisorTables = () => ({
+  users: [
+    { user_id: 'actor', role: 'Coordinator', account_status: 'active' },
+    { user_id: 'adv-ics', email: 'santos@example.test', role: 'Advisor', account_status: 'active' },
+    { user_id: 'adv-ibe', email: 'reyes@example.test', role: 'Advisor', account_status: 'active' },
+  ],
+  advisors: [{ user_id: 'adv-ics', department: 'ICS' }, { user_id: 'adv-ibe', department: 'IBE' }],
+});
+
+test('import accepts the optional section and advisor_email columns and flags bad advisors', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: advisorTables() });
+  const service = fixture.module('studentImport');
+  const header = importHeader.trim() + ',section,advisor_email\n';
+  const result = await service.previewStudentImport(header + [
+    'Ana Cruz,ana@example.test,2021-0001,BSIT,4A,Santos@example.test',
+    'Ben Lee,ben@example.test,2021-0002,BSIT,4A,nobody@example.test',
+    'Cy Dee,cy@example.test,2021-0003,BSIT,4A,reyes@example.test',
+    'Di Eve,di@example.test,2021-0004,BSIT,,',
+    `Ed Fox,ed@example.test,2021-0005,BSIT,${'x'.repeat(41)},`,
+  ].join('\n'));
+  assert.equal(result.error, null);
+  const [ana, ben, cy, di, ed] = result.data.rows;
+  assert.equal(ana.errors.length, 0);
+  assert.equal(ana.advisor_user_id, 'adv-ics');
+  assert.match(ben.errors.join(' '), /No active advisor/);
+  assert.match(cy.errors.join(' '), /different department/);
+  assert.equal(di.errors.length, 0);
+  assert.equal(di.advisor_user_id, null);
+  assert.match(ed.errors.join(' '), /Section is 40 characters/);
+  // The original four columns, or any prefix of the optional ones, still work; a gap or a stray column does not.
+  assert.equal((await service.previewStudentImport(importHeader + 'Ana,a@example.test,1,BSIT')).error, null);
+  assert.equal((await service.previewStudentImport(importHeader.trim() + ',section\nAna,a@example.test,1,BSIT,4A')).error, null);
+  assert.equal((await service.previewStudentImport(importHeader.trim() + ',advisor_email\nAna,a@example.test,1,BSIT,x@y.test')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await service.previewStudentImport(header.trim() + ',extra\nAna,a@example.test,1,BSIT,,,')).error.code, 'VALIDATION_FAILURE');
+});
+
+test('import commit stores the section and the active advisor link with the new student', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: advisorTables() });
+  const csv = importHeader.trim() + ',section,advisor_email\nAna Cruz,ana@example.test,2021-0001,BSIT,4A,santos@example.test\nBen Lee,ben@example.test,2021-0002,BSIT,,\n';
+  const result = await fixture.module('studentImport').commitStudentImport(csv);
+  assert.equal(result.error, null);
+  const [ana, ben] = fixture.tables.students;
+  assert.equal(ana.section, '4A');
+  assert.equal(ben.section, undefined, 'a row without a section is left alone');
+  assert.deepEqual(fixture.tables.advisor_students.map(link => [link.student_id, link.advisor_user_id, link.assigned_by]), [[ana.student_id, 'adv-ics', 'actor']]);
+});
+
+test('Super Admin invites an Advisor with a department; nobody else can', async () => {
+  const input = { full_name: 'Prof Santos', email: 'santos@example.invalid', department: 'ICS' };
+  const fixture = workflowFixture('Admin');
+  const result = await fixture.module('admin').createAdvisor(input);
+  assert.equal(result.error, null);
+  assert.equal(fixture.tables.users.find(row => row.user_id === 'new-user').role, 'Advisor');
+  assert.deepEqual(fixture.tables.advisors.map(row => [row.user_id, row.department, row.created_by]), [['new-user', 'ICS', 'actor']]);
+  assert.deepEqual(fixture.invites, ['santos@example.invalid']);
+  assert.equal(fixture.events[0].action, 'OJT_ADVISOR_INVITED');
+  assert.equal((await workflowFixture('Admin').module('admin').createAdvisor({ ...input, department: 'LAW' })).error.code, 'VALIDATION_FAILURE');
+  for (const role of ['Coordinator', 'Supervisor', 'Student', 'Advisor']) {
+    assert.equal((await workflowFixture(role).module('admin').createAdvisor(input)).error.code, 'FORBIDDEN', role);
+  }
+  const failing = workflowFixture('Admin', { fail: (table, op) => table === 'advisors' && op === 'insert' ? 'write failed' : null });
+  assert.equal((await failing.module('admin').createAdvisor(input)).error.code, 'SERVER_FAILURE');
+  assert.equal(failing.deleted, 1, 'a half-created Advisor account is removed');
+});
+
+test('an Advisor with active advisees cannot be deactivated by the Super Admin', async () => {
+  const fixture = workflowFixture('Admin', { tables: { users: [
+    { user_id: 'actor', role: 'Admin', account_status: 'active' },
+    { user_id: 'adv-1', role: 'Advisor', account_status: 'active' },
+  ], advisor_students: [{ student_id: 's1', advisor_user_id: 'adv-1', ended_at: null }] } });
+  const result = await fixture.module('admin').updateUserAccountStatus('adv-1', 'inactive');
+  assert.equal(result.error.code, 'FORBIDDEN');
+  assert.match(result.error.message, /active advisee/);
+  assert.equal(fixture.tables.users.find(row => row.user_id === 'adv-1').account_status, 'active');
+});
+
+test('advisor assignment is Coordinator-only, validated, and surfaces database refusals', async () => {
+  const a = '11111111-1111-4111-8111-111111111111', b = '22222222-2222-4222-8222-222222222222';
+  const calls = [];
+  const rpc = async (name, args) => {
+    if (!/advisor/.test(name)) return undefined;
+    calls.push([name, args]);
+    return args.p_advisor === b ? { data: null, error: { code: '42501', message: 'Student is outside your department scope' } } : { data: 2, error: null };
+  };
+  const coordinator = workflowFixture('Coordinator', { rpc }).module('advisors');
+  assert.equal((await coordinator.assignAdvisor([a, a], a)).data.assigned, 2);
+  assert.equal((await coordinator.assignAdvisor([a], b)).error.message, 'Student is outside your department scope');
+  assert.equal((await coordinator.assignAdvisorBySection('BSIT', '4A', a)).data.assigned, 2);
+  assert.equal(calls.at(-1)[1].p_only_unassigned, true);
+  for (const bad of [() => coordinator.assignAdvisor([], a), () => coordinator.assignAdvisor(['x'], a), () => coordinator.assignAdvisor([a], 'nope'),
+    () => coordinator.assignAdvisorBySection('BSIT', '  ', a), () => coordinator.setStudentSection(a, 'x'.repeat(41)), () => coordinator.unassignAdvisor('1')]) {
+    assert.equal((await bad()).error.code, 'VALIDATION_FAILURE');
+  }
+  const before = calls.length;
+  for (const role of ['Advisor', 'Supervisor', 'Student', 'Admin']) {
+    const other = workflowFixture(role, { rpc }).module('advisors');
+    assert.equal((await other.assignAdvisor([a], a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.assignAdvisorBySection('BSIT', '4A', a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.unassignAdvisor(a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.setStudentSection(a, '4A')).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.listAdvisorOptions()).error.code, 'FORBIDDEN', role);
+  }
+  assert.equal(calls.length, before, 'no database call is made for a refused actor');
+});
+
+test('Advisor dashboard and chat services refuse every other role and any student who is not an active advisee', async () => {
+  const s1 = '11111111-1111-4111-8111-111111111111', s2 = '22222222-2222-4222-8222-222222222222';
+  const links = [
+    { student_id: s1, advisor_user_id: 'actor', ended_at: null },
+    { student_id: s2, advisor_user_id: 'actor', ended_at: '2026-12-01' }, // reassigned away
+  ];
+  const mine = workflowFixture('Advisor', { tables: { advisor_students: links } });
+  const chat = mine.module('advisorChat');
+  const dash = mine.module('advisorDashboard');
+  // Not an advisee (ended link or unknown id): refused before any database write or message.
+  for (const id of [s2, '33333333-3333-4333-8333-333333333333']) {
+    assert.equal((await chat.sendAdvisorMessage(id, 'hello')).error.code, 'FORBIDDEN');
+    assert.equal((await chat.listAdvisorThread(id)).error.code, 'FORBIDDEN');
+    assert.equal((await dash.getAdviseeDetail(id)).error.code, 'FORBIDDEN');
+  }
+  assert.equal(mine.writes.length, 0);
+  // Input checks come before anything is sent.
+  assert.equal((await chat.sendAdvisorMessage('not-a-uuid', 'hello')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, '   ')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'x'.repeat(4001))).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'hi', 'broadcast')).error.code, 'VALIDATION_FAILURE', 'a broadcast goes through broadcastToAdvisees');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'hi', 'message', 'not-a-uuid')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.broadcastToAdvisees('')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback('nope', 'text')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback(s1, ' ')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback(s1, 'x'.repeat(2001))).error.code, 'VALIDATION_FAILURE');
+  for (const role of ['Coordinator', 'Supervisor', 'Student', 'Admin']) {
+    const other = workflowFixture(role, { tables: { advisor_students: links } });
+    const c = other.module('advisorChat'), d = other.module('advisorDashboard');
+    for (const result of [
+      await c.sendAdvisorMessage(s1, 'hello'), await c.listAdvisorThread(s1), await c.broadcastToAdvisees('hello'), await c.listAdvisorConversations(),
+      await d.getAdvisorDashboard(), await d.getAdviseeDetail(s1), await d.addDocumentFeedback(s1, 'feedback'),
+    ]) assert.equal(result.error.code, 'FORBIDDEN', role);
+    assert.equal(other.writes.length, 0, role);
+  }
 });
 
 const chatFileId = '11111111-1111-4111-8111-111111111111';

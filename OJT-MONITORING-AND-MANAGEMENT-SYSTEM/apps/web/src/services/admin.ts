@@ -56,10 +56,19 @@ async function supervisorRemovalBlocked(service: Service, userId: string): Promi
   return null;
 }
 
+async function advisorRemovalBlocked(service: Service, userId: string): Promise<AppResult<null> | null> {
+  const { count, error } = await service.from('advisor_students').select('assignment_id', { count: 'exact', head: true })
+    .eq('advisor_user_id', userId).is('ended_at', null);
+  if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not verify the Advisor\'s active advisees.' } };
+  if (count) return { data: null, error: { code: 'FORBIDDEN', message: `This Advisor still has ${count} active advisee(s). Reassign them before deactivating the account.` } };
+  return null;
+}
+
 // Staff who still carry active students cannot be switched off.
 function removalBlocked(service: Service, role: string, userId: string) {
   if (role === 'Coordinator') return coordinatorRemovalBlocked(service, userId);
   if (role === 'Supervisor') return supervisorRemovalBlocked(service, userId);
+  if (role === 'Advisor') return advisorRemovalBlocked(service, userId);
   return Promise.resolve(null);
 }
 
@@ -83,6 +92,13 @@ export interface CreateSystemUserInput {
   role: 'OJT Coordinator';
   /** Departments ('ICS' = all its programs) and/or programs ('BSIT') the Coordinator is granted. */
   programs: string[];
+  employee_number?: string;
+}
+
+export interface CreateAdvisorInput {
+  full_name: string;
+  email: string;
+  department: 'ICS' | 'IBE';
   employee_number?: string;
 }
 
@@ -222,6 +238,47 @@ export async function createSystemUser(
   return { data: { user_id: newUserId }, error: null };
 }
 
+/** Super Admin invites an OJT Advisor (ADR 0013); same single-use setup link as Coordinators. */
+export async function createAdvisor(input: CreateAdvisorInput): Promise<AppResult<{ user_id: string }>> {
+  const { authorized, user: adminUser } = await getSuperAdmin();
+  if (!authorized || !adminUser) return { data: null, error: { code: 'FORBIDDEN', message: 'Super Admin access required.' } };
+
+  const fullName = input.full_name?.trim();
+  const email = input.email?.trim().toLowerCase();
+  if (!fullName) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Full name is required.' } };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Enter a valid email address.' } };
+  if (input.department !== 'ICS' && input.department !== 'IBE') return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Select ICS or IBE for the Advisor.' } };
+
+  const siteUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!siteUrl) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Account invitation is not configured.' } };
+  const service = serviceClient();
+  const redirectTo = `${siteUrl.replace(/\/$/, '')}/auth/callback/finish?next=${encodeURIComponent('/auth/set-password')}`;
+  const result = await provisionAccount(supabaseAuthAdapter(service), {
+    email, role: 'Advisor', full_name: fullName, redirectTo,
+    staff: { employee_number: input.employee_number?.trim() || `ADV-${crypto.randomBytes(6).toString('hex').toUpperCase()}` },
+    setup: async newUserId => (await service.from('advisors').insert({ user_id: newUserId, department: input.department, created_by: adminUser.id })).error,
+  });
+  if (!result.ok) {
+    const fail = (code: 'DUPLICATE_REQUEST' | 'SERVER_FAILURE', message: string) => ({ data: null, error: { code, message } });
+    switch (result.kind) {
+      case 'invite_unavailable': return fail('SERVER_FAILURE', 'Account invitation is not available right now.');
+      case 'duplicate': return fail('DUPLICATE_REQUEST', 'Email address is already registered. No existing account was changed.');
+      case 'cleanup_needed': return fail('SERVER_FAILURE', 'Advisor setup did not finish; the new account needs administrator cleanup before retrying.');
+      case 'invite_failed': return fail('SERVER_FAILURE', 'The setup email could not be sent. Check the authentication email service, then retry. The new account was removed.');
+      case 'setup_failed': return fail('SERVER_FAILURE', 'Advisor setup did not finish. The newly invited account was removed; please check the details and retry.');
+      default: return fail('SERVER_FAILURE', 'Failed to send the setup invitation.');
+    }
+  }
+  await recordAuditEvent({
+    actor_user_id: adminUser.id,
+    action: 'OJT_ADVISOR_INVITED',
+    entity_type: 'user',
+    entity_id: result.userId,
+    details: { role: 'OJT Advisor', email, department: input.department },
+  });
+  return { data: { user_id: result.userId }, error: null };
+}
+
 export async function updateUserAccountStatus(
   user_id: string,
   status: AccountStatus
@@ -281,7 +338,7 @@ export async function getSystemOverview(): Promise<AppResult<{
 
   const service = serviceClient();
 
-  const roles = ['OJT Student', 'OJT Coordinator', 'Supervisor', 'Super Admin'];
+  const roles = ['OJT Student', 'OJT Advisor', 'OJT Coordinator', 'Supervisor', 'Super Admin'];
   const results = await Promise.all([
     service.from('users').select('*', { count: 'exact', head: true }),
     service.from('users').select('*', { count: 'exact', head: true }).eq('account_status', 'active'),
@@ -444,8 +501,8 @@ export async function resendStaffInvite(user_id: string): Promise<AppResult<null
   const service = serviceClient();
   const { data: target } = await service.from('users').select('email, role, account_status').eq('user_id', user_id).maybeSingle();
   if (!target) return { data: null, error: { code: 'NOT_FOUND', message: 'User account no longer exists.' } };
-  if (!['Coordinator', 'Supervisor'].includes(target.role) || target.account_status !== 'active')
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'A setup link can only be sent to an active Coordinator or Supervisor account.' } };
+  if (!['Coordinator', 'Supervisor', 'Advisor'].includes(target.role) || target.account_status !== 'active')
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'A setup link can only be sent to an active Coordinator, Supervisor or Advisor account.' } };
 
   // Same one-time password link as the original invitation; it only ever goes to the account's own address.
   const redirectTo = `${siteUrl.replace(/\/$/, '')}/auth/callback/finish?next=${encodeURIComponent('/auth/set-password')}`;

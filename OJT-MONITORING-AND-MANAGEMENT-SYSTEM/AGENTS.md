@@ -13,13 +13,14 @@
 - **Backend:** Supabase (PostgreSQL, Supabase Auth, Private Storage, Row Level Security)
 - **Do not replace or invent additional frameworks/technologies without explicit instructions.**
 
-### 4 Application Account Roles
+### 5 Application Account Roles
 1. **OJT Student:** Own attendance, hours, reports, and notifications through the mobile app only.
 2. **Supervisor:** Assigned students' attendance, reports, and evaluations through web and desktop.
-3. **OJT Coordinator:** Academic OJT workflows, limited to granted ICS and/or IBE departments, through web and desktop.
-4. **Super Admin:** Account provisioning and system settings through web and desktop; no routine access to academic records or chat content.
+3. **OJT Advisor:** Read-only monitoring of assigned advisees' documents, hours and attendance, plus messaging, through web and desktop (ADR 0013).
+4. **OJT Coordinator:** Academic OJT workflows, limited to granted ICS and/or IBE departments, through web and desktop.
+5. **Super Admin:** Account provisioning and system settings through web and desktop; no routine access to academic records or chat content.
 
-The user-facing roles are OJT Student, Supervisor, OJT Coordinator, and Super Admin. Do not expose OJT Staff or Program Head as application roles. See `docs/adr/0006-explicit-ojt-account-roles-and-review-ownership.md` before changing authorization or onboarding.
+The user-facing roles are OJT Student, OJT Advisor, Supervisor, OJT Coordinator, and Super Admin. Do not expose OJT Staff or Program Head as application roles. See `docs/adr/0006-explicit-ojt-account-roles-and-review-ownership.md` before changing authorization or onboarding.
 
 The mobile attendance flow uses native face detection and requires an installed Expo development build; Expo Go cannot load that native module.
 

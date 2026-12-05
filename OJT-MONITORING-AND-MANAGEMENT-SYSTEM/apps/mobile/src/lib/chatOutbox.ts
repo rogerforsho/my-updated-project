@@ -9,6 +9,7 @@ export interface ChatOutboxItem {
   user_id: string;   // another account on the same phone never sends this message
   content: string;
   created_at: string;
+  channel?: 'advisor'; // absent = the department group chat
   rejected?: string; // the server refused it; kept so the student can see it and delete it
 }
 
@@ -41,14 +42,14 @@ function mutate<T>(change: (items: ChatOutboxItem[]) => { items: ChatOutboxItem[
   return result;
 }
 
-export async function listChatOutbox(userId: string): Promise<ChatOutboxItem[]> {
+export async function listChatOutbox(userId: string, channel?: 'advisor'): Promise<ChatOutboxItem[]> {
   await writeChain;
-  return (await readAll()).filter(i => i.user_id === userId);
+  return (await readAll()).filter(i => i.user_id === userId && i.channel === channel);
 }
 
-export const enqueueChatMessage = (userId: string, content: string) =>
+export const enqueueChatMessage = (userId: string, content: string, channel?: 'advisor') =>
   mutate(items => {
-    const item: ChatOutboxItem = { client_id: newClientId(), user_id: userId, content, created_at: new Date().toISOString() };
+    const item: ChatOutboxItem = { client_id: newClientId(), user_id: userId, content, channel, created_at: new Date().toISOString() };
     return { items: [...items, item], result: item };
   });
 
