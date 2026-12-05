@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchCompaniesList, fetchStudentScheduleProposal, submitScheduleProposal } from '../services/schedule';
-import { MAX_DAILY_HOURS, MAX_WEEKLY_HOURS, validateSchedulePolicy } from '@ojt/shared';
+import { loadRequirements } from '../services/requirements';
+import { MAX_DAILY_HOURS, MAX_WEEKLY_HOURS, matchCompanies, validateSchedulePolicy } from '@ojt/shared';
 import type { WorkModality, DbPracticumSchedule } from '@ojt/shared';
 
 interface Props {
@@ -74,7 +75,10 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
       if (s.start_date) setStartDate(s.start_date);
       if (s.student_notes) setNotes(s.student_notes);
     } else if (compRes.data && compRes.data.length > 0 && !companyId) {
-      setCompanyId(compRes.data[0].company_id);
+      // The company on the student's approved Placement Form comes first; otherwise the first in the list.
+      const placement = (await loadRequirements()).data?.placement;
+      const fit = placement ? matchCompanies(placement, compRes.data)[0] : undefined;
+      setCompanyId(fit ?? compRes.data[0].company_id);
     }
     setLoading(false);
   }

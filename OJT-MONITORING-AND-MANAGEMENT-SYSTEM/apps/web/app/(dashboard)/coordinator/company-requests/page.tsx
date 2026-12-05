@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { decideCompanyRequest, getCompanyRequestEvidenceUrl, listPendingCompanyRequests } from '@/src/services/companyRequests';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
-import type { DbCompanyRequest } from '@ojt/shared';
+import { getPlacementBasis } from '@/src/services/assignments';
+import type { DbCompanyRequest, PlacementDetails } from '@ojt/shared';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
 
 const LocationPickerMap = dynamic(() => import('@/src/components/companies/LocationPickerMap'), {
@@ -15,6 +16,14 @@ const LocationPickerMap = dynamic(() => import('@/src/components/companies/Locat
 export default function CompanyRequestsPage() {
   const [rows, setRows] = useState<DbCompanyRequest[]>([]);
   const [selected, setSelected] = useState<DbCompanyRequest | null>(null);
+  const [form, setForm] = useState<PlacementDetails | null>(null);
+  useEffect(() => {
+    setForm(null);
+    if (!selected?.student_id) return;
+    let live = true;
+    getPlacementBasis(selected.student_id).then(r => { if (live) setForm(r.data?.details ?? null); });
+    return () => { live = false; };
+  }, [selected]);
   const list = useSearchPaging(rows, (r) => `${r.requested_company_name} ${r.requested_branch_name} ${r.branch_address}`);
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -75,6 +84,11 @@ export default function CompanyRequestsPage() {
     {selected && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center">
       <section role="dialog" aria-modal="true" aria-labelledby="request-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <h2 id="request-title" className="text-xl font-bold">{selected.requested_company_name}</h2>
+        {form && <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-slate-700">
+          <p className="font-bold uppercase tracking-wider text-sky-900">The student&apos;s approved Placement Form says</p>
+          <p className="mt-1">{form.company_name}, {form.address}</p>
+          <p>Supervisor: {form.supervisor_name}, {form.position}{form.supervisor_email ? ` • ${form.supervisor_email}` : ''}{form.supervisor_number ? ` • ${form.supervisor_number}` : ''}</p>
+        </div>}
         <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           {[["HTE address", selected.company_address], ["Branch", selected.requested_branch_name], ["Branch address", selected.branch_address], ["Contact", selected.contact_person], ["Email", selected.contact_email], ["Phone", selected.contact_number]].map(([label, value]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="font-medium text-slate-900">{value}</dd></div>)}
           <div className="sm:col-span-2"><dt className="text-slate-500">Evidence</dt><dd className="flex flex-wrap gap-3 font-medium">

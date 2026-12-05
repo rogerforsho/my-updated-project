@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInpu
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { listMyCompanyRequests, submitCompanyRequest, type CompanyRequestInput } from '../services/companyRequests';
+import { loadRequirements } from '../services/requirements';
 import type { DbCompanyRequest } from '@ojt/shared';
 import BranchLocationPicker from './BranchLocationPicker';
 
@@ -27,6 +28,14 @@ export default function CompanyRequestModal({ visible, onClose }: { visible: boo
       if (result.data) setRequests(result.data);
       else setError(result.error?.message ?? 'Could not load requests.');
     }).finally(() => setLoading(false));
+    // Start from what the student already declared on the Placement Form; they still add the branch, pin and evidence.
+    loadRequirements().then(({ data }) => {
+      const p = data?.placement;
+      if (p) setForm(f => f.requested_company_name ? f : {
+        ...f, requested_company_name: p.company_name, company_address: p.address,
+        contact_person: p.supervisor_name, contact_email: p.supervisor_email ?? '', contact_number: p.supervisor_number ?? '',
+      });
+    });
   }, [visible]);
 
   async function pickEvidence(field: 'business_permit' | 'moa') {

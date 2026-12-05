@@ -189,6 +189,13 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
           <div className="space-y-3">
             <p className="text-xs text-slate-600">{open.student_number} • {open.course} • {open.email}</p>
             {error && <p className="text-sm text-rose-700 font-semibold" role="alert">{error}</p>}
+            {open.placement && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-slate-700">
+                <p className="font-bold uppercase tracking-wider text-sky-900">Placement Form details</p>
+                <p className="mt-1">{open.placement.company_name}, {open.placement.address}</p>
+                <p>Supervisor: {open.placement.supervisor_name}, {open.placement.position}{open.placement.supervisor_email ? ` • ${open.placement.supervisor_email}` : ''}{open.placement.supervisor_number ? ` • ${open.placement.supervisor_number}` : ''}</p>
+              </div>
+            )}
             {open.requirement_steps.map((step, i) => (
               <DocRow key={step.id} index={i + 1} name={step.name} state={step.state} date={when(step.submission_date)} remarks={step.remarks}
                 reportId={step.report_id} filePath={step.file_path} busy={busy === step.report_id} rejecting={rejecting === step.report_id}

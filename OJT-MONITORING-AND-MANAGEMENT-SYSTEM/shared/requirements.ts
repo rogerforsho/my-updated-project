@@ -46,7 +46,8 @@ export const RESUME_LIMITS = { address: 300, school: 120, schoolAddress: 200, te
 
 export interface EducationEntry { level: string; school: string; address: string; year_graduated: string }
 export interface ResumeInput { mobile_number: string; address: string; education: EducationEntry[]; skills: string; certifications: string }
-export interface PlacementDetails { company_name: string; address: string; supervisor_name: string; position: string }
+/** Email and number are required on new forms; forms approved before they existed lack them. */
+export interface PlacementDetails { company_name: string; address: string; supervisor_name: string; position: string; supervisor_email?: string; supervisor_number?: string }
 
 type Checked<T> = { value: T; error: null } | { value: null; error: string };
 const text = (v: unknown, max: number, min = 0): string | null => {
@@ -86,5 +87,45 @@ export function checkPlacementDetails(input: unknown): Checked<PlacementDetails>
   const supervisor_name = text(o.supervisor_name, 100, 1), position = text(o.position, 100, 1);
   if (!company_name || !address || !supervisor_name || !position)
     return { value: null, error: 'Enter the company name, address, supervisor name and position.' };
-  return { value: { company_name, address, supervisor_name, position }, error: null };
+  const supervisor_email = text(o.supervisor_email, 254, 3)?.toLowerCase() ?? null;
+  if (!supervisor_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supervisor_email))
+    return { value: null, error: 'Enter the supervisor email address.' };
+  const supervisor_number = text(o.supervisor_number, 20, 7);
+  if (!supervisor_number || !/^[0-9+() -]{7,20}$/.test(supervisor_number))
+    return { value: null, error: 'Enter the supervisor contact number.' };
+  return { value: { company_name, address, supervisor_name, position, supervisor_email, supervisor_number }, error: null };
+}
+
+// ── Placement basis: compare the Placement Form with the company and supervisor the Coordinator picks ──
+// Exact comparison after normalizing, never fuzzy: a wrong suggestion would be worse than none.
+const SUFFIXES = new Set(['inc', 'corp', 'corporation', 'co', 'company', 'ltd', 'llc', 'incorporated', 'limited']);
+export function normalizeCompanyName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !SUFFIXES.has(w)).join(' ');
+}
+const normalizePerson = (name: string) => name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+export interface SupervisorCandidate { supervisor_id: string; full_name: string; email?: string | null }
+
+/** Supervisors that fit the form: the one with the same email, else every one with the same name. Several means the Coordinator chooses. */
+export function matchSupervisors<T extends SupervisorCandidate>(details: PlacementDetails, supervisors: T[]): T[] {
+  const email = details.supervisor_email?.trim().toLowerCase();
+  if (email) { const byEmail = supervisors.filter(s => s.email?.trim().toLowerCase() === email); if (byEmail.length) return byEmail; }
+  const name = normalizePerson(details.supervisor_name);
+  return name ? supervisors.filter(s => normalizePerson(s.full_name) === name) : [];
+}
+
+/** The company ids whose name equals the form's company name. */
+export function matchCompanies(details: PlacementDetails, companies: Array<{ company_id: string; company_name: string }>): string[] {
+  const name = normalizeCompanyName(details.company_name);
+  return name ? companies.filter(c => normalizeCompanyName(c.company_name) === name).map(c => c.company_id) : [];
+}
+
+/** What differs between the form and the placement being made. Empty means consistent. */
+export function placementDifferences(details: PlacementDetails, chosen: { company_name: string; supervisor: SupervisorCandidate }): string[] {
+  const out: string[] = [];
+  if (normalizeCompanyName(chosen.company_name) !== normalizeCompanyName(details.company_name))
+    out.push(`Company: the form says "${details.company_name}", you chose "${chosen.company_name}".`);
+  if (matchSupervisors(details, [chosen.supervisor]).length === 0)
+    out.push(`Supervisor: the form says "${details.supervisor_name}", you chose "${chosen.supervisor.full_name}".`);
+  return out;
 }

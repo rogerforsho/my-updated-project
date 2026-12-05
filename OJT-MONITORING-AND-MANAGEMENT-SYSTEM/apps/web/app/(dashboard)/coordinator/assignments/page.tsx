@@ -13,6 +13,7 @@ import {
 } from '@/src/services/assignments';
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
+import PlacementBasisCard from '@/src/components/coordinator/PlacementBasisCard';
 import { listCompanyBranches, getCompanyCapacity } from '@/src/services/companies';
 import {
   listPracticumSchedules, reviewPracticumSchedule,
@@ -128,6 +129,10 @@ export default function AssignmentsPage() {
   const [form, setForm] = useState({
     student_id: '', company_id: '', branch_id: '', supervisor_id: '', start_date: '', end_date: '',
   });
+  const [formReason, setFormReason] = useState('');
+  const [reviewReason, setReviewReason] = useState('');
+  const [reviewCompanyLabel, setReviewCompanyLabel] = useState<string | null>(null);
+  const [formCompanyLabel, setFormCompanyLabel] = useState('');
 
   // Review Proposal Modal State
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -189,6 +194,8 @@ export default function AssignmentsPage() {
 
   async function openCreate() {
     setForm({ student_id: '', company_id: '', branch_id: '', supervisor_id: '', start_date: '', end_date: '' });
+    setFormReason('');
+    setFormCompanyLabel('');
     setFormError('');
     setSupervisors([]);
     setCapacity(null);
@@ -235,6 +242,7 @@ export default function AssignmentsPage() {
       supervisor_id: form.supervisor_id,
       start_date: form.start_date,
       end_date: form.end_date || undefined,
+      deviation_reason: formReason,
     });
     setSaving(false);
     if (result.error) { setFormError(result.error.message); return; }
@@ -258,6 +266,8 @@ export default function AssignmentsPage() {
   // Handle reviewing a student proposal
   async function openReviewProposal(prop: ScheduleDetail) {
     setSelectedProposal(prop);
+    setReviewReason('');
+    setReviewCompanyLabel(null);
     setReviewError('');
     setReviewSubmitting(false);
 
@@ -347,6 +357,7 @@ export default function AssignmentsPage() {
       start_date: reviewForm.start_date,
       end_date: reviewForm.end_date,
       feedback: reviewForm.feedback,
+      deviation_reason: reviewReason,
     });
     setReviewSubmitting(false);
 
@@ -634,7 +645,7 @@ export default function AssignmentsPage() {
                   Student indicated custom partner: <strong className="font-bold">{selectedProposal.custom_company_name}</strong>. Please select the matching registered company or register it first.
                 </p>
               )}
-              <CompanyPicker openOnly label="" value={reviewForm.company_id} valueLabel={selectedProposal.companies?.company_name ?? ''} onChange={(id) => handleReviewCompanyChange(id)} />
+              <CompanyPicker openOnly label="" value={reviewForm.company_id} valueLabel={reviewCompanyLabel ?? selectedProposal.companies?.company_name ?? ''} onChange={(id) => handleReviewCompanyChange(id)} />
             </div>
 
             <div className="flex flex-col gap-1">
@@ -676,6 +687,11 @@ export default function AssignmentsPage() {
                 ))}
               </select>
             </div>
+
+            <PlacementBasisCard studentId={selectedProposal.student_id} companyId={reviewForm.company_id} supervisorId={reviewForm.supervisor_id}
+              reason={reviewReason} onReason={setReviewReason}
+              onSuggestCompany={(id, name) => { setReviewCompanyLabel(name); void handleReviewCompanyChange(id); }}
+              onSuggestSupervisor={id => setReviewForm(f => ({ ...f, supervisor_id: id }))} />
 
             {/* Placement Dates */}
             <div className="grid grid-cols-2 gap-3">
@@ -811,7 +827,7 @@ export default function AssignmentsPage() {
 
           {/* Company */}
           <div className="flex flex-col gap-1">
-            <CompanyPicker openOnly label="Host Training Establishment (HTE)" value={form.company_id} onChange={(id) => handleCompanyChange(id)} />
+            <CompanyPicker openOnly label="Host Training Establishment (HTE)" value={form.company_id} valueLabel={formCompanyLabel} onChange={(id) => handleCompanyChange(id)} />
           </div>
 
           {/* Live Capacity Indicator */}
@@ -842,6 +858,11 @@ export default function AssignmentsPage() {
               ))}
             </select>
           </div>
+
+          <PlacementBasisCard studentId={form.student_id} companyId={form.company_id} supervisorId={form.supervisor_id}
+            reason={formReason} onReason={setFormReason}
+            onSuggestCompany={(id, name) => { setFormCompanyLabel(name); void handleCompanyChange(id); }}
+            onSuggestSupervisor={id => setForm(f => ({ ...f, supervisor_id: id }))} />
 
           {/* Start Date */}
           <Input

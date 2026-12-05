@@ -135,6 +135,25 @@ test('requirement wording follows the program, not BSIT; file names and inputs a
   assert.ok(r.checkResumeInput({ ...ok, education: [{ ...ok.education[0], year_graduated: '22' }] }).error);
   assert.ok(r.checkResumeInput({ ...ok, education: [{ ...ok.education[0], level: 'College' }] }).error);
   assert.ok(r.checkResumeInput({ ...ok, skills: 'x'.repeat(601) }).error);
-  assert.equal(r.checkPlacementDetails({ company_name: 'Acme', address: 'Manila', supervisor_name: 'J. Doe', position: 'Manager' }).error, null);
+  const form = { company_name: 'Acme', address: 'Manila', supervisor_name: 'J. Doe', position: 'Manager', supervisor_email: 'JDoe@Acme.com', supervisor_number: '0917 123 4567' };
+  assert.equal(r.checkPlacementDetails(form).error, null);
+  assert.equal(r.checkPlacementDetails(form).value.supervisor_email, 'jdoe@acme.com');
+  assert.ok(r.checkPlacementDetails({ ...form, supervisor_email: undefined }).error, 'email is required');
+  assert.ok(r.checkPlacementDetails({ ...form, supervisor_email: 'not-an-email' }).error);
+  assert.ok(r.checkPlacementDetails({ ...form, supervisor_number: '' }).error, 'number is required');
   assert.ok(r.checkPlacementDetails({ company_name: 'Acme' }).error);
+});
+
+test('placement form matches companies and supervisors exactly, and reports differences', () => {
+  const r = loadShared('requirements');
+  const form = { company_name: 'ABC Corporation', address: 'x', supervisor_name: 'Juan Dela Cruz', position: 'Mgr', supervisor_email: 'juan@abc.com', supervisor_number: '09171234567' };
+  const sup = (id, full_name, email) => ({ supervisor_id: id, full_name, email });
+  assert.deepEqual(r.matchCompanies(form, [{ company_id: 'a', company_name: 'ABC Corp.' }, { company_id: 'b', company_name: 'ABD Corp' }]), ['a']);
+  assert.deepEqual(r.matchCompanies(form, []), []);
+  // email wins over a different name; same name twice stays ambiguous so the Coordinator chooses
+  assert.deepEqual(r.matchSupervisors(form, [sup('1', 'Someone Else', 'JUAN@abc.com'), sup('2', 'Juan Dela Cruz', 'other@abc.com')]).map(s => s.supervisor_id), ['1']);
+  const old = { ...form, supervisor_email: undefined };
+  assert.deepEqual(r.matchSupervisors(old, [sup('1', 'juan  dela cruz', null), sup('2', 'Juan Dela Cruz', null)]).map(s => s.supervisor_id), ['1', '2']);
+  assert.deepEqual(r.placementDifferences(form, { company_name: 'ABC Corp', supervisor: sup('1', 'Juan Dela Cruz', 'juan@abc.com') }), []);
+  assert.equal(r.placementDifferences(form, { company_name: 'XYZ Inc', supervisor: sup('9', 'Pedro', 'p@x.com') }).length, 2);
 });

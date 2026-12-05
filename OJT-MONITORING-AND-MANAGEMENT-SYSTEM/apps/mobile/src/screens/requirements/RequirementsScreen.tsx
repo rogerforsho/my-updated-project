@@ -164,12 +164,12 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
 }
 
 function Field({ label, value, onChange, multiline, keyboardType, maxLength, placeholder }: {
-  label: string; value: string; onChange: (v: string) => void; multiline?: boolean; keyboardType?: 'phone-pad'; maxLength?: number; placeholder?: string;
+  label: string; value: string; onChange: (v: string) => void; multiline?: boolean; keyboardType?: 'phone-pad' | 'email-address'; maxLength?: number; placeholder?: string;
 }) {
   return (
     <View style={{ marginBottom: 8 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} multiline={multiline} keyboardType={keyboardType} maxLength={maxLength} placeholder={placeholder}
+      <TextInput value={value} onChangeText={onChange} multiline={multiline} keyboardType={keyboardType} autoCapitalize={keyboardType === 'email-address' ? 'none' : undefined} maxLength={maxLength} placeholder={placeholder}
         placeholderTextColor={colors.muted} style={[s.input, multiline && { height: 84, textAlignVertical: 'top' }]} />
     </View>
   );
@@ -227,6 +227,8 @@ function UploadModal({ stepId, initial, onClose, onDone }: { stepId: 'placement'
   const [address, setAddress] = useState(initial?.address ?? '');
   const [supervisor, setSupervisor] = useState(initial?.supervisor_name ?? '');
   const [position, setPosition] = useState(initial?.position ?? '');
+  const [supEmail, setSupEmail] = useState(initial?.supervisor_email ?? '');
+  const [supNumber, setSupNumber] = useState(initial?.supervisor_number ?? '');
   const [file, setFile] = useState<{ uri: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -241,7 +243,7 @@ function UploadModal({ stepId, initial, onClose, onDone }: { stepId: 'placement'
     if (!file) { setError('Please attach the signed PDF.'); return; }
     let details;
     if (stepId === 'placement') {
-      const checked = checkPlacementDetails({ company_name: company, address, supervisor_name: supervisor, position });
+      const checked = checkPlacementDetails({ company_name: company, address, supervisor_name: supervisor, position, supervisor_email: supEmail, supervisor_number: supNumber });
       if (checked.error !== null) { setError(checked.error); return; }
       details = checked.value;
     }
@@ -257,11 +259,13 @@ function UploadModal({ stepId, initial, onClose, onDone }: { stepId: 'placement'
       {!!error && <View style={[s.alert, s.alertError]}><Text style={s.alertErrorText}>{error}</Text></View>}
       {stepId === 'placement' ? (
         <>
-          <Text style={s.hint}>Enter the company you are applying to. Your OJT Coordinator still confirms the placement.</Text>
+          <Text style={s.hint}>Enter the company and supervisor you are applying to. Your OJT Coordinator uses this to confirm the placement.</Text>
           <Field label="Company name" value={company} onChange={setCompany} maxLength={120} />
           <Field label="Company address" value={address} onChange={setAddress} multiline maxLength={200} />
           <Field label="Supervisor name" value={supervisor} onChange={setSupervisor} maxLength={100} />
           <Field label="Supervisor position" value={position} onChange={setPosition} maxLength={100} />
+          <Field label="Supervisor email" value={supEmail} onChange={setSupEmail} keyboardType="email-address" maxLength={254} />
+          <Field label="Supervisor contact number" value={supNumber} onChange={setSupNumber} keyboardType="phone-pad" maxLength={20} />
         </>
       ) : (
         <Text style={s.hint}>Upload the printed copy after it has been signed. PDF only, up to 25 MB.</Text>

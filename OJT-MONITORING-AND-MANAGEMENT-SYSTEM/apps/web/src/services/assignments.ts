@@ -3,8 +3,10 @@
 import { getCoordinator } from '@/src/lib/actor';
 import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
+import { checkPlacementBasis, loadApprovedPlacementForm, recordPlacementDeviation } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
-import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, practicumWindowError } from '@ojt/shared';
+import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, matchCompanies, matchSupervisors, normalizeCompanyName, placementDifferences, practicumWindowError } from '@ojt/shared';
+import type { PlacementDetails } from '@ojt/shared';
 import type { AppResult, DbStudentAssignment, AssignmentStatus, StudentStatus } from '@ojt/shared';
 
 export interface AssignmentInput {
@@ -14,6 +16,8 @@ export interface AssignmentInput {
   supervisor_id: string;
   start_date: string;
   end_date?: string;
+  /** Required when the company or Supervisor differs from the student's approved Placement Form. */
+  deviation_reason?: string;
 }
 
 export interface AssignmentDetail extends DbStudentAssignment {
@@ -147,6 +151,10 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
     .eq('branch_id', input.branch_id).eq('company_id', input.company_id).eq('status', 'active').maybeSingle();
   if (!branch) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Select an active branch of the selected HTE.' } };
 
+  const basis = await checkPlacementBasis(supabase, input.student_id, input.company_id, input.supervisor_id, input.deviation_reason);
+  if (!basis.ok) return { data: null, error: basis.error };
+  await recordPlacementDeviation(user.id, input.student_id, basis, input.deviation_reason);
+
   const { data, error } = await supabase
     .from('student_assignments')
     .insert({
@@ -249,12 +257,18 @@ export async function reassignStudent(
   new_company_id: string,
   new_branch_id: string,
   new_supervisor_id: string,
-  start_date: string
+  start_date: string,
+  deviation_reason?: string
 ): Promise<AppResult<DbStudentAssignment>> {
   const { supabase, user, role, authorized, scope } = await getCoordinator();
   if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
   if (!await canManageDepartmentStudent(supabase, user.id, role, student_id, 'student_id', scope))
     return { data: null, error: { code: 'FORBIDDEN', message: 'Student is outside your department.' } };
+
+  // Checked before the old assignment is closed, so a refusal leaves the student placed where they were.
+  const basis = await checkPlacementBasis(supabase, student_id, new_company_id, new_supervisor_id, deviation_reason);
+  if (!basis.ok) return { data: null, error: basis.error };
+  await recordPlacementDeviation(user.id, student_id, basis, deviation_reason);
 
   // 1. Mark current active assignment as 'reassigned'
   await supabase
@@ -404,4 +418,46 @@ export async function listSupervisorsForCompany(
     }),
     error: null,
   };
+}
+
+export interface PlacementBasisView {
+  details: PlacementDetails | null;
+  /** Registered companies whose name equals the form's company name. */
+  companies: { company_id: string; company_name: string }[];
+  /** Supervisors of the chosen company that fit the form (several means the Coordinator chooses). */
+  supervisors: { supervisor_id: string; full_name: string; position: string; email: string }[];
+  /** Differences between the form and the chosen company and Supervisor; a reason is needed when not empty. */
+  differences: string[];
+}
+
+/** What the student declared on the approved Placement Form, and how the current choice compares. Read only. */
+export async function getPlacementBasis(student_id: string, company_id?: string, supervisor_id?: string): Promise<AppResult<PlacementBasisView>> {
+  const { supabase, user, role, authorized, scope } = await getCoordinator();
+  if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
+  if (!await canManageDepartmentStudent(supabase, user.id, role, student_id, 'student_id', scope))
+    return { data: null, error: { code: 'FORBIDDEN', message: 'Student is outside your department.' } };
+  const { details, error } = await loadApprovedPlacementForm(supabase, student_id);
+  if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not load the Placement Form.' } };
+  const view: PlacementBasisView = { details, companies: [], supervisors: [], differences: [] };
+  if (!details) return { data: view, error: null };
+
+  const firstWord = normalizeCompanyName(details.company_name).split(' ')[0] ?? '';
+  const { data: companies } = firstWord
+    ? await supabase.from('companies').select('company_id, company_name').ilike('company_name', `%${firstWord.replace(/[%_,]/g, '')}%`).limit(50)
+    : { data: [] };
+  const ids = matchCompanies(details, companies ?? []);
+  view.companies = (companies ?? []).filter(c => ids.includes(c.company_id));
+  if (!company_id) return { data: view, error: null };
+
+  const { data: sups } = await supabase.from('supervisors').select('supervisor_id, position, users ( full_name, email )').eq('company_id', company_id);
+  type Row = { supervisor_id: string; position: string; users: { full_name: string; email: string } | { full_name: string; email: string }[] };
+  const rows = ((sups ?? []) as Row[]).map(s => {
+    const u = Array.isArray(s.users) ? s.users[0] : s.users;
+    return { supervisor_id: s.supervisor_id, position: s.position, full_name: u?.full_name ?? '', email: u?.email ?? '' };
+  });
+  view.supervisors = matchSupervisors(details, rows);
+  const { data: company } = await supabase.from('companies').select('company_name').eq('company_id', company_id).maybeSingle();
+  const chosen = rows.find(s => s.supervisor_id === supervisor_id);
+  if (company && chosen) view.differences = placementDifferences(details, { company_name: company.company_name, supervisor: chosen });
+  return { data: view, error: null };
 }

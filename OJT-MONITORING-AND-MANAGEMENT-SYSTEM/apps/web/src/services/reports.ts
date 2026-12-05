@@ -9,7 +9,7 @@ import { recordAuditEvent } from '@/src/lib/audit';
 import { validateUploadedBytes } from '@/src/lib/uploadValidation';
 import { authActionLimit } from '@/src/services/auth/internal';
 import { BUNDLE_EXTENSIONS, BUNDLE_MAX_BYTES, WEEKLY_JOURNAL_MAX_BYTES, WEEKLY_JOURNAL_TYPE, GATEWAY_DOCUMENT_SPECS, LEGACY_GATEWAY_DOCUMENT_SPECS, describeReportType, getGatewayStatus, getRequirementSteps, isBundleType, isCoordinatorReviewType, STUDENT_REPORT_TYPES, SUPERVISOR_REVIEW_REPORT_TYPES, matchesDoc } from '@ojt/shared';
-import type { RequirementState } from '@ojt/shared';
+import type { PlacementDetails, RequirementState } from '@ojt/shared';
 import type { AppResult, DbReport } from '@ojt/shared';
 
 
@@ -318,6 +318,8 @@ export interface StudentGatewayStatus {
   is_cleared: boolean;
   /** The company the student is placed at, else the one they entered with the Placement Form. */
   target_company: string | null;
+  /** What the student entered on the Placement Form (company, address, supervisor and contact), shown while reviewing it. */
+  placement: PlacementDetails | null;
   /** The student's single combined requirements file, if they submitted one. */
   bundle: { report_id: string; status: 'submitted' | 'approved' | 'rejected'; file_path: string; submission_date: string; remarks: string | null } | null;
   documents: {
@@ -496,6 +498,7 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       assigned_company: assignedCompany,
       requirement_steps, extra_reviews, awaiting_review, is_cleared,
       target_company: assignedCompany ?? placementRow?.details?.company_name ?? null,
+      placement: (placementRow?.details as PlacementDetails | undefined) ?? null,
       documents,
       bundle: bundle ? {
         report_id: bundle.report_id,
