@@ -44,7 +44,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Students', href: '/coordinator/students', icon: Users, section: 'Students' },
     { label: 'Companies', href: '/coordinator/companies', icon: Building2, section: 'Partners' },
     { label: 'Supervisors', href: '/coordinator/supervisors', icon: User, section: 'Partners' },
-    { label: 'Advisors', href: '/coordinator/advisors', icon: UserCheck, section: 'Students' },
+    { label: 'Advisors', href: '/coordinator/advisors', icon: UserCheck, section: 'Partners' },
     { label: 'Assignments', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
     { label: 'Submissions', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
     { label: 'Attendance', href: '/coordinator/attendance', icon: Clock, section: 'Monitoring' },

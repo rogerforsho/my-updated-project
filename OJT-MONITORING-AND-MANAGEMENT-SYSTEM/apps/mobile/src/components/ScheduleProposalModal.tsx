@@ -42,7 +42,8 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
   const [timeIn, setTimeIn] = useState('08:00');
   const [timeOut, setTimeOut] = useState('17:00');
   const [lunchMinutes, setLunchMinutes] = useState(60);
-  const [lunchBreakStart, setLunchBreakStart] = useState('');
+  // Editable default; the server still never guesses a lunch start (ADR 0001), the student confirms it by submitting.
+  const [lunchBreakStart, setLunchBreakStart] = useState('12:00');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [existingProposal, setExistingProposal] = useState<DbPracticumSchedule | null>(null);
@@ -75,10 +76,10 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
       if (s.start_date) setStartDate(s.start_date);
       if (s.student_notes) setNotes(s.student_notes);
     } else if (compRes.data && compRes.data.length > 0 && !companyId) {
-      // The company on the student's approved Placement Form comes first; otherwise the first in the list.
+      // Pre-select the company on the student's Placement Form; with no match the student picks one (never a silent first-in-list).
       const placement = (await loadRequirements()).data?.placement;
       const fit = placement ? matchCompanies(placement, compRes.data)[0] : undefined;
-      setCompanyId(fit ?? compRes.data[0].company_id);
+      if (fit) setCompanyId(fit);
     }
     setLoading(false);
   }
@@ -118,6 +119,10 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
     setError('');
     if (!isChedCompliant) {
       setError('Please resolve schedule compliance errors before submitting.');
+      return;
+    }
+    if (!companyId) {
+      setError('Select your Host Training Establishment.');
       return;
     }
     if (!startDate) {
