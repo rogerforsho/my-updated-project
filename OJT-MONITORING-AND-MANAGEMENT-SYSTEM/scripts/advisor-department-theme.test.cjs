@@ -18,6 +18,8 @@ test('advisor screens use the department theme, not fixed teal/emerald', () => {
     'app/(dashboard)/advisor/messages/page.tsx',
     'src/components/advisor/AdviseeDetailDrawer.tsx',
     'src/components/advisor/AdvisorChatDrawer.tsx',
+    'src/components/advisor/AdvisorThread.tsx',
+    'src/components/advisor/AdvisorInbox.tsx',
   ]) {
     assert.doesNotMatch(read(f), /teal-|emerald-|#0A3824/, f);
   }

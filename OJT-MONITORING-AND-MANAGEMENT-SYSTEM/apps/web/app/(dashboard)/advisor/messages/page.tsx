@@ -2,16 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@/src/components/ui/Alert';
-import { RowsLoading } from '@/src/components/ui/RowsLoading';
-import { Users } from '@/src/components/ui/Icons';
-import AdvisorChatDrawer from '@/src/components/advisor/AdvisorChatDrawer';
+import StatCard from '@/src/components/ui/StatCard';
+import AdvisorInbox, { Initials } from '@/src/components/advisor/AdvisorInbox';
+import AdvisorThread from '@/src/components/advisor/AdvisorThread';
+import { getAdvisorDashboard, type AdvisorSummary } from '@/src/services/advisorDashboard';
 import { listAdvisorConversations, type AdvisorConversationItem } from '@/src/services/advisorChat';
+
+const CARD = 'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900';
 
 export default function AdvisorMessagesPage() {
   const [items, setItems] = useState<AdvisorConversationItem[]>([]);
+  const [summary, setSummary] = useState<AdvisorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState<{ id: string; name: string } | null>(null);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [selected, setSelected] = useState<AdvisorConversationItem | null>(null);
 
   const load = useCallback(async () => {
     const result = await listAdvisorConversations();
@@ -21,37 +26,49 @@ export default function AdvisorMessagesPage() {
     setItems(result.data ?? []);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // Only the snapshot counts are needed; a failure just leaves the tiles at their fallback.
+    getAdvisorDashboard(1, 1, { search: '', filter: 'all', section: '' }).then(r => { if (r.data) setSummary(r.data.summary); });
+  }, []);
+
+  const waiting = items.filter(i => i.unread).length;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Messages</h1>
-      <p className="text-sm text-slate-500 mt-0.5 mb-6">Your conversations with your advisees. Students reply from the mobile app.</p>
-      {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-        {loading ? <RowsLoading label="Loading messages" /> : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-            <Users className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
-            <p className="text-sm">No advisees assigned to you yet.</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {items.map(i => (
-              <li key={i.student_id}>
-                <button type="button" onClick={() => setOpen({ id: i.student_id, name: i.full_name })}
-                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${i.unread ? 'bg-[var(--cdm-green)]' : 'bg-transparent'}`} aria-label={i.unread ? 'Unread reply' : undefined} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-sm ${i.unread ? 'font-bold' : 'font-medium'} text-slate-900 dark:text-white`}>{i.full_name}</span>
-                    <span className="block truncate text-xs text-slate-500">{i.last_message ?? 'No messages yet'}</span>
-                  </span>
-                  {i.last_at && <span className="shrink-0 text-xs text-slate-400">{new Date(i.last_at).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' })}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Messages</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Your conversations with your advisees. Students reply from the mobile app.</p>
       </div>
-      <AdvisorChatDrawer studentId={open?.id ?? null} studentName={open?.name ?? ''} onClose={() => setOpen(null)} onRead={load} />
+      {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
+
+      <section aria-label="Message snapshot" className="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <StatCard label="Total advisees" value={summary?.total ?? items.length} note="Assigned to you" onClick={() => setUnreadOnly(false)} active={!unreadOnly} />
+        <StatCard label="Waiting for your reply" value={waiting} note="Unread replies" onClick={() => setUnreadOnly(true)} active={unreadOnly} alert={waiting > 0} />
+        <StatCard label="Needs attention" value={summary?.needs_attention ?? 0} note="Rejected document or no recent time-in" alert={(summary?.needs_attention ?? 0) > 0} />
+      </section>
+
+      <div className="grid gap-4 lg:h-[calc(100vh-24rem)] lg:min-h-[440px] lg:grid-cols-[380px_1fr]">
+        <section aria-label="Conversations" className={`${CARD} h-[60vh] lg:h-auto ${selected ? 'max-lg:hidden' : ''}`}>
+          <AdvisorInbox items={items} loading={loading} selectedId={selected?.student_id ?? null} onSelect={setSelected} unreadOnly={unreadOnly} onUnreadOnly={setUnreadOnly} />
+        </section>
+        <section aria-label="Conversation" className={`${CARD} h-[70vh] lg:h-auto ${selected ? '' : 'max-lg:hidden'}`}>
+          {selected ? (
+            <>
+              <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+                <button type="button" onClick={() => setSelected(null)} className="text-sm font-medium text-[var(--cdm-green)] lg:hidden">Back</button>
+                <Initials name={selected.full_name} />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900 dark:text-white">{selected.full_name}</p>
+                  <p className="text-xs text-slate-500">{selected.student_number}</p>
+                </div>
+              </div>
+              <AdvisorThread studentId={selected.student_id} onRead={load} />
+            </>
+          ) : (
+            <p className="m-auto p-8 text-sm text-slate-500">Pick an advisee to open the conversation.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

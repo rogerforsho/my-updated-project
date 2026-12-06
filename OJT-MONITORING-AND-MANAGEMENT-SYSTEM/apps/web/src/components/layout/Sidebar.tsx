@@ -66,8 +66,8 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare },
   ],
   Advisor: [
-    { label: 'My Advisees', href: '/advisor', icon: Users },
-    { label: 'Messages', href: '/advisor/messages', icon: MessagesSquare },
+    { label: 'My Advisees', href: '/advisor', icon: Users, section: 'Advisees' },
+    { label: 'Messages', href: '/advisor/messages', icon: MessagesSquare, section: 'Advisees' },
   ],
   Admin: [
     { label: 'Administration', href: '/admin', icon: ShieldCheck },
