@@ -3,13 +3,12 @@ import {
   View, Text, StyleSheet, ScrollView,
   ActivityIndicator, RefreshControl, TouchableOpacity,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import TopBar from '../../components/TopBar';
 import { Ionicons } from '@expo/vector-icons';
 import { getOwnStudentProgress } from '../../services/progress';
 import type { StudentProgressDetail } from '../../services/progress';
 
 export default function ProgressScreen() {
-  const insets = useSafeAreaInsets();
   const [progress, setProgress] = useState<StudentProgressDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,7 +42,8 @@ export default function ProgressScreen() {
   const status = progress?.progress_status || 'not_started';
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <View style={s.root}>
+      <TopBar />
       <ScrollView
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}

@@ -1,3 +1,4 @@
+import TopBar from '../../components/TopBar';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { getCachedAttendanceIdentity } from '../../lib/attendanceCache';
@@ -594,7 +595,8 @@ export default function AttendanceScreen() {
   });
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <View style={s.root}>
+      <TopBar />
       {/* Header */}
       <View style={s.header}>
         <View style={s.headerTopRow}>
@@ -886,7 +888,7 @@ export default function AttendanceScreen() {
               ) : (
                 <TouchableOpacity
                   style={s.gatewayActionBtn}
-                  onPress={() => navigation.navigate('Reports')}
+                  onPress={() => navigation.navigate('Submit')}
                   activeOpacity={0.85}
                 >
                   <Ionicons name="document-attach" size={17} color="#092E1D" />

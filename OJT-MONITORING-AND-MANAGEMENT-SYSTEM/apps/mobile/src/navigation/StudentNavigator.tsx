@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AttendanceScreen from '../screens/attendance/AttendanceScreen';
 import ProgressScreen from '../screens/progress/ProgressScreen';
 import ReportsScreen from '../screens/reports/ReportsScreen';
+import SubmitScreen from '../screens/submit/SubmitScreen';
 import NotificationsScreen from '../screens/notifications/NotificationsScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import EvaluationsScreen from '../screens/evaluations/EvaluationsScreen';
@@ -40,8 +41,9 @@ const TABS: { name: keyof StudentTabParamList; component: ComponentType; on: Ico
   { name: 'Attendance', component: AttendanceScreen, on: 'camera', off: 'camera-outline' },
   { name: 'Progress', component: ProgressScreen, on: 'stats-chart', off: 'stats-chart-outline' },
   { name: 'Reports', component: ReportsScreen, on: 'document-text', off: 'document-text-outline' },
-  { name: 'Group', component: GroupScreen, on: 'chatbubbles', off: 'chatbubbles-outline' },
-  { name: 'Notifications', component: NotificationsScreen, on: 'notifications', off: 'notifications-outline' },
+  { name: 'Submit', component: SubmitScreen, on: 'cloud-upload', off: 'cloud-upload-outline' },
+  // GroupScreen until the Chat tab (Group | My Advisor) replaces it.
+  { name: 'Chat', component: GroupScreen, on: 'chatbubbles', off: 'chatbubbles-outline' },
   { name: 'More', component: MoreScreen, on: 'ellipsis-horizontal', off: 'ellipsis-horizontal' },
 ];
 
@@ -120,6 +122,7 @@ export default function StudentNavigator() {
       <Stack.Screen name="Evaluations" component={EvaluationsScreen} options={{ ...header, title: 'Results' }} />
       <Stack.Screen name="HteEvaluation" component={HteEvaluationScreen} options={{ ...header, title: 'HTE Evaluation' }} />
       <Stack.Screen name="Requirements" component={RequirementsScreen} options={{ ...header, title: 'Requirements' }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="AdvisorChat" component={AdvisorChatScreen} options={{ ...header, title: 'My Advisor' }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ ...header, title: 'Account' }} />
     </Stack.Navigator>

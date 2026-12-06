@@ -9,17 +9,18 @@ export type StudentTabParamList = {
   Attendance: undefined;
   Progress: undefined;
   Reports: undefined;
-  Group: undefined;
-  Notifications: undefined;
+  Submit: undefined;
+  Chat: undefined;
   More: undefined;
 };
 
-// Screens opened from the More tab. Route names match the old tab names.
+// Screens pushed above the tabs: from the More tab, the top-bar bell and the avatar.
 export type StudentStackParamList = {
   Tabs: undefined;
   Evaluations: undefined;
   HteEvaluation: undefined;
   Requirements: undefined;
+  Notifications: undefined;
   AdvisorChat: undefined;
   Profile: undefined;
 };

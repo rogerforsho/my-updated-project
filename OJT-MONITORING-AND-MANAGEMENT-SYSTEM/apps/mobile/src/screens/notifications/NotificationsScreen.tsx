@@ -8,9 +8,11 @@ import { listStudentFeed, markNotificationRead, markAllNotificationsRead, archiv
 import SwipeToArchive from '../../components/SwipeToArchive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type } from '../../theme';
+import { useNavigation } from '@react-navigation/native';
 
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const [feed, setFeed] = useState<MobileFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -110,7 +112,11 @@ export default function NotificationsScreen() {
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + 8 }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ width: 44, height: 44, justifyContent: 'center' }}
+            accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={24} color="#0A3824" />
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
             <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
             <Text style={s.title}>Notifications</Text>
           </View>

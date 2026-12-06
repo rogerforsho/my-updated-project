@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import TopBar from '../../components/TopBar';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,17 +9,18 @@ import { useTheme, type Theme } from '../../themeContext';
 const ROWS: { route: Exclude<keyof StudentStackParamList, 'Tabs'>; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { route: 'Evaluations', label: 'Results', icon: 'star-outline' },
   { route: 'HteEvaluation', label: 'HTE Evaluation', icon: 'business-outline' },
+  // Removed in the Chat tab phase, when My Advisor moves there.
   { route: 'AdvisorChat', label: 'My Advisor', icon: 'chatbubble-ellipses-outline' },
   { route: 'Profile', label: 'Account', icon: 'person-outline' },
 ];
 
 export default function MoreScreen() {
-  const insets = useSafeAreaInsets();
   const t = useTheme();
   const s = makeStyles(t);
   const navigation = useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <View style={s.root}>
+      <TopBar />
       <Text style={s.title}>More</Text>
       <View style={s.card}>
         {ROWS.map((row, i) => (
@@ -42,9 +43,9 @@ export default function MoreScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: t.bg, paddingHorizontal: 20 },
-  title: { fontSize: 28, fontWeight: '800', color: t.ink, paddingTop: 16, paddingBottom: 16 },
-  card: { backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.line, overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: t.bg },
+  title: { fontSize: 28, fontWeight: '800', color: t.ink, paddingTop: 8, paddingBottom: 16, paddingHorizontal: 20 },
+  card: { marginHorizontal: 20, backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.line, overflow: 'hidden' },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
   rowDivider: { borderTopWidth: 1, borderTopColor: t.line },
   label: { flex: 1, fontSize: 16, fontWeight: '600', color: t.ink },
