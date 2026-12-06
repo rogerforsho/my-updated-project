@@ -14,7 +14,6 @@ import {
   CalendarCheck,
   GraduationCap,
   FileText,
-  Bell,
   UserCheck,
   Users,
   Building2,
@@ -58,7 +57,6 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Evaluations', href: '/coordinator/supervisor-evaluations', icon: Star, section: 'Evaluation' },
     { label: 'Chat', href: '/coordinator/chat', icon: MessagesSquare, section: 'Inbox' },
     { label: 'Documents', href: '/coordinator/documents', icon: FileText, section: 'Inbox' },
-    { label: 'Notifications', href: '/coordinator/notifications', icon: Bell, section: 'Inbox' },
   ],
   Supervisor: [
     { label: 'My Students', href: '/supervisor/students', icon: Users },
@@ -66,7 +64,6 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText },
     { label: 'Evaluations', href: '/supervisor/evaluations', icon: Star },
     { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare },
-    { label: 'Notifications', href: '/supervisor/notifications', icon: Bell },
   ],
   Advisor: [
     { label: 'My Advisees', href: '/advisor', icon: Users },

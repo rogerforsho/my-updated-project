@@ -25,3 +25,13 @@ test('chat components follow the department theme', () => {
   }
   assert.doesNotMatch(read('src/components/chat/ChatWorkspace.tsx'), /type="file"/, 'use FilePicker');
 });
+
+test('Notifications live in the bell: no sidebar tab, old pages redirect, bell opens a dropdown', () => {
+  const nav = read('src/components/layout/Sidebar.tsx');
+  assert.doesNotMatch(nav, /label: 'Notifications'/);
+  for (const r of ['coordinator', 'supervisor']) assert.match(read(`app/(dashboard)/${r}/notifications/page.tsx`), /redirect\('\/dashboard'\)/);
+  const bell = read('src/components/notifications/StaffNotificationBell.tsx');
+  assert.match(bell, /role="dialog"/);
+  assert.match(bell, /Mark all read/);
+  assert.match(bell, /\/coordinator\/chat/);
+});
