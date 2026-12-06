@@ -865,7 +865,7 @@ export default function AttendanceScreen() {
               <View style={s.card}>
                 <View style={s.cardHeaderRow}>
                   <Text style={s.cardHeading}>TODAY&apos;S ATTENDANCE STATUS</Text>
-                  {(todayRecord as any)?.offline_created && (
+                  {todayRecord?.sync_status === 'pending_sync' && (
                     <View style={s.offlineTag}>
                       <Text style={s.offlineTagText}>Offline Log</Text>
                     </View>
