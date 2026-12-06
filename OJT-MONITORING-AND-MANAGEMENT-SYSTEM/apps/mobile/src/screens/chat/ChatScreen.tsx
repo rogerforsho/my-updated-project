@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import TopBar from '../../components/TopBar';
 import GroupScreen from '../group/GroupScreen';
 import AdvisorChatScreen from '../advisor/AdvisorChatScreen';
@@ -13,7 +13,7 @@ export default function ChatScreen() {
   const s = makeStyles(t);
   const [active, setActive] = useState<'group' | 'advisor'>('group');
   return (
-    <View style={s.root}>
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <TopBar />
       <View style={s.toggle}>
         {OPTIONS.map(o => (
@@ -24,7 +24,7 @@ export default function ChatScreen() {
         ))}
       </View>
       <View style={{ flex: 1 }}>{active === 'group' ? <GroupScreen /> : <AdvisorChatScreen />}</View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

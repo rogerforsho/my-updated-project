@@ -1323,7 +1323,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  syncBtnText: { color: t.ink, fontSize: 12, fontWeight: '800' },
+  syncBtnText: { color: '#092E1D', fontSize: 12, fontWeight: '800' },
   offlineTag: {
     backgroundColor: t.warnBg,
     paddingHorizontal: 8,
@@ -1726,7 +1726,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   gatewayActionBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: t.ink,
+    color: '#092E1D',
   },
   scheduleStatusBox: {
     backgroundColor: t.bg,

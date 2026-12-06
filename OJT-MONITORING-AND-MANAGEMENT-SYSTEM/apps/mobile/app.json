@@ -70,7 +70,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Colegio de Montalban OJT System lets you choose a profile photo from your library.",
-          "cameraPermission": "Colegio de Montalban OJT System lets you take a profile photo."
+          "cameraPermission": "Colegio de Montalban OJT System lets you take a profile photo.",
+          "microphonePermission": false
         }
       ],
       [

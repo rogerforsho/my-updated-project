@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, StyleSheet,
-  KeyboardAvoidingView, Platform, Linking, RefreshControl, AppState,
+  Linking, RefreshControl, AppState,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, type Theme } from '../../themeContext';
 import { requireUser } from '../../lib/studentIdentity';
@@ -22,7 +21,6 @@ const dayLabel = (iso: string) => {
 type ChatRow = GroupMessage & { pending?: 'sending' | 'rejected'; reason?: string };
 
 export default function GroupScreen() {
-  const insets = useSafeAreaInsets();
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
   const [tab, setTab] = useState<'chat' | 'documents'>('chat');
@@ -115,7 +113,7 @@ export default function GroupScreen() {
   if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.accent} /></View>;
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={s.root}>
       <View style={s.header}>
         <View style={s.tabs}>
           {(['chat', 'documents'] as const).map(key => (
@@ -167,7 +165,7 @@ export default function GroupScreen() {
               );
             }}
           />
-          <View style={[s.composer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+          <View style={[s.composer, { paddingBottom: 8 }]}>
             <TextInput value={draft} onChangeText={setDraft} placeholder="Message your department…" multiline maxLength={4000}
               placeholderTextColor={t.muted} style={s.input} accessibilityLabel="Write a message" />
             <TouchableOpacity onPress={send} disabled={!draft.trim() || !me} accessibilityRole="button" accessibilityLabel="Send"
@@ -194,7 +192,7 @@ export default function GroupScreen() {
           )}
         />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

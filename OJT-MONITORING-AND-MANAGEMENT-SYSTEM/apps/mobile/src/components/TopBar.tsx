@@ -11,6 +11,8 @@ import { useTheme } from '../themeContext';
 import Avatar from './Avatar';
 
 let cachedFirstName = '';
+// The next student on this phone must not see the previous name.
+supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') cachedFirstName = ''; });
 
 /** Greeting on the left; notifications bell with unread badge and the account avatar on the right. Includes the status-bar inset. */
 export default function TopBar() {

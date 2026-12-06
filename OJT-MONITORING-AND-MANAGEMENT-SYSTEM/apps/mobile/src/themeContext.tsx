@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as SystemUI from 'expo-system-ui';
 import { supabase } from './lib/supabase';
 
 export type Department = 'ICS' | 'IBE';
@@ -47,10 +48,12 @@ interface ThemeContextValue {
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
   setDepartment: (d: Department | null) => void;
+  /** The student screens turn this on while mounted; sign-in, PIN and password screens are light-only, so they stay light. */
+  setThemed: (on: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: buildTheme(false, null), preference: 'system', setPreference: () => {}, setDepartment: () => {},
+  theme: buildTheme(false, null), preference: 'system', setPreference: () => {}, setDepartment: () => {}, setThemed: () => {},
 });
 
 const PREF_KEY = 'cdm_ojt_theme_pref_v1';
@@ -60,6 +63,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [preference, setPref] = useState<ThemePreference>('system');
   const [department, setDept] = useState<Department | null>(null);
+  const [themed, setThemed] = useState(false);
 
   // Restore the saved choice and the last known department, so the first frame already has the right color (also offline).
   useEffect(() => {
@@ -75,12 +79,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Also flips native pieces (alerts, keyboard, pickers) to match the app, not only the phone setting.
-  useEffect(() => { Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference); }, [preference]);
+  useEffect(() => { Appearance.setColorScheme(!themed ? 'light' : preference === 'system' ? 'unspecified' : preference); }, [preference, themed]);
 
   const value = useMemo<ThemeContextValue>(() => {
-    const isDark = preference === 'system' ? system === 'dark' : preference === 'dark';
+    const isDark = themed && (preference === 'system' ? system === 'dark' : preference === 'dark');
     return {
       theme: buildTheme(isDark, department),
+      setThemed,
       preference,
       setPreference: (p) => { setPref(p); void SecureStore.setItemAsync(PREF_KEY, p).catch(() => {}); },
       setDepartment: (d) => {
@@ -88,13 +93,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         void (d ? SecureStore.setItemAsync(DEPT_KEY, d) : SecureStore.deleteItemAsync(DEPT_KEY)).catch(() => {});
       },
     };
-  }, [preference, system, department]);
+  }, [preference, system, department, themed]);
+
+  // Android root/window background, so there is no white flash behind screens in dark mode.
+  useEffect(() => { void SystemUI.setBackgroundColorAsync(value.theme.bg).catch(() => {}); }, [value.theme.bg]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => useContext(ThemeContext).theme;
 export const useThemeControls = () => {
-  const { preference, setPreference, setDepartment } = useContext(ThemeContext);
-  return { preference, setPreference, setDepartment };
+  const { preference, setPreference, setDepartment, setThemed } = useContext(ThemeContext);
+  return { preference, setPreference, setDepartment, setThemed };
 };

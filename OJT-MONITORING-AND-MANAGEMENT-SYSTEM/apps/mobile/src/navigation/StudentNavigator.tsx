@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { courseDepartment } from '@ojt/shared';
 import { supabase } from '../lib/supabase';
 import { useTheme, useThemeControls, type Theme } from '../themeContext';
@@ -97,7 +97,8 @@ const pushedHeader = (t: Theme) => ({
 
 // Loads the student's course once and tells the theme which department color to use.
 function DepartmentSync() {
-  const { setDepartment } = useThemeControls();
+  const { setDepartment, setThemed } = useThemeControls();
+  useLayoutEffect(() => { setThemed(true); return () => setThemed(false); }, [setThemed]); // before first paint, so dark mode has no light flash
   useEffect(() => {
     void (async () => {
       const { data: { user } } = await supabase.auth.getUser();
