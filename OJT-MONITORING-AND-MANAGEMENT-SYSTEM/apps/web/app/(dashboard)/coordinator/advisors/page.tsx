@@ -7,6 +7,7 @@ import Badge from '@/src/components/ui/Badge';
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { Users } from '@/src/components/ui/Icons';
+import { AdvisorSelect } from '@/src/components/coordinator/AdvisorSelect';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import {
   assignAdvisor, assignAdvisorBySection, listAdvisorOptions, listAdvisorPrograms, listStudentsForAdvisors, setStudentSection, unassignAdvisor,
@@ -112,10 +113,7 @@ export default function CoordinatorAdvisorsPage() {
             <input className={`${FIELD} mt-1 block w-28`} value={bulkSection} maxLength={40} onChange={e => setBulkSection(e.target.value)} placeholder="e.g. 4A" />
           </label>
           <label className="text-xs font-semibold text-slate-600">Advisor
-            <select className={`${FIELD} mt-1 block`} value={advisorId} onChange={e => setAdvisorId(e.target.value)}>
-              <option value="">Choose an advisor</option>
-              {advisors.map(a => <option key={a.user_id} value={a.user_id}>{a.full_name} ({a.department})</option>)}
-            </select>
+            <div className="mt-1 w-60"><AdvisorSelect advisors={advisors} value={advisorId} onChange={setAdvisorId} /></div>
           </label>
           <label className="flex items-center gap-2 text-xs text-slate-600 pb-2">
             <input type="checkbox" checked={bulkOnlyUnassigned} onChange={e => setBulkOnlyUnassigned(e.target.checked)} />
@@ -142,10 +140,7 @@ export default function CoordinatorAdvisorsPage() {
           Unassigned only
         </label>
         <div className="ml-auto flex items-center gap-2">
-          <select className={FIELD} aria-label="Advisor for selected students" value={advisorId} onChange={e => setAdvisorId(e.target.value)}>
-            <option value="">Choose an advisor</option>
-            {advisors.map(a => <option key={a.user_id} value={a.user_id}>{a.full_name} ({a.department})</option>)}
-          </select>
+          <div className="w-60"><AdvisorSelect aria-label="Advisor for selected students" advisors={advisors} value={advisorId} onChange={setAdvisorId} /></div>
           <Button
             loading={busy} disabled={!advisorId || selected.size === 0}
             onClick={() => run(() => assignAdvisor([...selected], advisorId), n => `${n} student${n === 1 ? '' : 's'} assigned.`)}

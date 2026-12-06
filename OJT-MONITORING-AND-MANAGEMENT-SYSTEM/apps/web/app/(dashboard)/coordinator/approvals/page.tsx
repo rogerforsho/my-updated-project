@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from '@/src/components/ui/Alert';
 import Button from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
+import { AdvisorSelect } from '@/src/components/coordinator/AdvisorSelect';
 import Modal from '@/src/components/ui/Modal';
 import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
@@ -199,15 +200,10 @@ export default function CoordinatorApprovalsPage() {
         {students.length > 0 && (
           <div className="flex items-center gap-3">
             {advisors.length > 0 && (
-              <select
-                aria-label="Assign an advisor when approving"
-                value={approveAdvisorId}
-                onChange={e => setApproveAdvisorId(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-700"
-              >
-                <option value="">No advisor yet</option>
-                {advisors.map(a => <option key={a.user_id} value={a.user_id}>{a.full_name} ({a.department})</option>)}
-              </select>
+              <div className="w-56">
+                <AdvisorSelect aria-label="Assign an advisor when approving" placeholder="No advisor yet" clearable
+                  advisors={advisors} value={approveAdvisorId} onChange={setApproveAdvisorId} />
+              </div>
             )}
             <Button
               onClick={handleBatchApprove}

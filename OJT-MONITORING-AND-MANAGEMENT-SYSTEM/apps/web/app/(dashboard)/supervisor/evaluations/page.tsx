@@ -8,6 +8,7 @@ import Alert from '@/src/components/ui/Alert';
 import Modal from '@/src/components/ui/Modal';
 import { Badge } from '@/src/components/ui/Badge';
 import { Star } from '@/src/components/ui/Icons';
+import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import {
   createEvaluation, listAssignedStudentsForEvaluation, listEvaluationsForSupervisor, type EvaluationCandidate
 } from '@/src/services/evaluations';
@@ -314,19 +315,21 @@ export default function SupervisorEvaluationsPage() {
                 </span>
               </div>
             ) : (
-              <select
+              <SearchableSelect
+                aria-label="Trainee to evaluate"
                 value={studentId}
-                onChange={e => handleStudentSelect(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] shadow-xs"
-              >
-                <option value="">Select trainee ({eligibleCount} ready for final evaluation)</option>
-                {students.map(s => (
-                  <option key={s.student_id} value={s.student_id} disabled={!isEligible(s)}>
-                    {s.full_name} — {s.completed_hours} / {s.required_hours} h
-                    {s.already_evaluated ? ' · Already evaluated' : hoursLeft(s) > 0 ? ` · ${hoursLeft(s)} h left` : ''}
-                  </option>
-                ))}
-              </select>
+                onChange={handleStudentSelect}
+                placeholder={`Select trainee (${eligibleCount} ready for final evaluation)`}
+                searchPlaceholder="Search trainees…"
+                emptyText="No trainees match."
+                options={students.map(s => ({
+                  value: s.student_id,
+                  label: s.full_name,
+                  sublabel: `${s.completed_hours} / ${s.required_hours} h${s.already_evaluated ? ' · Already evaluated' : hoursLeft(s) > 0 ? ` · ${hoursLeft(s)} h left` : ' · Ready'}`,
+                  disabled: !isEligible(s),
+                  disabledReason: s.already_evaluated ? 'Already evaluated.' : `${hoursLeft(s)} h left before the final evaluation.`,
+                }))}
+              />
             )}
             {students.length > 0 && eligibleCount === 0 && (
               <p className="text-xs text-amber-800">

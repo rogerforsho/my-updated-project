@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
+import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { createChatAttachmentUpload, finalizeChatAttachment, getChatAttachmentUrl } from '@/src/services/chatAttachments';
 
 type Contact = {
@@ -216,11 +217,12 @@ export default function ChatWorkspace({ userId, role }: { userId: string; role: 
             {activeContact.is_eligible ? <form onSubmit={sendMessage} className="border-t border-slate-100 p-3">
               <label htmlFor="chat-message" className="sr-only">Write a message</label>
               <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                {taggable.length > 0 && <label className="flex items-center gap-1.5">Tag student
-                  <select value={tagStudentId} onChange={(event) => setTagStudentId(event.target.value)} className="max-w-[14rem] rounded-lg border border-slate-300 px-2 py-1">
-                    <option value="">None</option>
-                    {taggable.map((student) => <option key={student.tag_student_id} value={student.tag_student_id}>{student.tag_student_name} ({student.tag_student_number})</option>)}
-                  </select></label>}
+                {taggable.length > 0 && <div className="flex items-center gap-1.5"><span>Tag student</span>
+                  <div className="w-56">
+                    <SearchableSelect aria-label="Tag student" clearable placeholder="None" searchPlaceholder="Search students…"
+                      value={tagStudentId} onChange={setTagStudentId}
+                      options={taggable.map((student) => ({ value: student.tag_student_id, label: student.tag_student_name, sublabel: student.tag_student_number }))} />
+                  </div></div>}
                 <label className="flex items-center gap-1.5">Attach file
                   <input type="file" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" key={attachment ? 'has-file' : 'no-file'}
                     onChange={(event) => {
