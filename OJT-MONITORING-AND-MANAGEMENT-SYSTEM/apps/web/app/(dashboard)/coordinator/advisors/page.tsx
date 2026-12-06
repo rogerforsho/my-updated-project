@@ -9,7 +9,7 @@ import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { Users } from '@/src/components/ui/Icons';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import {
-  assignAdvisor, assignAdvisorBySection, listAdvisorOptions, listStudentsForAdvisors, setStudentSection, unassignAdvisor,
+  assignAdvisor, assignAdvisorBySection, listAdvisorOptions, listAdvisorPrograms, listStudentsForAdvisors, setStudentSection, unassignAdvisor,
   type AdvisorAssignmentRow, type AdvisorOption,
 } from '@/src/services/advisors';
 
@@ -30,20 +30,26 @@ export default function CoordinatorAdvisorsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [advisorId, setAdvisorId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [bulkCourse, setBulkCourse] = useState<string>(STUDENT_REGISTRATION_COURSES[0]);
+  const [programs, setPrograms] = useState<string[]>([]);
+  const [bulkCourse, setBulkCourse] = useState<string>('');
+  const courses = STUDENT_REGISTRATION_COURSES.filter(c => programs.includes(c));
   const [bulkSection, setBulkSection] = useState('');
   const [bulkOnlyUnassigned, setBulkOnlyUnassigned] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [list, options] = await Promise.all([
+    const [list, options, granted] = await Promise.all([
       listStudentsForAdvisors(page, pageSize, { search, unassignedOnly }),
       listAdvisorOptions(),
+      listAdvisorPrograms(),
     ]);
     setLoading(false);
     if (list.error) { setError(list.error.message); return; }
     if (options.error) { setError(options.error.message); return; }
+    if (granted.error) { setError(granted.error.message); return; }
+    setPrograms(granted.data!);
+    setBulkCourse(prev => granted.data!.includes(prev) ? prev : STUDENT_REGISTRATION_COURSES.find(c => granted.data!.includes(c)) ?? '');
     setRows(list.data!.items);
     setTotal(list.data!.total);
     setAdvisors(options.data!);
@@ -99,7 +105,7 @@ export default function CoordinatorAdvisorsPage() {
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs font-semibold text-slate-600">Course
             <select className={`${FIELD} mt-1 block`} value={bulkCourse} onChange={e => setBulkCourse(e.target.value)}>
-              {STUDENT_REGISTRATION_COURSES.map(c => <option key={c} value={c}>{c}</option>)}
+              {courses.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
           <label className="text-xs font-semibold text-slate-600">Section
@@ -117,7 +123,7 @@ export default function CoordinatorAdvisorsPage() {
           </label>
           <Button
             loading={busy}
-            disabled={!advisorId || !bulkSection.trim()}
+            disabled={!advisorId || !bulkSection.trim() || !bulkCourse}
             onClick={() => run(() => assignAdvisorBySection(bulkCourse, bulkSection, advisorId, bulkOnlyUnassigned),
               n => `${n} student${n === 1 ? '' : 's'} assigned.`)}
           >

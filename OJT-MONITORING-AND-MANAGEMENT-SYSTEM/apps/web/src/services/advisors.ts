@@ -2,7 +2,7 @@
 
 import { getCoordinator } from '@/src/lib/actor';
 import { getServiceClient } from '@/src/lib/supabase/service';
-import type { AppResult } from '@ojt/shared';
+import { accessPrograms, type AppResult } from '@ojt/shared';
 
 export interface AdvisorOption {
   user_id: string;
@@ -38,7 +38,8 @@ export async function listAdvisorOptions(): Promise<AppResult<AdvisorOption[]>> 
   // The service client is used for names and counts only, after the department filter below.
   const service = getServiceClient();
   const { data: advisors, error } = await service.from('advisors')
-    .select('user_id, department, users!inner(full_name, email, account_status)')
+    // advisors has two foreign keys to users (user_id, created_by): name the one to follow or PostgREST rejects the embed as ambiguous.
+    .select('user_id, department, users!user_id!inner(full_name, email, account_status)')
     .in('department', scope.departments).eq('users.account_status', 'active');
   if (error) return { data: null, error: failed('Advisors could not be loaded.') };
   const ids = (advisors ?? []).map(a => a.user_id as string);
@@ -54,6 +55,13 @@ export async function listAdvisorOptions(): Promise<AppResult<AdvisorOption[]>> 
     department: a.department as 'ICS' | 'IBE', advisee_count: counts.get(a.user_id) ?? 0,
   })).sort((x, y) => x.full_name.localeCompare(y.full_name));
   return { data: rows, error: null };
+}
+
+/** Programs the Coordinator is granted (a department-wide grant expands to all its programs). */
+export async function listAdvisorPrograms(): Promise<AppResult<string[]>> {
+  const { authorized, scope } = await getCoordinator();
+  if (!authorized) return { data: null, error: denied };
+  return { data: scope.programs ?? accessPrograms(scope.departments), error: null };
 }
 
 /** Students in the Coordinator's scope (row-level security) with their current advisor. */
