@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import type { AuthUser } from '@ojt/shared';
 import SignOutButton from '@/src/components/layout/SignOutButton';
 import { useDesktop } from '@/src/hooks/useDesktop';
+import { activeHref } from '@/src/lib/nav-active';
 import {
   LayoutDashboard,
   Clock,
@@ -230,9 +231,10 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
                 </ul>
               )}
             </div>
-          ) : items.map((item, index) => {
+          ) : items.map((item, index, all) => {
+            const current = activeHref(pathname, all.map((i) => i.href));
             const IconComponent = item.icon;
-            const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            const active = item.href === current;
             const startsSection = item.section && item.section !== items[index - 1]?.section;
             return (
               <React.Fragment key={item.href}>
