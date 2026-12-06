@@ -16,7 +16,7 @@ import { ADVISOR_MESSAGE_TEMPLATES } from '@ojt/shared';
 import { getAdvisorDashboard, type AdviseeFilter, type AdviseeRow, type AdvisorSummary } from '@/src/services/advisorDashboard';
 import { broadcastToAdvisees } from '@/src/services/advisorChat';
 
-const FIELD = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500 dark:bg-slate-900 dark:border-slate-700';
+const FIELD = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-green)] dark:bg-slate-900 dark:border-slate-700';
 const NO_SUMMARY: AdvisorSummary = { total: 0, pre_deployment: 0, deployed: 0, needs_attention: 0 };
 
 function lastSeen(date: string | null) {

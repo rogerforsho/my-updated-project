@@ -80,12 +80,12 @@ export default function AdviseeDetailDrawer({ studentId, onClose, onMessage }: {
                   {doc.report_id && (
                     <div className="mt-2 space-y-2">
                       {doc.file_path && !doc.file_path.startsWith('http') && (
-                        <button type="button" onClick={() => openDocument(doc.file_path)} className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300">View document</button>
+                        <button type="button" onClick={() => openDocument(doc.file_path)} className="text-xs font-semibold text-[var(--cdm-green)] hover:underline">View document</button>
                       )}
                       <textarea
                         aria-label={`Feedback on ${doc.name}`} rows={2} maxLength={2000} placeholder="Leave feedback for the student…"
                         value={drafts[doc.report_id] ?? ''} onChange={e => setDrafts(d => ({ ...d, [doc.report_id!]: e.target.value }))}
-                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-teal-500 dark:bg-slate-900 dark:border-slate-700"
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[var(--cdm-green)] dark:bg-slate-900 dark:border-slate-700"
                       />
                       <Button size="sm" variant="ghost" loading={busy === doc.report_id} disabled={!(drafts[doc.report_id] ?? '').trim()} onClick={() => saveFeedback(doc.report_id!)}>
                         Save feedback

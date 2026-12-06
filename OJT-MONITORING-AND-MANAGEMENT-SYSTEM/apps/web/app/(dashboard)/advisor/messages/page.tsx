@@ -39,7 +39,7 @@ export default function AdvisorMessagesPage() {
               <li key={i.student_id}>
                 <button type="button" onClick={() => setOpen({ id: i.student_id, name: i.full_name })}
                   className="flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${i.unread ? 'bg-emerald-500' : 'bg-transparent'}`} aria-label={i.unread ? 'Unread reply' : undefined} />
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${i.unread ? 'bg-[var(--cdm-green)]' : 'bg-transparent'}`} aria-label={i.unread ? 'Unread reply' : undefined} />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm ${i.unread ? 'font-bold' : 'font-medium'} text-slate-900 dark:text-white`}>{i.full_name}</span>
                     <span className="block truncate text-xs text-slate-500">{i.last_message ?? 'No messages yet'}</span>
