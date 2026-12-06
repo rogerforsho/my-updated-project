@@ -7,8 +7,12 @@ import TopBar from '../../components/TopBar';
 import { Ionicons } from '@expo/vector-icons';
 import { getOwnStudentProgress } from '../../services/progress';
 import type { StudentProgressDetail } from '../../services/progress';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 export default function ProgressScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [progress, setProgress] = useState<StudentProgressDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -33,7 +37,7 @@ export default function ProgressScreen() {
   if (loading) {
     return (
       <View style={s.center}>
-        <ActivityIndicator size="large" color="#0A3824" />
+        <ActivityIndicator size="large" color={t.accent} />
       </View>
     );
   }
@@ -47,7 +51,7 @@ export default function ProgressScreen() {
       <ScrollView
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0A3824']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[t.accent]} />}
       >
         <View style={s.header}>
           <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
@@ -136,7 +140,7 @@ export default function ProgressScreen() {
 
         {/* Info banner */}
         <View style={s.infoBanner}>
-          <Ionicons name="school-outline" size={26} color="#0A3824" />
+          <Ionicons name="school-outline" size={26} color={t.accent} />
           <View style={{ flex: 1 }}>
             <Text style={s.infoBannerTitle}>{progress ? `${progress.required_hours}.0 Hours Target` : 'Hours Target'}</Text>
             <Text style={s.infoBannerSub}>
@@ -149,19 +153,19 @@ export default function ProgressScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
-  center: { flex: 1, backgroundColor: '#F4F6F2', alignItems: 'center', justifyContent: 'center' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
   header: { marginBottom: 18 },
-  headerKicker: { fontSize: 11, fontWeight: '800', color: '#0A3824', textTransform: 'uppercase', letterSpacing: 0.5 },
-  title: { fontSize: 24, fontWeight: '900', color: '#092E1D' },
-  subtitle: { fontSize: 12, color: '#526257', marginTop: 2 },
-  alertError: { backgroundColor: '#fbf2f2', borderWidth: 1, borderColor: '#f1cdcd', borderRadius: 12, padding: 12, marginBottom: 16 },
-  alertErrorText: { color: '#7f1d1d', fontSize: 13, fontWeight: '600' },
-  retryText: { color: '#991b1b', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  headerKicker: { fontSize: 11, fontWeight: '800', color: t.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
+  title: { fontSize: 24, fontWeight: '900', color: t.ink },
+  subtitle: { fontSize: 12, color: t.muted, marginTop: 2 },
+  alertError: { backgroundColor: t.dangerBg, borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 12, marginBottom: 16 },
+  alertErrorText: { color: t.danger, fontSize: 13, fontWeight: '600' },
+  retryText: { color: t.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   progressCard: {
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     borderRadius: 24,
     padding: 22,
     shadowColor: '#000',
@@ -183,9 +187,9 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(228,219,196,0.4)',
   },
-  statusPillText: { fontSize: 10, fontWeight: '800', color: '#E4DBC4', textTransform: 'uppercase' },
+  statusPillText: { fontSize: 10, fontWeight: '800', color: t.onAccent, textTransform: 'uppercase' },
   percentRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginBottom: 16 },
-  percentNum: { fontSize: 44, fontWeight: '900', color: '#E4DBC4' },
+  percentNum: { fontSize: 44, fontWeight: '900', color: t.onAccent },
   percentLabel: { fontSize: 14, fontWeight: '700', color: '#DCE5DB' },
   progressBarTrack: { height: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 5, overflow: 'hidden', marginBottom: 18 },
   progressBarFill: { height: '100%', backgroundColor: '#E4DBC4', borderRadius: 5 },
@@ -193,11 +197,11 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 11, color: '#DCE5DB', fontWeight: '600' },
   statVal: { fontSize: 16, fontWeight: '800', color: '#ffffff', marginTop: 2 },
   profileCard: {
-    backgroundColor: '#FFFEFB',
+    backgroundColor: t.surface,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -205,23 +209,23 @@ const s = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
-  profileHeading: { fontSize: 10, fontWeight: '800', color: '#5A6A5E', letterSpacing: 0.8, marginBottom: 12 },
+  profileHeading: { fontSize: 10, fontWeight: '800', color: t.muted, letterSpacing: 0.8, marginBottom: 12 },
   profileList: { gap: 10 },
   profileRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  pLabel: { fontSize: 13, color: '#526257', fontWeight: '500' },
-  pVal: { fontSize: 13, fontWeight: '700', color: '#26372D', flex: 1, textAlign: 'right' },
-  pValGreen: { color: '#0A3824' },
-  divider: { height: 1, backgroundColor: '#F4F6F2' },
+  pLabel: { fontSize: 13, color: t.muted, fontWeight: '500' },
+  pVal: { fontSize: 13, fontWeight: '700', color: t.text, flex: 1, textAlign: 'right' },
+  pValGreen: { color: t.ink },
+  divider: { height: 1, backgroundColor: t.bg },
   infoBanner: {
-    backgroundColor: '#F7F9F5',
+    backgroundColor: t.bg,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  infoBannerTitle: { fontSize: 13, fontWeight: '800', color: '#0A3824' },
-  infoBannerSub: { fontSize: 11, color: '#526257', marginTop: 2, lineHeight: 16 },
+  infoBannerTitle: { fontSize: 13, fontWeight: '800', color: t.ink },
+  infoBannerSub: { fontSize: 11, color: t.muted, marginTop: 2, lineHeight: 16 },
 });

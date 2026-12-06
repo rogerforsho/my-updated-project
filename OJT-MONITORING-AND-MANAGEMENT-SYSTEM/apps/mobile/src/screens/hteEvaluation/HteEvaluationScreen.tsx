@@ -9,10 +9,14 @@ import {
   type HteRatings,
 } from '@ojt/shared';
 import { getHteEvaluation, getHteEvaluationPdfUrl, submitHteEvaluation, type HteEvaluationState } from '../../services/hteEvaluation';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 const SCALE = Array.from({ length: HTE_RATING_MAX - HTE_RATING_MIN + 1 }, (_, i) => HTE_RATING_MIN + i);
 
 export default function HteEvaluationScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [state, setState] = useState<HteEvaluationState | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,7 +71,7 @@ export default function HteEvaluationScreen() {
     ]);
   };
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#0A3824" /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.accent} /></View>;
 
   const submitted = state?.submitted ?? null;
   const shown: Partial<HteRatings> = submitted?.ratings ?? ratings;
@@ -82,18 +86,18 @@ export default function HteEvaluationScreen() {
       <ScrollView
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={['#0A3824']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[t.accent]} />}
       >
         {!!error && (
           <View style={s.alertError}>
-            <Ionicons name="alert-circle" size={18} color="#991b1b" />
+            <Ionicons name="alert-circle" size={18} color={t.danger} />
             <Text style={s.alertErrorText}>{error}</Text>
           </View>
         )}
 
         {state && !state.unlocked && !submitted && (
           <View style={s.card}>
-            <Ionicons name="lock-closed-outline" size={28} color="#879687" />
+            <Ionicons name="lock-closed-outline" size={28} color={t.muted} />
             <Text style={s.cardTitle}>Not available yet</Text>
             <Text style={s.muted}>
               This opens when you complete your Required Hours ({Math.round(state.completedHours)} / {state.requiredHours} hours).
@@ -104,14 +108,14 @@ export default function HteEvaluationScreen() {
         {state && (state.unlocked || submitted) && (
           <>
             {submitted && (
-              <View style={[s.card, { borderColor: '#0A3824' }]}>
+              <View style={[s.card, { borderColor: t.accent }]}>
                 <Text style={s.cardTitle}>Submitted</Text>
                 <Text style={s.muted}>
                   Sent to your OJT Coordinator on {new Date(submitted.submitted_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}.
                 </Text>
                 <Text style={s.total}>{Number(submitted.total_score).toFixed(0)} / 100</Text>
                 <TouchableOpacity onPress={downloadPdf} disabled={downloading} style={[s.btnSubmit, { marginTop: 10 }, downloading && { opacity: 0.7 }]} activeOpacity={0.85}>
-                  {downloading ? <ActivityIndicator color="#E4DBC4" /> : <Text style={s.btnSubmitText}>Download my form (PDF)</Text>}
+                  {downloading ? <ActivityIndicator color={t.onAccent} /> : <Text style={s.btnSubmitText}>Download my form (PDF)</Text>}
                 </TouchableOpacity>
               </View>
             )}
@@ -125,11 +129,11 @@ export default function HteEvaluationScreen() {
               <Info label="Hours rendered" value={String(Math.round(state.completedHours))} />
               <Text style={s.label}>Division / Department assigned</Text>
               {submitted ? <Text style={s.value}>{submitted.department_assigned}</Text> : (
-                <TextInput value={department} onChangeText={setDepartment} maxLength={120} style={s.input} placeholder="e.g. IT Department" placeholderTextColor="#879687" />
+                <TextInput value={department} onChangeText={setDepartment} maxLength={120} style={s.input} placeholder="e.g. IT Department" placeholderTextColor={t.muted} />
               )}
               <Text style={s.label}>Field of training given</Text>
               {submitted ? <Text style={s.value}>{submitted.field_of_training}</Text> : (
-                <TextInput value={field} onChangeText={setField} maxLength={120} style={s.input} placeholder="e.g. Web development" placeholderTextColor="#879687" />
+                <TextInput value={field} onChangeText={setField} maxLength={120} style={s.input} placeholder="e.g. Web development" placeholderTextColor={t.muted} />
               )}
             </View>
 
@@ -170,7 +174,7 @@ export default function HteEvaluationScreen() {
               {submitted ? <Text style={s.value}>{submitted.comments || 'No comments.'}</Text> : (
                 <TextInput
                   value={comments} onChangeText={setComments} multiline maxLength={3000}
-                  placeholder="Suggestions for improving the OJT experience (optional)" placeholderTextColor="#879687"
+                  placeholder="Suggestions for improving the OJT experience (optional)" placeholderTextColor={t.muted}
                   style={[s.input, { height: 90, textAlignVertical: 'top' }]}
                 />
               )}
@@ -179,11 +183,11 @@ export default function HteEvaluationScreen() {
             {!submitted && (
               <>
                 <TouchableOpacity onPress={() => setCertified(c => !c)} style={s.certRow} accessibilityRole="checkbox" accessibilityState={{ checked: certified }}>
-                  <Ionicons name={certified ? 'checkbox' : 'square-outline'} size={22} color="#0A3824" />
+                  <Ionicons name={certified ? 'checkbox' : 'square-outline'} size={22} color={t.accent} />
                   <Text style={[s.value, { flex: 1 }]}>Certified true and correct. This replaces the signature on the paper form.</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handleSubmit} disabled={submitting} style={[s.btnSubmit, submitting && { opacity: 0.7 }]} activeOpacity={0.85}>
-                  {submitting ? <ActivityIndicator color="#E4DBC4" /> : <Text style={s.btnSubmitText}>Submit to OJT Coordinator</Text>}
+                  {submitting ? <ActivityIndicator color={t.onAccent} /> : <Text style={s.btnSubmitText}>Submit to OJT Coordinator</Text>}
                 </TouchableOpacity>
               </>
             )}
@@ -195,6 +199,8 @@ export default function HteEvaluationScreen() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={{ marginBottom: 8 }}>
       <Text style={s.label}>{label}</Text>
@@ -203,30 +209,30 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
-  center: { flex: 1, backgroundColor: '#F4F6F2', justifyContent: 'center', alignItems: 'center' },
-  header: { backgroundColor: '#FFFEFB', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: '#DCE5DB' },
-  kicker: { color: '#65806D', fontSize: 10, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
-  title: { color: '#092E1D', fontSize: 20, fontWeight: '800', marginTop: 2 },
-  subtitle: { color: '#68776B', fontSize: 11, marginTop: 2 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, backgroundColor: t.bg, justifyContent: 'center', alignItems: 'center' },
+  header: { backgroundColor: t.surface, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: t.line },
+  kicker: { color: t.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
+  title: { color: t.ink, fontSize: 20, fontWeight: '800', marginTop: 2 },
+  subtitle: { color: t.muted, fontSize: 11, marginTop: 2 },
   content: { padding: 20, gap: 12, paddingBottom: 40 },
-  part: { fontSize: 13, fontWeight: '800', color: '#0A3824', marginTop: 6 },
-  card: { backgroundColor: '#FFFEFB', borderRadius: 16, borderWidth: 1, borderColor: '#DCE5DB', padding: 16 },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: '#18271D' },
-  muted: { fontSize: 12, color: '#68776B', marginTop: 2 },
-  label: { fontSize: 11, fontWeight: '700', color: '#526257', marginTop: 4, marginBottom: 2 },
-  value: { fontSize: 13, color: '#26372D' },
-  input: { borderWidth: 1.5, borderColor: '#DCE5DB', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: '#18271D', backgroundColor: '#F7F9F5' },
+  part: { fontSize: 13, fontWeight: '800', color: t.ink, marginTop: 6 },
+  card: { backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.line, padding: 16 },
+  cardTitle: { fontSize: 14, fontWeight: '800', color: t.text },
+  muted: { fontSize: 12, color: t.muted, marginTop: 2 },
+  label: { fontSize: 11, fontWeight: '700', color: t.muted, marginTop: 4, marginBottom: 2 },
+  value: { fontSize: 13, color: t.text },
+  input: { borderWidth: 1.5, borderColor: t.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: t.text, backgroundColor: t.bg },
   scaleRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  scaleBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: '#F4F6F2', borderWidth: 1, borderColor: '#DCE5DB', alignItems: 'center' },
-  scaleBtnActive: { backgroundColor: '#0A3824', borderColor: '#0A3824' },
-  scaleText: { fontSize: 14, fontWeight: '700', color: '#37483C' },
+  scaleBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: t.bg, borderWidth: 1, borderColor: t.line, alignItems: 'center' },
+  scaleBtnActive: { backgroundColor: t.accent, borderColor: t.accent },
+  scaleText: { fontSize: 14, fontWeight: '700', color: t.text },
   scaleTextActive: { color: '#ffffff' },
-  total: { fontSize: 18, fontWeight: '900', color: '#0A3824', textAlign: 'right', marginTop: 4 },
+  total: { fontSize: 18, fontWeight: '900', color: t.ink, textAlign: 'right', marginTop: 4 },
   certRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  btnSubmit: { backgroundColor: '#0A3824', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  btnSubmit: { backgroundColor: t.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   btnSubmitText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
-  alertError: { backgroundColor: '#fbf2f2', borderWidth: 1, borderColor: '#f1cdcd', borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  alertErrorText: { color: '#7f1d1d', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
+  alertError: { backgroundColor: t.dangerBg, borderWidth: 1, borderColor: t.danger, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  alertErrorText: { color: t.danger, fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
 });

@@ -19,18 +19,21 @@ export interface Theme {
   onAccent: string;  // text/icons on top of accent
   tint: string;      // soft accent fill (active tab pill, chips)
   danger: string;
+  // Status colors: fills with their readable text/border color, in both modes.
+  okBg: string; okFg: string; warnBg: string; warnFg: string; dangerBg: string;
 }
 
-const NEUTRAL = { light: { accent: '#0A3824', tint: '#EDF2EB' }, dark: { accent: '#6FCF97', tint: '#1F2E25' } };
+// Dark accents are mid-tones so white text on a button stays readable and the accent still reads on dark surfaces.
+const NEUTRAL = { light: { accent: '#0A3824', tint: '#EDF2EB' }, dark: { accent: '#2F9E68', tint: '#1F2E25' } };
 const ACCENT = {
   // ICS orange and IBE blue, matching the web portal's warm accent.
-  ICS: { light: { accent: '#B8540F', tint: '#FBE9DC' }, dark: { accent: '#F29A5B', tint: '#3A261A' } },
-  IBE: { light: { accent: '#1F5FBF', tint: '#E3EDFB' }, dark: { accent: '#7DB0F5', tint: '#1A2B45' } },
+  ICS: { light: { accent: '#B8540F', tint: '#FBE9DC' }, dark: { accent: '#E07B2E', tint: '#3A261A' } },
+  IBE: { light: { accent: '#1F5FBF', tint: '#E3EDFB' }, dark: { accent: '#3B82F6', tint: '#1A2B45' } },
 };
 
 const BASE = {
-  light: { bg: '#F5F3EE', surface: '#FFFFFF', line: '#E4E0D6', text: '#1B2A22', ink: '#10261C', muted: '#5F6B63', onAccent: '#FFFFFF', danger: '#B91C1C' },
-  dark: { bg: '#111513', surface: '#1B211E', line: '#2C3530', text: '#E7ECE8', ink: '#F5F7F5', muted: '#9BA7A0', onAccent: '#111513', danger: '#F87171' },
+  light: { bg: '#F5F3EE', surface: '#FFFFFF', line: '#E4E0D6', text: '#1B2A22', ink: '#10261C', muted: '#5F6B63', onAccent: '#FFFFFF', danger: '#B91C1C', okBg: '#DCEFE3', okFg: '#14633A', warnBg: '#FEF3C7', warnFg: '#92400E', dangerBg: '#FEE2E2' },
+  dark: { bg: '#111513', surface: '#1B211E', line: '#2C3530', text: '#E7ECE8', ink: '#F5F7F5', muted: '#9BA7A0', onAccent: '#FFFFFF', danger: '#F87171', okBg: '#17301F', okFg: '#6EE7A0', warnBg: '#3A2E12', warnFg: '#FBBF24', dangerBg: '#3B1A1A' },
 };
 
 export function buildTheme(isDark: boolean, department: Department | null): Theme {

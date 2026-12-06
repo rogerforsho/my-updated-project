@@ -6,20 +6,21 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { checkPlacementDetails, checkResumeInput, GATEWAY_DOCUMENT_SPECS, type EducationEntry, type RequirementState, type RequirementStep } from '@ojt/shared';
-import { colors, type } from '../../theme';
 import {
   buildResume, getRequirementDraftUrl, getRequirementFileUrl, loadRequirements, submitRequirementUpload, type RequirementsState,
 } from '../../services/requirements';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 type Open = 'resume' | 'placement' | 'endorsement' | 'waiver' | null;
 
-const BADGE: Record<RequirementState, { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  locked: { label: 'Locked', color: colors.muted, bg: colors.tint, icon: 'lock-closed' },
-  pending: { label: 'To do', color: colors.ink, bg: colors.tint, icon: 'ellipse-outline' },
-  for_review: { label: 'For review', color: '#92400E', bg: '#FEF3C7', icon: 'time' },
-  approved: { label: 'Approved', color: colors.ink, bg: '#D7EAD9', icon: 'checkmark-circle' },
-  rejected: { label: 'Returned', color: colors.danger, bg: '#FEE2E2', icon: 'alert-circle' },
-};
+const makeBadge = (t: Theme): Record<RequirementState, { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> => ({
+  locked: { label: 'Locked', color: t.muted, bg: t.tint, icon: 'lock-closed' },
+  pending: { label: 'To do', color: t.ink, bg: t.tint, icon: 'ellipse-outline' },
+  for_review: { label: 'For review', color: t.warnFg, bg: t.warnBg, icon: 'time' },
+  approved: { label: 'Approved', color: t.ink, bg: t.okBg, icon: 'checkmark-circle' },
+  rejected: { label: 'Returned', color: t.danger, bg: t.dangerBg, icon: 'alert-circle' },
+});
 
 const LEVELS = ['Elementary', 'Junior High School', 'Senior High School', 'Technical-Vocational'] as const;
 
@@ -37,6 +38,8 @@ async function pickPdf(): Promise<{ uri: string; name: string } | { error: strin
 }
 
 export default function RequirementsScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [state, setState] = useState<RequirementsState | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,14 +68,14 @@ export default function RequirementsScreen() {
 
   const done = (message: string) => { setModal(null); setNotice(message); load(); };
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={colors.ink} /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.ink} /></View>;
   const steps = state?.steps ?? [];
   const approved = steps.filter(step => step.state === 'approved').length;
 
   return (
     <View style={s.root}>
-      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.ink} />}>
-        <Text style={type.kicker}>Pre-deployment</Text>
+      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={t.ink} />}>
+        <Text style={s.kicker}>Pre-deployment</Text>
         <Text style={s.title}>Requirements</Text>
         <Text style={s.sub}>{approved} of {GATEWAY_DOCUMENT_SPECS.length} approved. Finish them in order; your OJT Coordinator reviews each one.</Text>
 
@@ -83,7 +86,7 @@ export default function RequirementsScreen() {
         )}
 
         {steps.map((step, i) => {
-          const badge = BADGE[step.state];
+          const badge = makeBadge(t)[step.state];
           const locked = !step.unlocked || !!state?.clearedEarlier;
           const canAct = !locked && (step.state === 'pending' || step.state === 'rejected');
           const spec = GATEWAY_DOCUMENT_SPECS[i];
@@ -135,16 +138,20 @@ export default function RequirementsScreen() {
 }
 
 function Btn({ label, icon, onPress, secondary, busy }: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; secondary?: boolean; busy?: boolean }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   return (
     <TouchableOpacity onPress={onPress} disabled={busy} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={label}
       style={[s.btn, secondary && s.btnSecondary, busy && { opacity: 0.6 }]}>
-      {busy ? <ActivityIndicator size="small" color={secondary ? colors.ink : colors.surface} /> : <Ionicons name={icon} size={16} color={secondary ? colors.ink : colors.surface} />}
-      <Text style={[s.btnText, secondary && { color: colors.ink }]}>{label}</Text>
+      {busy ? <ActivityIndicator size="small" color={secondary ? t.ink : t.surface} /> : <Ionicons name={icon} size={16} color={secondary ? t.ink : t.surface} />}
+      <Text style={[s.btnText, secondary && { color: t.ink }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView style={s.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -152,7 +159,7 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>{title}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Close">
-              <Ionicons name="close-circle" size={26} color={colors.muted} />
+              <Ionicons name="close-circle" size={26} color={t.muted} />
             </TouchableOpacity>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 4 }}>{children}</ScrollView>
@@ -166,16 +173,20 @@ function Sheet({ title, onClose, children, footer }: { title: string; onClose: (
 function Field({ label, value, onChange, multiline, keyboardType, maxLength, placeholder }: {
   label: string; value: string; onChange: (v: string) => void; multiline?: boolean; keyboardType?: 'phone-pad' | 'email-address'; maxLength?: number; placeholder?: string;
 }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={{ marginBottom: 8 }}>
       <Text style={s.label}>{label}</Text>
       <TextInput value={value} onChangeText={onChange} multiline={multiline} keyboardType={keyboardType} autoCapitalize={keyboardType === 'email-address' ? 'none' : undefined} maxLength={maxLength} placeholder={placeholder}
-        placeholderTextColor={colors.muted} style={[s.input, multiline && { height: 84, textAlignVertical: 'top' }]} />
+        placeholderTextColor={t.muted} style={[s.input, multiline && { height: 84, textAlignVertical: 'top' }]} />
     </View>
   );
 }
 
 function ResumeModal({ initial, onClose, onDone }: { initial: RequirementsState['resume']; onClose: () => void; onDone: () => void }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [mobile, setMobile] = useState(initial?.mobile_number ?? '');
   const [address, setAddress] = useState(initial?.address ?? '');
   const [skills, setSkills] = useState(initial?.skills ?? '');
@@ -223,6 +234,8 @@ function ResumeModal({ initial, onClose, onDone }: { initial: RequirementsState[
 }
 
 function UploadModal({ stepId, initial, onClose, onDone }: { stepId: 'placement' | 'endorsement' | 'waiver'; initial: RequirementsState['placement']; onClose: () => void; onDone: () => void }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [company, setCompany] = useState(initial?.company_name ?? '');
   const [address, setAddress] = useState(initial?.address ?? '');
   const [supervisor, setSupervisor] = useState(initial?.supervisor_name ?? '');
@@ -272,45 +285,46 @@ function UploadModal({ stepId, initial, onClose, onDone }: { stepId: 'placement'
       )}
       <Text style={s.label}>Signed {title} (PDF)</Text>
       <TouchableOpacity onPress={choose} style={s.pick} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Choose PDF">
-        <Ionicons name={file ? 'document-text' : 'cloud-upload-outline'} size={20} color={colors.ink} />
+        <Ionicons name={file ? 'document-text' : 'cloud-upload-outline'} size={20} color={t.ink} />
         <Text style={s.pickText} numberOfLines={1}>{file ? file.name : 'Choose PDF'}</Text>
       </TouchableOpacity>
     </Sheet>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.muted, textTransform: 'uppercase' },
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg },
   content: { padding: 20, paddingBottom: 40 },
-  title: { ...type.title, marginTop: 2 },
-  sub: { fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: 14 },
-  alert: { backgroundColor: colors.tint, borderRadius: 12, padding: 12, marginBottom: 12 },
-  alertText: { fontSize: 13, color: colors.ink, fontWeight: '600' },
-  alertError: { backgroundColor: '#FEE2E2' },
-  alertErrorText: { fontSize: 13, color: colors.danger, fontWeight: '600' },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14, marginBottom: 12 },
+  title: { fontSize: 28, fontWeight: '800', color: t.ink, marginTop: 2 },
+  sub: { fontSize: 13, color: t.muted, marginTop: 4, marginBottom: 14 },
+  alert: { backgroundColor: t.tint, borderRadius: 12, padding: 12, marginBottom: 12 },
+  alertText: { fontSize: 13, color: t.ink, fontWeight: '600' },
+  alertError: { backgroundColor: t.dangerBg },
+  alertErrorText: { fontSize: 13, color: t.danger, fontWeight: '600' },
+  card: { backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.line, padding: 14, marginBottom: 12 },
   cardLocked: { opacity: 0.65 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  numText: { color: colors.surface, fontWeight: '800', fontSize: 13 },
-  cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' },
+  numText: { color: t.surface, fontWeight: '800', fontSize: 13 },
+  cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: t.text },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: '700' },
-  hint: { fontSize: 12, color: colors.muted, marginTop: 8, marginBottom: 4 },
+  hint: { fontSize: 12, color: t.muted, marginTop: 8, marginBottom: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 12, paddingHorizontal: 14, minHeight: 42 },
-  btnSecondary: { backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.line },
-  btnText: { color: colors.surface, fontWeight: '700', fontSize: 13 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: t.ink, borderRadius: 12, paddingHorizontal: 14, minHeight: 42 },
+  btnSecondary: { backgroundColor: t.tint, borderWidth: 1, borderColor: t.line },
+  btnText: { color: t.surface, fontWeight: '700', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: 'rgba(9,46,29,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%' },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
-  sheetTitle: { fontSize: 17, fontWeight: '800', color: colors.ink, flex: 1 },
-  sheetFoot: { padding: 16, borderTopWidth: 1, borderTopColor: colors.line },
-  label: { fontSize: 12, fontWeight: '700', color: colors.ink, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.text, backgroundColor: colors.bg },
-  eduBox: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 10, marginBottom: 8 },
-  eduLevel: { fontSize: 13, fontWeight: '800', color: colors.ink, marginBottom: 6 },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.ink, borderRadius: 12, padding: 14, backgroundColor: colors.tint },
-  pickText: { flex: 1, color: colors.ink, fontWeight: '600', fontSize: 14 },
+  sheet: { backgroundColor: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '92%' },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: t.line },
+  sheetTitle: { fontSize: 17, fontWeight: '800', color: t.ink, flex: 1 },
+  sheetFoot: { padding: 16, borderTopWidth: 1, borderTopColor: t.line },
+  label: { fontSize: 12, fontWeight: '700', color: t.ink, marginBottom: 4 },
+  input: { borderWidth: 1, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: t.text, backgroundColor: t.bg },
+  eduBox: { borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 10, marginBottom: 8 },
+  eduLevel: { fontSize: 13, fontWeight: '800', color: t.ink, marginBottom: 6 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: t.ink, borderRadius: 12, padding: 14, backgroundColor: t.tint },
+  pickText: { flex: 1, color: t.ink, fontWeight: '600', fontSize: 14 },
 });
