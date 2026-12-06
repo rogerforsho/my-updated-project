@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Button from '@/src/components/ui/Button';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { Badge } from '@/src/components/ui/Badge';
 import { Award, Check, Clock, Shield, FileText } from '@/src/components/ui/Icons';
 import Input from '@/src/components/ui/Input';
@@ -23,6 +24,7 @@ export default function ClearanceActionModal({
   requiredHours,
   readOnly = false,
 }: Props) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [issuing, setIssuing] = useState(false);
@@ -53,6 +55,15 @@ export default function ClearanceActionModal({
   }
 
   async function handleIssue() {
+    const passing = finalGradeNumber <= 3;
+    if (!await confirm({
+      title: passing ? `Finalize OJT and issue certificate for ${studentName}?` : `Record failing grade for ${studentName}?`,
+      message: passing
+        ? `Final grade ${finalGradeNumber.toFixed(2)} for academic year ${academicYear.trim() || '(none)'}. This finalizes the OJT record and issues the completion certificate.`
+        : `Final grade ${finalGradeNumber.toFixed(2)} is failing. OJT stays incomplete; you can update the grade after review.`,
+      confirmLabel: passing ? 'Finalize & issue' : 'Record grade',
+      destructive: passing,
+    })) return;
     setIssuing(true);
     setError('');
     const res = await recordFinalOjtGrade(studentId, Number(finalGrade), academicYear);
@@ -283,6 +294,7 @@ export default function ClearanceActionModal({
           </div>
         ) : null}
       </Modal>
+      {confirmDialog}
     </>
   );
 }

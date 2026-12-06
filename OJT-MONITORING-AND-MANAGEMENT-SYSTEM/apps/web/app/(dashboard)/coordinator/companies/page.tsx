@@ -8,6 +8,7 @@ import Input from '@/src/components/ui/Input';
 import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { outOfRangePage } from '@/src/lib/paging';
 import { RowMenu } from '@/src/components/ui/RowMenu';
@@ -43,6 +44,7 @@ const EMPTY_FORM: CompanyInput = {
 };
 
 export default function CoordinatorCompaniesPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [companies, setCompanies] = useState<CompanyWithSupervisors[]>([]);
   const [total, setTotal] = useState(0);
   const [departments, setDepartments] = useState<string[]>([]);
@@ -138,6 +140,11 @@ export default function CoordinatorCompaniesPage() {
   async function handleToggleStatus(company: CompanyWithSupervisors) {
     setSuccessMessage('');
     const next = company.status === 'active' ? 'inactive' : 'active';
+    if (next === 'inactive' && !await confirm({
+      title: `Deactivate ${company.company_name}?`,
+      message: 'It can no longer be chosen for new placements until it is activated again. Existing placements are not changed.',
+      confirmLabel: 'Deactivate', destructive: true,
+    })) return;
     const result = await setCompanyStatus(company.company_id, next);
     if (result.error) { setError(result.error.message); return; }
     setSuccessMessage(`Company status updated to ${next}.`);
@@ -167,6 +174,7 @@ export default function CoordinatorCompaniesPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
+      {confirmDialog}
       <CoordinatorSectionNav section="partners" />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

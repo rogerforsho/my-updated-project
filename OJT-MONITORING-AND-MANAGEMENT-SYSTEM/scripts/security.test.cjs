@@ -607,6 +607,26 @@ test('OJT Coordinator sets only DROPPED, INC, or TERMINATED on an unfinalized de
   assert.equal(fixture.events.length, 3);
 });
 
+test('OJT Coordinator cannot complete a placement below clearance without an override reason, which is audited', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: {
+    students: [{ student_id: 'own', user_id: 'student-user', course: 'BSIT', required_hours: 486 }],
+    internship_progress: [{ student_id: 'own', completed_hours: 40 }],
+    student_assignments: [{ assignment_id: 'assignment', student_id: 'own', assignment_status: 'active' }],
+  } });
+  const assignments = fixture.module('assignments');
+  const blocked = await assignments.updateAssignmentStatus('assignment', 'completed');
+  assert.equal(blocked.error.code, 'VALIDATION_FAILURE');
+  assert.match(blocked.error.message, /Completion requirements not met.*Credited Hours 40\/486/);
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'completed', 'too short')).error.code, 'VALIDATION_FAILURE');
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'active');
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'completed', 'Student withdrew early, dean waived hours')).error, null);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'completed');
+  assert.match(fixture.events.at(-1).details.override_reason, /dean waived/);
+  // Terminating never needs clearance.
+  fixture.tables.student_assignments[0].assignment_status = 'active';
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'terminated')).error, null);
+});
+
 test('web schedule insert persists the policy-normalized lunch interval', async () => {
   const fixture = workflowFixture('Student', { tables: {
     students: [{ student_id: 'student', user_id: 'actor' }],
@@ -769,7 +789,8 @@ test('a trainee who has not finished the required hours cannot be evaluated', as
 test('modal traps keyboard focus, closes on Escape, and restores focus and scroll state', () => {
   const refs = [], effects = [];
   let onKey, closed = 0;
-  const doc = { body: { style: { overflow: 'auto' } },
+  let stacked = [];
+  const doc = { body: { style: { overflow: 'auto' } }, querySelectorAll: () => [dialog, ...stacked],
     addEventListener(_type, handler) { onKey = handler; }, removeEventListener() { onKey = null; } };
   const element = () => ({ isConnected: true, getClientRects: () => [1], focus() { doc.activeElement = this; } });
   const trigger = element(), first = element(), last = element();
@@ -791,6 +812,11 @@ test('modal traps keyboard focus, closes on Escape, and restores focus and scrol
   assert.equal(doc.activeElement, first);
   onKey({ key: 'Tab', shiftKey: true, preventDefault() {} });
   assert.equal(doc.activeElement, last);
+  // A dialog stacked on top (a confirm over this form) owns the keyboard.
+  stacked = [{}];
+  onKey({ key: 'Escape', preventDefault() {} });
+  assert.equal(closed, 0);
+  stacked = [];
   onKey({ key: 'Escape', preventDefault() {} });
   assert.equal(closed, 1);
   cleanups.forEach(cleanup => cleanup());

@@ -5,6 +5,7 @@ import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
 import { Badge } from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import {
   getGatewayComplianceSummary,
   listReportsForCoordinator,
@@ -121,6 +122,7 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview }:
 }
 
 export default function CoordinatorSubmissionsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   // Top-level tab: 'compliance' (Who needs requirements) vs 'feed' (Document review stream)
   const [activeTab, setActiveTab] = useState<'compliance' | 'feed'>('compliance');
 
@@ -193,6 +195,11 @@ export default function CoordinatorSubmissionsPage() {
   // ─── Document Review Decision ──────────────────────────────────────────────
   async function submitDecision(status: 'approved' | 'rejected') {
     if (!reviewingReport) return;
+    if (status === 'approved' && !await confirm({
+      title: 'Approve this submission?',
+      message: `${reviewingReport.students?.users?.full_name ?? 'The student'}'s ${reviewingReport.report_type} is marked approved and counts toward their clearance. The student is notified.`,
+      confirmLabel: 'Approve',
+    })) return;
     // Rejecting the combined file: say which of the four documents to fix.
     let remarks = reviewRemarks;
     if (status === 'rejected' && isBundleType(reviewingReport.report_type)) {
@@ -228,6 +235,7 @@ export default function CoordinatorSubmissionsPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto page-fade-in">
+      {confirmDialog}
       {/* Page Title & Main Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>

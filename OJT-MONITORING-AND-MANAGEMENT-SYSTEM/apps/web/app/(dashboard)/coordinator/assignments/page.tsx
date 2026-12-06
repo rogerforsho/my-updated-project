@@ -5,6 +5,7 @@ import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import Input from '@/src/components/ui/Input';
 import {
   listAssignments, listAssignmentGroups, createAssignment, updateAssignmentStatus, updateStudentStatus,
@@ -101,6 +102,7 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
 }
 
 export default function AssignmentsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState<'assignments' | 'proposals'>('assignments');
   const [groups, setGroups] = useState<Array<{ company_id: string; company_name: string; count: number; active: number }>>([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -222,6 +224,12 @@ export default function AssignmentsPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setFormError('');
+    const trainee = students.find(s => s.student_id === form.student_id)?.full_name ?? 'this trainee';
+    if (!await confirm({
+      title: 'Confirm deployment?',
+      message: `${trainee} will be placed at ${formCompanyLabel || 'the selected company'} starting ${form.start_date}. The student is notified.`,
+      confirmLabel: 'Deploy trainee',
+    })) return;
     setSaving(true);
     const result = await createAssignment({
       student_id: form.student_id,
@@ -239,13 +247,26 @@ export default function AssignmentsPage() {
   }
 
   async function handleStatusChange(assignment_id: string, status: AssignmentStatus) {
-    const result = await updateAssignmentStatus(assignment_id, status);
+    const verb = status === 'completed' ? 'Complete' : 'Terminate';
+    if (!await confirm({
+      title: `${verb} this placement?`,
+      message: "The student's attendance closes right away and this cannot be undone from this page.",
+      confirmLabel: verb,
+      destructive: status === 'terminated',
+    })) return;
+    let result = await updateAssignmentStatus(assignment_id, status);
+    // Blocked completion: offer an override with a reason, which the server records in the audit log.
+    if (status === 'completed' && result.error?.message.startsWith('Completion requirements not met')) {
+      const reason = window.prompt(`${result.error.message}\n\nOverride reason:`);
+      if (!reason) { setError(result.error.message); return; }
+      result = await updateAssignmentStatus(assignment_id, status, reason);
+    }
     if (result.error) { setError(result.error.message); return; }
     loadAssignments();
   }
 
   async function handleStudentStatusChange(student_id: string, status: StudentStatus) {
-    if (!window.confirm(`Set this student's status to ${status.toUpperCase()}?`)) return;
+    if (!await confirm({ title: `Set student status to ${status.toUpperCase()}?`, message: 'This changes the student record and is written to the audit log.', confirmLabel: 'Set status', destructive: true })) return;
     const result = await updateStudentStatus(student_id, status);
     if (result.error) { setError(result.error.message); return; }
     loadAssignments();
@@ -335,6 +356,12 @@ export default function AssignmentsPage() {
         setReviewError('Please specify the Placement Start Date.');
         return;
       }
+      const trainee = selectedProposal.students?.users?.full_name ?? 'this trainee';
+      if (!await confirm({
+        title: 'Approve and deploy this trainee?',
+        message: `${trainee} will be placed at ${reviewCompanyLabel ?? selectedProposal.companies?.company_name ?? 'the selected company'} starting ${reviewForm.start_date}. The schedule is approved and the student is notified.`,
+        confirmLabel: 'Approve & deploy',
+      })) return;
     }
 
     setReviewSubmitting(true);
@@ -374,6 +401,7 @@ export default function AssignmentsPage() {
         <Button onClick={openCreate}>+ Direct Assignment</Button>
       </div>
 
+      {confirmDialog}
       {error && (
         <div className="mb-4">
           <Alert type="error" message={error} />

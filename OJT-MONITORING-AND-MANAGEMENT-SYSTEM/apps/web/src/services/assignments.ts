@@ -5,6 +5,10 @@ import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib
 import { recordAuditEvent } from '@/src/lib/audit';
 import { enforcePlacementBasis, loadApprovedPlacementForm } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
+import { checkClearanceStatus } from './certificates';
+
+// 'use server' files may only export async functions, so the page matches this prefix to offer the override prompt.
+const COMPLETION_BLOCKED = 'Completion requirements not met';
 import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, matchCompanies, matchSupervisors, normalizeCompanyName, placementDifferences, practicumWindowError } from '@ojt/shared';
 import type { PlacementDetails } from '@ojt/shared';
 import type { AppResult, DbStudentAssignment, AssignmentStatus, StudentStatus } from '@ojt/shared';
@@ -187,7 +191,8 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
 
 export async function updateAssignmentStatus(
   assignment_id: string,
-  assignment_status: AssignmentStatus
+  assignment_status: AssignmentStatus,
+  override_reason?: string
 ): Promise<AppResult<null>> {
   if (!assignment_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Assignment ID is required.' } };
 
@@ -195,6 +200,23 @@ export async function updateAssignmentStatus(
   if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
   if (!await canManageDepartmentRecord(supabase, user.id, role, 'student_assignments', 'assignment_id', assignment_id))
     return { data: null, error: { code: 'FORBIDDEN', message: 'Assignment is outside your department.' } };
+
+  // Completing a placement follows the clearance gateway; a coordinator may override it with a recorded reason.
+  const missing: string[] = [];
+  const reason = override_reason?.trim() ?? '';
+  if (assignment_status === 'completed') {
+    const { data: row } = await supabase.from('student_assignments').select('student_id').eq('assignment_id', assignment_id).maybeSingle();
+    if (!row) return { data: null, error: { code: 'NOT_FOUND', message: 'Assignment not found.' } };
+    const clearance = await checkClearanceStatus(row.student_id);
+    if (clearance.error || !clearance.data) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not check completion requirements.' } };
+    const c = clearance.data;
+    if (!c.hours_met) missing.push(`Credited Hours ${c.completed_hours}/${c.required_hours}`);
+    if (!c.final_report_approved) missing.push('approved final report');
+    if (!c.hte_evaluation_submitted) missing.push('HTE evaluation');
+    if (!c.evaluation_passed) missing.push('passing final evaluation');
+    if (missing.length && reason.length < 10)
+      return { data: null, error: { code: 'VALIDATION_FAILURE', message: `${COMPLETION_BLOCKED}: ${missing.join(', ')}. Give an override reason (at least 10 characters) to complete anyway.` } };
+  }
 
   const { error } = await supabase
     .from('student_assignments')
@@ -208,7 +230,7 @@ export async function updateAssignmentStatus(
     action: `ASSIGNMENT_${assignment_status.toUpperCase()}`,
     entity_type: 'student_assignment',
     entity_id: assignment_id,
-    details: { status: assignment_status },
+    details: missing.length ? { status: assignment_status, override_reason: reason, unmet: missing } : { status: assignment_status },
   });
 
   return { data: null, error: null };

@@ -9,6 +9,7 @@ import { Badge } from '@/src/components/ui/Badge';
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import {
   Users,
   Shield,
@@ -153,6 +154,7 @@ function ProgramAccessFields({ value, onChange }: { value: string[]; onChange: (
 }
 
 export default function AdminClient({ initialUsers, totalUsers: initialTotal, overview }: Props) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [users, setUsers] = useState<UserManagementItem[]>(initialUsers);
   const [totalCount, setTotalCount] = useState(initialTotal);
   const [page, setPage] = useState(1);
@@ -340,6 +342,13 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
   };
 
   const handleStatusChange = async (userId: string, newStatus: AccountStatus) => {
+    const target = users.find(u => u.user_id === userId);
+    const reactivating = target?.account_status === 'inactive';
+    if (!await confirm({
+      title: `${reactivating ? 'Reactivate' : 'Approve'} ${target?.full_name ?? 'this account'}?`,
+      message: reactivating ? 'The user can sign in again.' : 'The account becomes active and the user can sign in.',
+      confirmLabel: reactivating ? 'Reactivate' : 'Approve',
+    })) return;
     setLoadingId(userId);
     setMsg(null);
     const result = await updateUserAccountStatus(userId, newStatus);
@@ -519,6 +528,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
 
   return (
     <div className="space-y-4 max-w-[1200px] mx-auto p-4 sm:p-6 lg:p-9 page-fade-in">
+      {confirmDialog}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>

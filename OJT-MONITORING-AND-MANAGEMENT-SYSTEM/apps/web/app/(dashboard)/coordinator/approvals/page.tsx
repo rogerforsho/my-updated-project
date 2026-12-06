@@ -6,6 +6,7 @@ import Alert from '@/src/components/ui/Alert';
 import Button from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { outOfRangePage } from '@/src/lib/paging';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
@@ -36,6 +37,7 @@ type PendingStudent = {
 
 
 export default function CoordinatorApprovalsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [students, setStudents] = useState<PendingStudent[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -98,6 +100,8 @@ export default function CoordinatorApprovalsPage() {
       return;
     }
 
+    const name = students.find(s => s.user_id === user_id)?.full_name ?? 'this student';
+    if (!await confirm({ title: `Approve ${name}?`, message: 'The registration is approved and an approval email is sent.', confirmLabel: 'Approve' })) return;
     setActionLoading(user_id);
     const result = await updateStudentAccountStatus(user_id, status, undefined, approveAdvisorId || undefined);
     setActionLoading('');
@@ -141,7 +145,7 @@ export default function CoordinatorApprovalsPage() {
     const targetIds = selectedIds.filter(id => visibleIds.includes(id));
     if (targetIds.length === 0) return;
 
-    if (!confirm(`Are you sure you want to approve ${targetIds.length} pending student(s)?`)) return;
+    if (!await confirm({ title: `Approve ${targetIds.length} pending student(s)?`, message: 'Each registration is approved and an approval email is sent.', confirmLabel: 'Approve all' })) return;
 
     setBatchLoading(true);
     setError('');
@@ -186,6 +190,7 @@ export default function CoordinatorApprovalsPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto page-fade-in">
+      {confirmDialog}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Student Registration Approvals</h1>

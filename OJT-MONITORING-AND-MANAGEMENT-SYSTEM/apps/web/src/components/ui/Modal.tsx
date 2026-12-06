@@ -36,6 +36,9 @@ export default function Modal({ title, open, onClose, children, footer, size = '
     (focusable()[0] ?? dialogRef.current)?.focus();
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
+      // Stacked dialogs (a confirm over a form): only the topmost one handles keys.
+      const open = document.querySelectorAll('[role="dialog"]');
+      if (open[open.length - 1] !== dialogRef.current) return;
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); }
       if (e.key !== 'Tab') return;
       const elements = focusable();

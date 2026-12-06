@@ -18,6 +18,7 @@ import {
   getTodayAttendance,
   fetchOwnAttendance,
   getActiveAssignment,
+  hasCompletedAssignment,
   type LocationPayload,
   type CachedCompanyAssignment,
 } from '../../services/attendance';
@@ -92,6 +93,7 @@ export default function AttendanceScreen() {
   const [success, setSuccess] = useState('');
   const [mode, setMode] = useState<'time_in' | 'time_out'>('time_in');
   const [activeAssignment, setActiveAssignment] = useState<CachedCompanyAssignment | null>(null);
+  const [placementCompleted, setPlacementCompleted] = useState(false);
   const [gatewayDocs, setGatewayDocs] = useState<{ id: string; title: string; submitted: boolean; status?: string }[]>([]);
   const [isGatewayCleared, setIsGatewayCleared] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -168,6 +170,7 @@ export default function AttendanceScreen() {
   async function readState() {
     const assign = await getActiveAssignment();
     setActiveAssignment(assign);
+    setPlacementCompleted(assign ? false : await hasCompletedAssignment());
 
     const identity = await getCachedAttendanceIdentity();
     const eligibilityKey = identity ? `cdm_ojt_attendance_eligibility_${identity.user.user_id}` : null;
@@ -722,7 +725,7 @@ export default function AttendanceScreen() {
           )}
 
           {/* shortcut: a failed assignment lookup also reads as "none", so pull-to-refresh corrects it; split the error case if students report false notices */}
-          {!isOffline && isGatewayCleared && !activeAssignment && (
+          {!isOffline && isGatewayCleared && !activeAssignment && !placementCompleted && (
             <View style={s.alertSuccess}>
               <Ionicons name="information-circle" size={18} color="#0A3824" />
               <Text style={s.alertSuccessText}>
@@ -732,7 +735,19 @@ export default function AttendanceScreen() {
           )}
 
           {/* Pre-Deployment Gateway Notice or Normal Today Status */}
-          {(!activeAssignment || !isGatewayCleared) ? (
+          {!activeAssignment && placementCompleted ? (
+            <View style={s.gatewayCard}>
+              <View style={s.gatewayHeaderRow}>
+                <View style={s.gatewayLockIcon}>
+                  <Ionicons name="checkmark-circle" size={20} color="#0A3824" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.gatewayTitle}>OJT Placement Completed</Text>
+                  <Text style={s.gatewaySubtitle}>Attendance is closed. Your records are read-only.</Text>
+                </View>
+              </View>
+            </View>
+          ) : (!activeAssignment || !isGatewayCleared) ? (
             <View style={s.gatewayCard}>
               <View style={s.gatewayHeaderRow}>
                 <View style={s.gatewayLockIcon}>
