@@ -180,7 +180,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
 
   const shell = (
     <div className="grid min-h-[560px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[300px_1fr]">
-      <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 md:border-b-0 md:border-r">
+      <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 dark:bg-black/20 md:border-b-0 md:border-r">
         {railHeader ?? <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Conversations</div>}
         {railHeader && <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Supervisor chats</p>}
         <div className="flex-1 overflow-y-auto">
@@ -190,7 +190,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
             const active = activeContactId === contact.counterpart_user_id;
             return (
               <button key={contact.counterpart_user_id} type="button" onClick={() => setActiveContactId(contact.counterpart_user_id)} aria-current={active}
-                className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white ${active ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
+                className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white dark:hover:bg-white/5 ${active ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
                 <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tint}`}>{initial(contact.counterpart_name)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-800">{contact.counterpart_name}</span>
@@ -211,13 +211,13 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
               <p className="text-xs text-slate-500">{activeContact.is_eligible ? 'Active placement · messaging available' : 'Archived history · read only'}</p>
             </div>
           </div>
-          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-4" style={{ maxHeight: '60vh' }}>
+          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 dark:bg-black/20 p-4" style={{ maxHeight: '60vh' }}>
             {hasOlderMessages && <div className="text-center"><button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50">{loadingOlder ? 'Loading…' : 'Load older messages'}</button></div>}
             {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Send a message to start this conversation.</p> : messages.map((message, index) => {
               const mine = message.sender_user_id === userId;
               const newDay = index === 0 || dayKey(messages[index - 1].created_at) !== dayKey(message.created_at);
               return <div key={message.message_id}>
-                {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
+                {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 dark:bg-white/10 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-br-md bg-[var(--cdm-green)] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800'}`}>
                     {message.tagged_student_label && <p className={`mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${mine ? 'bg-white/20 text-white' : tint}`}>Re: {message.tagged_student_label}</p>}

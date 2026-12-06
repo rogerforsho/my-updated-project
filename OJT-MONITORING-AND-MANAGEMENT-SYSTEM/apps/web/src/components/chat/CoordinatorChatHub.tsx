@@ -15,7 +15,7 @@ export default function CoordinatorChatHub({ userId, departments }: { userId: st
 
   const tab = (value: Mode, label: string) => (
     <button key={value} type="button" role="tab" aria-selected={mode === value} onClick={() => setMode(value)}
-      className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${mode === value ? 'bg-[var(--cdm-green)] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{label}</button>
+      className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${mode === value ? 'bg-[var(--cdm-green)] text-white shadow-sm' : 'text-slate-600 hover:bg-white dark:hover:bg-white/10'}`}>{label}</button>
   );
   const switcher = canGroup ? (
     <div role="tablist" aria-label="Chat type" className="m-3 flex gap-1 rounded-xl bg-slate-100 p-1">

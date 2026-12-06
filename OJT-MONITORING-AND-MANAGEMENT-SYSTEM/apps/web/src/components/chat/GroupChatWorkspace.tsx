@@ -56,12 +56,12 @@ export default function GroupChatWorkspace({ userId, departments, embedded = fal
 
   const shell = (
     <div className="grid min-h-[560px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[300px_1fr]">
-      <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 md:border-b-0 md:border-r">
+      <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 dark:bg-black/20 md:border-b-0 md:border-r">
         {railHeader ?? <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Group chats</div>}
         {railHeader && <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Group chat</p>}
         {departments.map((item) => (
           <button key={item} type="button" onClick={() => setDepartment(item)} aria-current={item === department}
-            className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white ${item === department ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
+            className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white dark:hover:bg-white/5 ${item === department ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
             <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${tint}`}>{item}</span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-slate-800">{item} group</span>
@@ -78,13 +78,13 @@ export default function GroupChatWorkspace({ userId, departments, embedded = fal
             <p className="text-xs text-slate-500">Everyone in the department sees these messages: its OJT Coordinators and its OJT students.</p>
           </div>
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-4" style={{ maxHeight: '60vh' }}>
+        <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 dark:bg-black/20 p-4" style={{ maxHeight: '60vh' }}>
           {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Say hello to the {department} group.</p> : messages.map((message, index) => {
             const mine = message.sender_user_id === userId;
             const newDay = index === 0 || dayKey(messages[index - 1].created_at) !== dayKey(message.created_at);
             return (
               <div key={message.message_id}>
-                {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
+                {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 dark:bg-white/10 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-br-md bg-[var(--cdm-green)] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800'}`}>
                     {!mine && <p className="mb-0.5 text-xs font-semibold text-[var(--cdm-green)]">{message.sender_name}{message.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</p>}
