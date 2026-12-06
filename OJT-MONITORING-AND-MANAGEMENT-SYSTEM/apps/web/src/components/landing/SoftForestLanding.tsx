@@ -16,11 +16,11 @@ const capabilities = [
   ['04', 'Digital reports and evaluations', 'Supervisors use standardized 5-point rubrics to assess competencies, punctuality, and work ethics.'],
 ];
 
-const requirements = ['Parent/Guardian Consent Waiver (notarized)', 'Medical Certificate', 'Pre-OJT Orientation Certificate', 'Endorsement Letter'];
+const requirements = ['Resume', 'Placement Form', 'Endorsement Letter', 'Consent and Waiver'];
 const contact = [['OJT Office', '[TBD]'], ['Office hours', '[TBD]'], ['School email', '[TBD]'], ['Coordinator', '[TBD]']];
 
 const resources = [
-  { label: 'Desktop client', title: 'Desktop Application', copy: 'Windows and Linux access for OJT Coordinators, Supervisors, and Super Admins.', href: '/downloads/CdM-OJT-Portal-Setup.exe', action: 'Download for Windows (.exe)', linuxHref: '/downloads/CdM-OJT-Portal.AppImage' },
+  { label: 'Desktop client', title: 'Desktop Application', copy: 'Windows and Linux access for OJT Advisors, Supervisors, OJT Coordinators, and Super Admins.', href: '/downloads/CdM-OJT-Portal-Setup.exe', action: 'Download for Windows (.exe)', linuxHref: '/downloads/CdM-OJT-Portal.AppImage' },
   { label: 'Student mobile app', title: 'Attendance Companion', copy: 'Log attendance with GPS verification, selfie submission, and offline sync.', href: '#app', action: 'Download the app', linuxHref: null },
   { label: 'Certificate lookup', title: 'Verify a practicum certificate', copy: 'Search for a student certificate by its verification code.', href: '/verify-certificate/search', action: 'Open verification', linuxHref: null },
 ];
@@ -65,7 +65,7 @@ export default function SoftForestLanding({
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5"><span className="h-2 w-2 rounded-full bg-[#45644A]" /><SectionLabel>Student practicum · ICS &amp; IBE</SectionLabel></div>
               <h1 className="mt-5 max-w-xl text-4xl font-extrabold leading-[1.08] tracking-[-0.045em] text-[var(--foreground)] sm:text-5xl lg:text-[3.65rem]">Better Training.<br /><span className="text-[var(--cdm-green)]">Brighter Future.</span></h1>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-[var(--text-muted)] sm:text-base">GPS-verified attendance, rendered-hour tracking, digital reports, and supervisor evaluations for 4th-year students at Colegio de Montalban.</p>
+              <p className="mt-5 max-w-xl text-sm leading-7 text-[var(--text-muted)] sm:text-base">GPS-verified attendance, rendered-hour tracking, digital reports, supervisor evaluations, and advisor monitoring for 4th-year students at Colegio de Montalban.</p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 {onOpenAccessPortal ? <button type="button" onClick={onOpenAccessPortal} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--cdm-green)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--cdm-green-light)] active:scale-[0.98]">Access your portal <span aria-hidden="true">→</span></button> : <Link href="/auth/sign-in" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--cdm-green)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--cdm-green-light)] active:scale-[0.98]">Access your portal <span aria-hidden="true">→</span></Link>}
                 <a href={gettingStarted ? '#start' : '#resources'} className="inline-flex items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-5 py-3 text-sm font-semibold text-[var(--cdm-olive)] transition-colors hover:bg-[var(--surface-muted)]">{gettingStarted ? 'New here? Get started' : 'View system resources'}</a>
@@ -119,7 +119,7 @@ export default function SoftForestLanding({
 
         <section id="capabilities" className="border-b border-[var(--line)] bg-[var(--surface-muted)] py-14 sm:py-16">
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-8">
-            <div><SectionLabel>Practicum monitoring</SectionLabel><h2 className="mt-2 max-w-md text-2xl font-extrabold leading-tight tracking-tight text-[var(--foreground)] sm:text-3xl">Clear progress for students and supervisors.</h2><p className="mt-4 max-w-md text-sm leading-6 text-[var(--text-muted)]">The system brings attendance, hour tracking, reports, and evaluations into one practicum workflow.</p></div>
+            <div><SectionLabel>Practicum monitoring</SectionLabel><h2 className="mt-2 max-w-md text-2xl font-extrabold leading-tight tracking-tight text-[var(--foreground)] sm:text-3xl">Clear progress for students, supervisors, and advisors.</h2><p className="mt-4 max-w-md text-sm leading-6 text-[var(--text-muted)]">The system brings attendance, hour tracking, reports, and evaluations into one practicum workflow.</p></div>
             <div className="divide-y divide-[#D6E0D5] rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 sm:px-6">
               {capabilities.map(([number, title, copy]) => <article key={number} className="flex gap-4 py-4 sm:py-5"><span className="pt-0.5 text-xs font-bold tracking-wider text-[var(--cdm-olive)]">{number}</span><div><h3 className="text-sm font-bold text-[var(--foreground)]">{title}</h3><p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{copy}</p></div></article>)}
             </div>
@@ -144,7 +144,7 @@ export default function SoftForestLanding({
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
               <SectionLabel>Before deployment</SectionLabel><h2 className="mt-2 text-lg font-extrabold">Required documents</h2>
               <ol className="mt-4 grid gap-2 text-sm">{requirements.map((text, i) => <li key={text} className="flex gap-3"><span className="text-xs font-bold text-[var(--cdm-olive)]">0{i + 1}</span>{text}</li>)}</ol>
-              <p className="mt-4 text-xs leading-5 text-[var(--text-muted)]">Your OJT Coordinator reviews each document. The practicum schedule you propose may span at most 5 months.</p>
+              <p className="mt-4 text-xs leading-5 text-[var(--text-muted)]">Each document is approved by your OJT Coordinator in order; the next one unlocks after approval. The practicum schedule you propose may span at most 5 months.</p>
             </div>
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
               <SectionLabel>Need help?</SectionLabel><h2 className="mt-2 text-lg font-extrabold">Talk to the OJT Office</h2>
