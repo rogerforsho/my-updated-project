@@ -12,7 +12,7 @@ export function serviceClient() {
 }
 export type AuthAction = 'login' | 'register' | 'password_reset_request' | 'password_reset_verify' | 'id_card_upload' |
   'report_upload' | 'report_submit' | 'attendance_submit' | 'selfie_upload' | 'password_reset_admin' | 'student_import' | 'group_chat_post' |
-  'advisor_message' | 'advisor_broadcast';
+  'advisor_message' | 'advisor_broadcast' | 'avatar_upload';
 
 export function auditSubjectHash(value: string): string | undefined {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -78,6 +78,7 @@ export async function authActionLimit(
     group_chat_post: { max: 100, seconds: 600 },
     advisor_message: { max: 100, seconds: 600 },
     advisor_broadcast: { max: 30, seconds: 3600 },
+    avatar_upload: { max: 40, seconds: 3600 },
   };
   const budget = ipBudgets[action];
   const ipAllowed = await claimActionLimit(action, secret, 'ip:' + (clientIp || 'local-development'), budget.max, budget.seconds);

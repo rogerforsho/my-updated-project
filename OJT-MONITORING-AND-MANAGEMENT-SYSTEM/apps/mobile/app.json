@@ -67,6 +67,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Colegio de Montalban OJT System lets you choose a profile photo from your library.",
+          "cameraPermission": "Colegio de Montalban OJT System lets you take a profile photo."
+        }
+      ],
+      [
         "@rbayuokt/expo-face-vision",
         {
           "cameraPermission": "Colegio de Montalban OJT System requires camera access for daily attendance selfie verification."

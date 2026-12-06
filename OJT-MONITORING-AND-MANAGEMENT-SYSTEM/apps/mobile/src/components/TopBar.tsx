@@ -8,6 +8,7 @@ import type { StudentStackParamList } from '../navigation/types';
 import { supabase } from '../lib/supabase';
 import { getUnreadCount } from '../services/notifications';
 import { useTheme } from '../themeContext';
+import Avatar from './Avatar';
 
 let cachedFirstName = '';
 
@@ -51,9 +52,9 @@ export default function TopBar() {
           </View>
         )}
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={[s.avatar, { backgroundColor: t.accent }]}
+      <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={s.avatar}
         accessibilityRole="button" accessibilityLabel="Open your account" activeOpacity={0.8}>
-        <Text style={[s.avatarText, { color: t.onAccent }]}>{initial}</Text>
+        <Avatar size={44} initial={initial} />
       </TouchableOpacity>
     </View>
   );
@@ -66,6 +67,5 @@ const s = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 10, fontWeight: '800' },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 18, fontWeight: '800' },
+  avatar: { width: 44, height: 44 },
 });

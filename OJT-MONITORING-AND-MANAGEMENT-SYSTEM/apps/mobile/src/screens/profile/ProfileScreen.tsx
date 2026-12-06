@@ -18,6 +18,8 @@ import { supabase } from '../../lib/supabase';
 import { signOut, changeUserPassword } from '../../services/auth';
 import { biometricsAvailable, getPin, setBiometrics } from '../../lib/pinAuth';
 import ChangePinModal from './ChangePinModal';
+import Avatar from '../../components/Avatar';
+import { chooseAndUploadAvatar } from '../../lib/avatar';
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<any>(null);
@@ -38,10 +40,26 @@ export default function ProfileScreen() {
   const [pinMessage, setPinMessage] = useState('');
   const [bioEnabled, setBioEnabled] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  function changePhoto() {
+    if (photoBusy) return;
+    const run = async (source: 'library' | 'camera') => {
+      setPhotoBusy(true);
+      const res = await chooseAndUploadAvatar(source);
+      setPhotoBusy(false);
+      if (res?.error) Alert.alert('Profile photo', res.error.message);
+    };
+    Alert.alert('Profile photo', 'Choose where your photo comes from.', [
+      { text: 'Choose from library', onPress: () => { void run('library'); } },
+      { text: 'Take a photo', onPress: () => { void run('camera'); } },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
 
   async function fetchProfile() {
     try {
@@ -168,13 +186,13 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <View style={s.header}>
-          <View style={s.logoContainer}>
-            <Image
-              source={require('../../../assets/logo.png')}
-              style={s.logo}
-              resizeMode="contain"
-            />
-          </View>
+          <TouchableOpacity onPress={changePhoto} activeOpacity={0.85} style={s.photoWrap}
+            accessibilityRole="button" accessibilityLabel="Change your profile photo">
+            <Avatar size={96} initial={(profile?.student?.users?.full_name || profile?.user?.email || 'S').charAt(0).toUpperCase()} />
+            <View style={s.photoBadge}>
+              {photoBusy ? <ActivityIndicator size="small" color="#092E1D" /> : <Ionicons name="camera" size={16} color="#092E1D" />}
+            </View>
+          </TouchableOpacity>
           <Text style={s.name}>{profile?.student?.users?.full_name || profile?.user?.email || 'Student Trainee'}</Text>
           <Text style={s.email}>{profile?.user?.email}</Text>
           <View style={s.badge}>
@@ -379,6 +397,8 @@ export default function ProfileScreen() {
 }
 
 const s = StyleSheet.create({
+  photoWrap: { width: 96, height: 96, marginBottom: 12 },
+  photoBadge: { position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#E4DBC4', alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: '#F4F6F2' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scrollContent: { padding: 20, paddingBottom: 40 },
