@@ -38,8 +38,8 @@ export async function listAdvisorOptions(): Promise<AppResult<AdvisorOption[]>> 
   // The service client is used for names and counts only, after the department filter below.
   const service = getServiceClient();
   const { data: advisors, error } = await service.from('advisors')
-    // advisors has two foreign keys to users (user_id, created_by): name the one to follow or PostgREST rejects the embed as ambiguous.
-    .select('user_id, department, users!user_id!inner(full_name, email, account_status)')
+    // advisors has two foreign keys to users (user_id, created_by): name the constraint, not the column, or PostgREST rejects the embed as ambiguous (PGRST201).
+    .select('user_id, department, users!advisors_user_id_fkey!inner(full_name, email, account_status)')
     .in('department', scope.departments).eq('users.account_status', 'active');
   if (error) return { data: null, error: failed('Advisors could not be loaded.') };
   const ids = (advisors ?? []).map(a => a.user_id as string);
