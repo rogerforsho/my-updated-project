@@ -53,7 +53,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: buildTheme(false, null), preference: 'system', setPreference: () => {}, setDepartment: () => {}, setThemed: () => {},
+  theme: buildTheme(false, null), preference: 'light', setPreference: () => {}, setDepartment: () => {}, setThemed: () => {},
 });
 
 const PREF_KEY = 'cdm_ojt_theme_pref_v1';
@@ -61,7 +61,7 @@ const DEPT_KEY = 'cdm_ojt_theme_dept_v1';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
-  const [preference, setPref] = useState<ThemePreference>('system');
+  const [preference, setPref] = useState<ThemePreference>('light');
   const [department, setDept] = useState<Department | null>(null);
   const [themed, setThemed] = useState(false);
 
