@@ -22,7 +22,7 @@ test('advisor and group chat outboxes never flush each other\'s messages', () =>
   assert.match(read('apps/mobile/src/services/groupChat.ts'), /listChatOutbox\(userId\)\)/);
 });
 
-test('the advisor chat is reachable from the student More tab', () => {
-  assert.match(read('apps/mobile/src/screens/more/MoreScreen.tsx'), /route: 'AdvisorChat'/);
-  assert.match(read('apps/mobile/src/navigation/StudentNavigator.tsx'), /name="AdvisorChat"/);
+test('the advisor chat is reachable from the student Chat tab', () => {
+  assert.match(read('apps/mobile/src/screens/chat/ChatScreen.tsx'), /<AdvisorChatScreen \/>/);
+  assert.match(read('apps/mobile/src/navigation/StudentNavigator.tsx'), /name: 'Chat', component: ChatScreen/);
 });

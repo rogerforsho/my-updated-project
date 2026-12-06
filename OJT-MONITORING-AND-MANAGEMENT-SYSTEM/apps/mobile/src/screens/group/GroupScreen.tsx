@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, type } from '../../theme';
+import { useTheme, type Theme } from '../../themeContext';
 import { requireUser } from '../../lib/studentIdentity';
 import { enqueueChatMessage, listChatOutbox, removeChatOutboxItem, type ChatOutboxItem } from '../../lib/chatOutbox';
 import {
@@ -23,6 +23,8 @@ type ChatRow = GroupMessage & { pending?: 'sending' | 'rejected'; reason?: strin
 
 export default function GroupScreen() {
   const insets = useSafeAreaInsets();
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [tab, setTab] = useState<'chat' | 'documents'>('chat');
   const [me, setMe] = useState('');
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -110,13 +112,11 @@ export default function GroupScreen() {
     setRefreshing(false);
   };
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#0A3824" /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.accent} /></View>;
 
   return (
-    <KeyboardAvoidingView style={[s.root, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={s.header}>
-        <Text style={s.kicker}>Colegio de Montalban OJT</Text>
-        <Text style={s.title}>My Department</Text>
         <View style={s.tabs}>
           {(['chat', 'documents'] as const).map(key => (
             <TouchableOpacity key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: tab === key }}
@@ -150,15 +150,15 @@ export default function GroupScreen() {
                 <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
                   <View style={[s.bubble, mine ? s.bubbleMine : s.bubbleOther, item.pending === 'sending' && { opacity: 0.6 }]}>
                     {!mine && !grouped && <Text style={s.sender}>{item.sender_name}{item.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</Text>}
-                    <Text style={[s.body, mine && { color: '#fff' }]}>{item.content}</Text>
-                    <Text style={[s.time, mine && { color: '#CFE6D8' }]}>
+                    <Text style={[s.body, mine && { color: t.onAccent }]}>{item.content}</Text>
+                    <Text style={[s.time, mine && { color: t.onAccent, opacity: 0.75 }]}>
                       {item.pending === 'sending' ? "Sending… will send when you're back online"
                         : item.pending === 'rejected' ? `Not sent: ${item.reason}`
                         : new Date(item.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     </Text>
                     {item.pending === 'rejected' && (
                       <TouchableOpacity onPress={() => discard(item.message_id)} accessibilityRole="button" accessibilityLabel="Delete unsent message">
-                        <Text style={[s.time, { color: '#fff', fontWeight: '800', marginTop: 4 }]}>Delete</Text>
+                        <Text style={[s.time, { color: t.onAccent, fontWeight: '800', marginTop: 4 }]}>Delete</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -169,10 +169,10 @@ export default function GroupScreen() {
           />
           <View style={[s.composer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
             <TextInput value={draft} onChangeText={setDraft} placeholder="Message your department…" multiline maxLength={4000}
-              style={s.input} accessibilityLabel="Write a message" />
+              placeholderTextColor={t.muted} style={s.input} accessibilityLabel="Write a message" />
             <TouchableOpacity onPress={send} disabled={!draft.trim() || !me} accessibilityRole="button" accessibilityLabel="Send"
               style={[s.sendBtn, (!draft.trim() || !me) && { opacity: 0.35 }]}>
-              <Ionicons name="arrow-up" size={20} color="#fff" />
+              <Ionicons name="arrow-up" size={20} color={t.onAccent} />
             </TouchableOpacity>
           </View>
         </>
@@ -185,7 +185,7 @@ export default function GroupScreen() {
           ListEmptyComponent={<Text style={s.empty}>No documents yet. Files your Coordinator sends you appear here.</Text>}
           renderItem={({ item }) => (
             <TouchableOpacity onPress={() => openDocument(item)} accessibilityRole="button" accessibilityLabel={`Open ${item.title}`} style={s.docCard} activeOpacity={0.8}>
-              <View style={s.docIcon}><Ionicons name="document-text-outline" size={20} color={colors.ink} /></View>
+              <View style={s.docIcon}><Ionicons name="document-text-outline" size={20} color={t.accent} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={s.docTitle}>{item.title}</Text>
                 <Text style={s.docMeta}>{item.file_name} · {new Date(item.created_at).toLocaleDateString()}</Text>
@@ -198,33 +198,31 @@ export default function GroupScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg },
   header: { paddingHorizontal: 20, paddingBottom: 8 },
-  kicker: { ...type.kicker, marginTop: 8 },
-  title: type.title,
   // One rounded track with the selected option filled, instead of two loose pills.
-  tabs: { flexDirection: 'row', marginTop: 12, padding: 3, borderRadius: 999, backgroundColor: colors.tint },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 999 },
-  tabActive: { backgroundColor: colors.ink },
-  tabText: { fontSize: 13, fontWeight: '700', color: '#3D4A40' },
-  tabTextActive: { color: '#fff' },
-  day: { alignSelf: 'center', fontSize: 11, fontWeight: '700', color: colors.muted, marginVertical: 8 },
-  error: { marginHorizontal: 16, marginBottom: 4, padding: 8, borderRadius: 8, backgroundColor: '#FDECEC', color: '#9B1C1C', fontSize: 13 },
-  empty: { textAlign: 'center', color: '#7A887D', marginTop: 40, fontSize: 14 },
+  tabs: { flexDirection: 'row', marginTop: 4, padding: 3, borderRadius: 999, backgroundColor: t.tint },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, borderRadius: 999 },
+  tabActive: { backgroundColor: t.surface, borderWidth: 1, borderColor: t.line },
+  tabText: { fontSize: 13, fontWeight: '700', color: t.muted },
+  tabTextActive: { color: t.ink },
+  day: { alignSelf: 'center', fontSize: 11, fontWeight: '700', color: t.muted, backgroundColor: t.tint, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden', marginVertical: 8 },
+  error: { marginHorizontal: 16, marginBottom: 4, padding: 8, borderRadius: 8, backgroundColor: t.surface, borderWidth: 1, borderColor: t.danger, color: t.danger, fontSize: 13 },
+  empty: { textAlign: 'center', color: t.muted, marginTop: 40, fontSize: 14 },
   bubbleRow: { flexDirection: 'row' },
-  bubble: { maxWidth: '82%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
-  bubbleMine: { backgroundColor: '#0A3824' },
-  bubbleOther: { backgroundColor: '#FFFEFB', borderWidth: 1, borderColor: '#DCE5DB' },
-  sender: { fontSize: 11, fontWeight: '800', color: '#0A3824', marginBottom: 2 },
-  body: { fontSize: 14, color: '#1F2A22' },
-  time: { fontSize: 10, color: colors.muted, marginTop: 3 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCE5DB', backgroundColor: '#FFFEFB' },
-  input: { flex: 1, maxHeight: 110, minHeight: 42, borderWidth: 1, borderColor: '#DCE5DB', borderRadius: 21, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, backgroundColor: '#fff' },
-  sendBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A3824' },
-  docCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFEFB', borderWidth: 1, borderColor: '#DCE5DB', borderRadius: 16, padding: 14 },
-  docIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tint },
-  docTitle: { fontSize: 15, fontWeight: '800', color: '#0A3824' },
-  docMeta: { fontSize: 12, color: '#7A887D', marginTop: 3 },
+  bubble: { maxWidth: '82%', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 },
+  bubbleMine: { backgroundColor: t.accent, borderBottomRightRadius: 6 },
+  bubbleOther: { backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, borderBottomLeftRadius: 6 },
+  sender: { fontSize: 11, fontWeight: '800', color: t.accent, marginBottom: 2 },
+  body: { fontSize: 14.5, lineHeight: 20, color: t.text },
+  time: { fontSize: 10, color: t.muted, marginTop: 3 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.surface },
+  input: { flex: 1, maxHeight: 110, minHeight: 44, borderWidth: 1, borderColor: t.line, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: t.text, backgroundColor: t.bg },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent },
+  docCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 14 },
+  docIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: t.tint },
+  docTitle: { fontSize: 15, fontWeight: '800', color: t.ink },
+  docMeta: { fontSize: 12, color: t.muted, marginTop: 3 },
 });

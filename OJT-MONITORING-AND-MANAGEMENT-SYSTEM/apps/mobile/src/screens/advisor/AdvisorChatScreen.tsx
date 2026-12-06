@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../theme';
+import { useTheme, type Theme } from '../../themeContext';
 import { requireUser } from '../../lib/studentIdentity';
 import { enqueueChatMessage, listChatOutbox, removeChatOutboxItem, type ChatOutboxItem } from '../../lib/chatOutbox';
 import { loadAdvisorThread, flushAdvisorOutbox, type AdvisorMessage } from '../../services/advisorChat';
@@ -15,6 +15,8 @@ type Row = AdvisorMessage & { pending?: 'sending' | 'rejected'; reason?: string 
 
 export default function AdvisorChatScreen() {
   const insets = useSafeAreaInsets();
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [me, setMe] = useState('');
   const [hasAdvisor, setHasAdvisor] = useState(true);
   const [messages, setMessages] = useState<AdvisorMessage[]>([]);
@@ -83,10 +85,10 @@ export default function AdvisorChatScreen() {
 
   const onRefresh = async () => { setRefreshing(true); await flush(); setRefreshing(false); };
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#0A3824" /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.accent} /></View>;
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} >
       {!!error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
       <FlatList
         ref={listRef}
@@ -102,15 +104,15 @@ export default function AdvisorChatScreen() {
             <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
               <View style={[s.bubble, mine ? s.bubbleMine : s.bubbleOther, item.pending === 'sending' && { opacity: 0.6 }]}>
                 {!mine && <Text style={s.sender}>{item.kind === 'broadcast' ? 'Announcement from your advisor' : 'Your advisor'}</Text>}
-                <Text style={[s.body, mine && { color: '#fff' }]}>{item.content}</Text>
-                <Text style={[s.time, mine && { color: '#CFE6D8' }]}>
+                <Text style={[s.body, mine && { color: t.onAccent }]}>{item.content}</Text>
+                <Text style={[s.time, mine && { color: t.onAccent, opacity: 0.75 }]}>
                   {item.pending === 'sending' ? "Sending… will send when you're back online"
                     : item.pending === 'rejected' ? `Not sent: ${item.reason}`
                     : new Date(item.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                 </Text>
                 {item.pending === 'rejected' && (
                   <TouchableOpacity onPress={() => discard(item.message_id)} accessibilityRole="button" accessibilityLabel="Delete unsent message">
-                    <Text style={[s.time, { color: '#fff', fontWeight: '800', marginTop: 4 }]}>Delete</Text>
+                    <Text style={[s.time, { color: t.onAccent, fontWeight: '800', marginTop: 4 }]}>Delete</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -121,10 +123,10 @@ export default function AdvisorChatScreen() {
       {hasAdvisor && (
         <View style={[s.composer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
           <TextInput value={draft} onChangeText={setDraft} placeholder="Reply to your advisor…" multiline maxLength={4000}
-            style={s.input} accessibilityLabel="Write a message" />
+            placeholderTextColor={t.muted} style={s.input} accessibilityLabel="Write a message" />
           <TouchableOpacity onPress={send} disabled={!draft.trim() || !me} accessibilityRole="button" accessibilityLabel="Send"
             style={[s.sendBtn, (!draft.trim() || !me) && { opacity: 0.35 }]}>
-            <Ionicons name="arrow-up" size={20} color="#fff" />
+            <Ionicons name="arrow-up" size={20} color={t.onAccent} />
           </TouchableOpacity>
         </View>
       )}
@@ -132,19 +134,19 @@ export default function AdvisorChatScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  error: { marginHorizontal: 16, marginTop: 8, padding: 8, borderRadius: 8, backgroundColor: '#FDECEC', color: '#9B1C1C', fontSize: 13 },
-  empty: { textAlign: 'center', color: '#7A887D', marginTop: 40, fontSize: 14 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg },
+  error: { marginHorizontal: 16, marginTop: 8, padding: 8, borderRadius: 8, backgroundColor: t.surface, borderWidth: 1, borderColor: t.danger, color: t.danger, fontSize: 13 },
+  empty: { textAlign: 'center', color: t.muted, marginTop: 40, fontSize: 14 },
   bubbleRow: { flexDirection: 'row' },
-  bubble: { maxWidth: '82%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
-  bubbleMine: { backgroundColor: '#0A3824' },
-  bubbleOther: { backgroundColor: '#FFFEFB', borderWidth: 1, borderColor: '#DCE5DB' },
-  sender: { fontSize: 11, fontWeight: '800', color: '#0A3824', marginBottom: 2 },
-  body: { fontSize: 14, color: '#1F2A22' },
-  time: { fontSize: 10, color: colors.muted, marginTop: 3 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCE5DB', backgroundColor: '#FFFEFB' },
-  input: { flex: 1, maxHeight: 110, minHeight: 42, borderWidth: 1, borderColor: '#DCE5DB', borderRadius: 21, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, backgroundColor: '#fff' },
-  sendBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A3824' },
+  bubble: { maxWidth: '82%', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 },
+  bubbleMine: { backgroundColor: t.accent, borderBottomRightRadius: 6 },
+  bubbleOther: { backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, borderBottomLeftRadius: 6 },
+  sender: { fontSize: 11, fontWeight: '800', color: t.accent, marginBottom: 2 },
+  body: { fontSize: 14.5, lineHeight: 20, color: t.text },
+  time: { fontSize: 10, color: t.muted, marginTop: 3 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: t.line, backgroundColor: t.surface },
+  input: { flex: 1, maxHeight: 110, minHeight: 44, borderWidth: 1, borderColor: t.line, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: t.text, backgroundColor: t.bg },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent },
 });

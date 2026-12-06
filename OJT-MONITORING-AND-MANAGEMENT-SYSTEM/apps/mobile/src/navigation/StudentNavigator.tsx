@@ -17,8 +17,7 @@ import NotificationsScreen from '../screens/notifications/NotificationsScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import EvaluationsScreen from '../screens/evaluations/EvaluationsScreen';
 import HteEvaluationScreen from '../screens/hteEvaluation/HteEvaluationScreen';
-import GroupScreen from '../screens/group/GroupScreen';
-import AdvisorChatScreen from '../screens/advisor/AdvisorChatScreen';
+import ChatScreen from '../screens/chat/ChatScreen';
 import RequirementsScreen from '../screens/requirements/RequirementsScreen';
 import MoreScreen from '../screens/more/MoreScreen';
 
@@ -42,8 +41,7 @@ const TABS: { name: keyof StudentTabParamList; component: ComponentType; on: Ico
   { name: 'Progress', component: ProgressScreen, on: 'stats-chart', off: 'stats-chart-outline' },
   { name: 'Reports', component: ReportsScreen, on: 'document-text', off: 'document-text-outline' },
   { name: 'Submit', component: SubmitScreen, on: 'cloud-upload', off: 'cloud-upload-outline' },
-  // GroupScreen until the Chat tab (Group | My Advisor) replaces it.
-  { name: 'Chat', component: GroupScreen, on: 'chatbubbles', off: 'chatbubbles-outline' },
+  { name: 'Chat', component: ChatScreen, on: 'chatbubbles', off: 'chatbubbles-outline' },
   { name: 'More', component: MoreScreen, on: 'ellipsis-horizontal', off: 'ellipsis-horizontal' },
 ];
 
@@ -123,7 +121,6 @@ export default function StudentNavigator() {
       <Stack.Screen name="HteEvaluation" component={HteEvaluationScreen} options={{ ...header, title: 'HTE Evaluation' }} />
       <Stack.Screen name="Requirements" component={RequirementsScreen} options={{ ...header, title: 'Requirements' }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen name="AdvisorChat" component={AdvisorChatScreen} options={{ ...header, title: 'My Advisor' }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ ...header, title: 'Account' }} />
     </Stack.Navigator>
     </>
