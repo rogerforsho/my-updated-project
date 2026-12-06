@@ -177,19 +177,7 @@ export default function AssignmentsPage() {
   }, []);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchData = async () => {
-      if (isMounted) {
-        await loadAssignments();
-        await loadProposals(proposalsFilter);
-      }
-    };
-
-    fetchData();
-    return () => {
-      isMounted = false;
-    };
+    (async () => { await loadAssignments(); await loadProposals(proposalsFilter); })();
   }, [loadAssignments, loadProposals, proposalsFilter]);
 
   async function openCreate() {

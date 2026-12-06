@@ -9,6 +9,7 @@ import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
+import { outOfRangePage } from '@/src/lib/paging';
 import { RowMenu } from '@/src/components/ui/RowMenu';
 import { Trash2, AlertTriangle, RotateCcw, Search, Filter, Building2 } from '@/src/components/ui/Icons';
 import {
@@ -78,8 +79,11 @@ export default function CoordinatorCompaniesPage() {
     setLoading(true);
     setError('');
     const result = await listCompanies(p, pageSize, { search: debouncedSearch, status: statusFilter });
+    if (result.error) { setLoading(false); setError(result.error.message); return; }
+    // Acting on the last row of the last page leaves it empty: step back and let the page effect reload.
+    const back = outOfRangePage(p, pageSize, result.data!.total);
+    if (back) { setPage(back); return; }
     setLoading(false);
-    if (result.error) { setError(result.error.message); return; }
     setCompanies(result.data!.companies);
     setTotal(result.data!.total);
     setDepartments(result.data!.departments);
@@ -90,20 +94,7 @@ export default function CoordinatorCompaniesPage() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchData = async () => {
-      if (isMounted) {
-        await load(page);
-      }
-    };
-
-    fetchData();
-    return () => {
-      isMounted = false;
-    };
-  }, [page, load]);
+  useEffect(() => { load(page); }, [page, load]);
 
   function openCreate() {
     setEditing(null);
@@ -172,7 +163,7 @@ export default function CoordinatorCompaniesPage() {
 
   const filteredCompanies = companies;
 
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">

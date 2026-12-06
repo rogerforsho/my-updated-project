@@ -7,6 +7,7 @@ import Button from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
+import { outOfRangePage } from '@/src/lib/paging';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
 import { listAdvisorOptions, type AdvisorOption } from '@/src/services/advisors';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
@@ -68,6 +69,9 @@ export default function CoordinatorApprovalsPage() {
       const result = await listPendingStudents(pageNumber, pageSize, courseFilter);
       if (requestId !== requestRef.current) return;
       if (result.error) { setError(result.error.message); return; }
+      // Acting on the last row of the last page leaves it empty: step back and let the page effect reload.
+      const back = outOfRangePage(pageNumber, pageSize, result.data?.total ?? 0);
+      if (back) { setPage(back); return; }
       setStudents(result.data?.students ?? []);
       setTotal(result.data?.total ?? 0);
       setPrograms(result.data?.programs ?? []);
@@ -78,15 +82,7 @@ export default function CoordinatorApprovalsPage() {
     }
   }, [courseFilter, pageSize]);
 
-  useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
-      if (!active) return;
-      await load(page);
-    };
-    fetchData();
-    return () => { active = false; };
-  }, [page, load]);
+  useEffect(() => { load(page); }, [page, load]);
 
   async function handleAction(user_id: string, status: 'active' | 'rejected') {
     setError('');
