@@ -38,7 +38,7 @@ export default function IncidentReportsPage() {
     await load();
   }
 
-  return <main className="mx-auto max-w-5xl p-6 lg:p-8">
+  return <main className="mx-auto max-w-7xl p-6 lg:p-8">
     <h1 className="text-2xl font-bold text-slate-900">Incident Reports</h1>
     <p className="mt-1 text-sm text-slate-600">
       Confidential concerns from students in your department. Supervisors, companies and Super Admins cannot see these reports.

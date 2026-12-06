@@ -6,7 +6,8 @@ import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
-import { Users } from '@/src/components/ui/Icons';
+import { Users, UserMinus } from '@/src/components/ui/Icons';
+import { IconButton } from '@/src/components/ui/IconButton';
 import { AdvisorSelect } from '@/src/components/coordinator/AdvisorSelect';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import {
@@ -171,7 +172,6 @@ export default function CoordinatorAdvisorsPage() {
                   <th className="text-left px-5 py-3.5 font-medium text-slate-500">Course</th>
                   <th className="text-left px-5 py-3.5 font-medium text-slate-500">Section</th>
                   <th className="text-left px-5 py-3.5 font-medium text-slate-500">Advisor</th>
-                  <th className="px-5 py-3.5" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -197,18 +197,20 @@ export default function CoordinatorAdvisorsPage() {
                       />
                     </td>
                     <td className="px-5 py-3">
-                      {r.advisor_name ? <span className="text-slate-800">{r.advisor_name}</span> : <Badge status="pending">Unassigned</Badge>}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      {r.advisor_user_id && (
-                        <button type="button" className="text-xs font-semibold text-rose-600 hover:underline"
-                          onClick={async () => {
-                            const result = await unassignAdvisor(r.student_id);
-                            if (result.error) setError(result.error.message); else { setNotice(`${r.full_name} no longer has an advisor.`); load(); }
-                          }}>
-                          Remove advisor
-                        </button>
-                      )}
+                      {r.advisor_name ? (
+                        <span className="inline-flex items-center gap-1.5 text-slate-800">
+                          {r.advisor_name}
+                          {r.advisor_user_id && (
+                            <IconButton tone="danger" label={`Remove advisor from ${r.full_name}`}
+                              onClick={async () => {
+                                const result = await unassignAdvisor(r.student_id);
+                                if (result.error) setError(result.error.message); else { setNotice(`${r.full_name} no longer has an advisor.`); load(); }
+                              }}>
+                              <UserMinus className="h-4 w-4" aria-hidden="true" />
+                            </IconButton>
+                          )}
+                        </span>
+                      ) : <Badge status="pending">Unassigned</Badge>}
                     </td>
                   </tr>
                 ))}

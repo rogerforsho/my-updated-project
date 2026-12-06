@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
 import Modal from '@/src/components/ui/Modal';
+import { IconButton } from '@/src/components/ui/IconButton';
+import { XCircle } from '@/src/components/ui/Icons';
 import {
   checkInviteRecipient, createSupervisorInvite, listSupervisorInvites, revokeSupervisorInvite, type SupervisorInviteRow,
 } from '@/src/services/supervisorInvites';
@@ -12,7 +14,7 @@ const STATUS: Record<SupervisorInviteRow['status'], string> = {
   expired: 'bg-slate-100 text-slate-600', revoked: 'bg-red-100 text-red-900',
 };
 
-const COLS = 'grid grid-cols-[1.5rem_minmax(0,1fr)_3rem_3.5rem_6rem_5.5rem_4rem] items-center gap-x-3 px-3';
+const COLS = 'grid grid-cols-[1.5rem_minmax(10rem,22rem)_3rem_3.5rem_6rem_5.5rem_2rem] items-center gap-x-3 px-3';
 const fmt = (iso: string) => new Date(iso).toLocaleString();
 
 /** One table row; the chevron or the row opens a drawer with the details that would not fit the columns. */
@@ -31,8 +33,8 @@ function InviteRow({ invite: i, onRevoke }: { invite: SupervisorInviteRow; onRev
         <span className="text-xs tabular-nums text-slate-600">{i.use_count}/{i.max_uses}</span>
         <span className="text-xs tabular-nums text-slate-600">{new Date(i.expires_at).toLocaleDateString()}</span>
         <span><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS[i.status]}`}>{i.status.replace('_', ' ')}</span></span>
-        <span className="text-right">
-          {i.status === 'active' && <button type="button" onClick={(e) => { e.stopPropagation(); onRevoke(i); }} className="text-xs font-bold text-red-700 underline">Revoke</button>}
+        <span className="flex justify-end">
+          {i.status === 'active' && <IconButton tone="danger" label={`Revoke link for ${i.company_name}`} onClick={(e) => { e.stopPropagation(); onRevoke(i); }}><XCircle className="h-4 w-4" aria-hidden="true" /></IconButton>}
         </span>
       </div>
       {open && (
@@ -135,10 +137,10 @@ export function SupervisorInvitesPanel() {
         </div>
       )}
       {msg && <p role="status" className="text-sm text-slate-700">{msg}</p>}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm">
+      <div className="w-fit min-w-[34rem] max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm">
         <div className={`${COLS} border-b border-slate-200 bg-slate-50 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500`} role="row">
           <span />
-          <span>Company</span><span>Dept</span><span>Used</span><span>Expires</span><span>Status</span><span className="text-right">Action</span>
+          <span>Company</span><span>Dept</span><span>Used</span><span>Expires</span><span>Status</span><span />
         </div>
         <div className="divide-y divide-slate-100">
           {invites.map((i) => <InviteRow key={i.invite_id} invite={i} onRevoke={setPendingRevoke} />)}

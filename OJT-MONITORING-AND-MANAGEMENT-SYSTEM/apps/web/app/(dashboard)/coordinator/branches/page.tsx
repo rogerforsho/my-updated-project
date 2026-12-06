@@ -49,7 +49,7 @@ export default function BranchesPage() {
     } else setSuccess('Branch saved. Refresh the page to see it.');
   }
 
-  return <main className="mx-auto max-w-5xl p-6 lg:p-8">
+  return <main className="mx-auto max-w-7xl p-6 lg:p-8">
     <CoordinatorSectionNav section="partners" />
     <h1 className="text-2xl font-bold text-slate-900">HTE Branches</h1>
     <p className="mt-1 text-sm text-slate-600">Add verified work locations. Attendance uses the assigned branch geofence.</p>

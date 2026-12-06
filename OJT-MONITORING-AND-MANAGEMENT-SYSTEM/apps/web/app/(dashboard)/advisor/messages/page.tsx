@@ -23,7 +23,7 @@ export default function AdvisorMessagesPage() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto page-fade-in">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Messages</h1>
       <p className="text-sm text-slate-500 mt-0.5 mb-6">Your conversations with your advisees. Students reply from the mobile app.</p>
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}

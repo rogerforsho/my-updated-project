@@ -10,6 +10,9 @@ import { useDesktop } from '@/src/hooks/useDesktop';
 import {
   LayoutDashboard,
   Clock,
+  Hourglass,
+  CalendarCheck,
+  GraduationCap,
   FileText,
   Bell,
   UserCheck,
@@ -44,13 +47,13 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Students', href: '/coordinator/students', icon: Users, section: 'Students' },
     { label: 'Companies', href: '/coordinator/companies', icon: Building2, section: 'Partners' },
     { label: 'Supervisors', href: '/coordinator/supervisors', icon: User, section: 'Partners' },
-    { label: 'Advisors', href: '/coordinator/advisors', icon: UserCheck, section: 'Partners' },
+    { label: 'Advisors', href: '/coordinator/advisors', icon: GraduationCap, section: 'Partners' },
     { label: 'Assignments', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
     { label: 'Submissions', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
     { label: 'Attendance', href: '/coordinator/attendance', icon: Clock, section: 'Monitoring' },
     { label: 'Progress & Reports', href: '/coordinator/progress', icon: TrendingUp, section: 'Monitoring' },
-    { label: 'Target Hours', href: '/coordinator/target-hours', icon: Clock, section: 'Monitoring' },
-    { label: 'Holidays & Days Off', href: '/coordinator/non-working-days', icon: Clock, section: 'Monitoring' },
+    { label: 'Target Hours', href: '/coordinator/target-hours', icon: Hourglass, section: 'Monitoring' },
+    { label: 'Holidays & Days Off', href: '/coordinator/non-working-days', icon: CalendarCheck, section: 'Monitoring' },
     { label: 'Incident Reports', href: '/coordinator/incident-reports', icon: ShieldAlert, section: 'Monitoring' },
     { label: 'Evaluations', href: '/coordinator/supervisor-evaluations', icon: Star, section: 'Evaluation' },
     { label: 'Messages', href: '/coordinator/messages', icon: MessagesSquare, section: 'Inbox' },
@@ -194,7 +197,7 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
         </div>
 
         {/* Navigation Items */}
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        <nav aria-label="Main navigation" className="flex-1 min-h-0 px-3 py-4 space-y-0.5 overflow-y-auto">
           {user.role === 'Admin' ? (
             <div>
               <button

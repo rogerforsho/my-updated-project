@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { FilePicker } from '@/src/components/ui/FilePicker';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
 import { createChatAttachmentUpload } from '@/src/services/chatAttachments';
@@ -85,10 +86,9 @@ export default function CoordinatorDocuments({ departments, students, documents 
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required
             className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="e.g. OJT Journal Template" />
         </label>
-        <label className="block text-sm font-medium text-slate-700">File (PDF, DOCX, DOC, JPG or PNG, up to 10 MB)
-          <input type="file" required accept=".pdf,.docx,.doc,.jpg,.jpeg,.png"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
-        </label>
+        <div className="block text-sm font-medium text-slate-700">File (PDF, DOCX, DOC, JPG or PNG, up to 10 MB)
+          <div className="mt-1"><FilePicker required={!file} accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" file={file} onPick={(f) => setFile(f)} /></div>
+        </div>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-slate-700">Send to</legend>
           <label className="flex items-center gap-2 text-sm"><input type="radio" checked={everyone} onChange={() => setEveryone(true)} />

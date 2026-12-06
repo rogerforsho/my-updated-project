@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Alert from '@/src/components/ui/Alert';
 import Button from '@/src/components/ui/Button';
+import { FilePicker } from '@/src/components/ui/FilePicker';
 import { previewStudentImport, commitStudentImport } from '@/src/services/studentImport';
 import type { ImportPreview } from '@/src/services/studentImport';
 
@@ -71,16 +72,10 @@ export default function CoordinatorImportPage() {
       {success && <Alert type="success" message={success} />}
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-5 space-y-4">
-        <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
           CSV file
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            disabled={busy}
-            onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }}
-            className="mt-1 block w-full text-sm"
-          />
-        </label>
+          <div className="mt-1"><FilePicker accept=".csv,text/csv" disabled={busy} label="Choose CSV" onPick={(f, input) => { void onFile(f ?? undefined); input.value = ''; }} /></div>
+        </div>
         {fileName && <p className="text-xs text-slate-500 dark:text-slate-400">Selected: {fileName}</p>}
         {preview && (
           <p className="text-xs text-slate-600 dark:text-slate-300">

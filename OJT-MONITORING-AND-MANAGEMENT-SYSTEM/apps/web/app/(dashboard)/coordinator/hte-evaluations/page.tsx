@@ -34,7 +34,7 @@ export default function CoordinatorHteEvaluationsPage() {
   }, [rows]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl mx-auto page-fade-in">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto page-fade-in">
       <CoordinatorSectionNav section="evaluations" />
       <div>
         <p className="text-xs font-black st text-[var(--cdm-green)]">Partner quality</p>
