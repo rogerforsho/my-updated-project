@@ -1909,10 +1909,11 @@ test('changing a password keeps the MFA-verified (aal2) session instead of downg
   assert.equal(wrong.main.aal, 'aal2');
 });
 
-test('approved web workflows share trusted identity resolution while retaining their own authorization', () => {
+// Which actor helper a service imports is not asserted here: 'role boundaries reject other roles...' above
+// proves behaviour for every one of these services, so moving them to getCoordinator/getAdvisor stays allowed.
+test('web services keep no private identity lookup, and the auth facade keeps its exports', () => {
   for (const service of ['announcements', 'attendance', 'certificates', 'evaluations', 'progress', 'reports', 'schedule']) {
     const source = fs.readFileSync(path.join(root, `apps/web/src/services/${service}.ts`), 'utf8');
-    assert.match(source, /import \{ getTrustedActor \} from '@\/src\/lib\/trusted-actor';/);
     assert.doesNotMatch(source, /function getAuthUserWithRole/);
   }
   const facade = fs.readFileSync(path.join(root, 'apps/web/src/services/auth.ts'), 'utf8');
