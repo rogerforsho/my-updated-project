@@ -8,7 +8,7 @@ const read = (file) => fs.readFileSync(path.join(web, file), 'utf8');
 
 // Each hard-to-undo action must ask through the shared dialog before it calls the service.
 const guarded = [
-  ['app/(dashboard)/coordinator/assignments/page.tsx', ['updateAssignmentStatus(assignment_id, status)', 'updateStudentStatus(student_id', 'createAssignment({', 'reviewPracticumSchedule(selectedProposal']],
+  ['app/(dashboard)/coordinator/assignments/page.tsx', ['updateAssignmentStatus(assignment_id, status)', 'reopenAssignment(assignment_id', 'updateStudentStatus(student_id','createAssignment({', 'reviewPracticumSchedule(selectedProposal']],
   ['src/components/coordinator/ClearanceActionModal.tsx', ['recordFinalOjtGrade(']],
   ['app/(dashboard)/coordinator/approvals/page.tsx', ['updateStudentAccountStatus(user_id, status', 'updateStudentAccountStatus(id,']],
   ['app/(dashboard)/coordinator/submissions/page.tsx', ['reviewReport(']],

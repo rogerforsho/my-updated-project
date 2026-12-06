@@ -8,7 +8,7 @@ import Modal from '@/src/components/ui/Modal';
 import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import Input from '@/src/components/ui/Input';
 import {
-  listAssignments, listAssignmentGroups, createAssignment, updateAssignmentStatus, updateStudentStatus,
+  listAssignments, listAssignmentGroups, createAssignment, updateAssignmentStatus, reopenAssignment, updateStudentStatus,
   listStudentsForAssignment, listSupervisorsForCompany,
   type AssignmentDetail, type StudentAssignmentOption,
 } from '@/src/services/assignments';
@@ -27,9 +27,9 @@ import { AlertTriangle, Calendar, ClipboardCheck } from '@/src/components/ui/Ico
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerminate, onStudentStatus }: {
+function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerminate, onReopen, onStudentStatus }: {
   companyId: string; search: string; refreshKey: number;
-  onComplete: (id: string) => void; onTerminate: (id: string) => void;
+  onComplete: (id: string) => void; onTerminate: (id: string) => void; onReopen: (id: string) => void;
   onStudentStatus: (studentId: string, status: StudentStatus) => void;
 }) {
   const { items: assignments, page, setPage, pageSize, loading, error, totalPages, total, setPageSize } = usePagedList<AssignmentDetail>(
@@ -88,6 +88,11 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
                   <div className="flex gap-2 justify-end">
                     <Button variant="ghost" onClick={() => onComplete(a.assignment_id)}>Complete</Button>
                     <Button variant="ghost" onClick={() => onTerminate(a.assignment_id)} className="text-rose-600 hover:bg-rose-50">Terminate</Button>
+                  </div>
+                )}
+                {a.assignment_status === 'completed' && (
+                  <div className="flex justify-end">
+                    <Button variant="ghost" onClick={() => onReopen(a.assignment_id)}>Reopen</Button>
                   </div>
                 )}
               </td>
@@ -261,6 +266,19 @@ export default function AssignmentsPage() {
       if (!reason) { setError(result.error.message); return; }
       result = await updateAssignmentStatus(assignment_id, status, reason);
     }
+    if (result.error) { setError(result.error.message); return; }
+    loadAssignments();
+  }
+
+  async function handleReopen(assignment_id: string) {
+    if (!await confirm({
+      title: 'Reopen this placement?',
+      message: 'The student goes back to an active placement and can log attendance again. You will be asked for a reason, which is saved in the audit log.',
+      confirmLabel: 'Reopen',
+    })) return;
+    const reason = window.prompt('Reason for reopening (at least 10 characters):');
+    if (!reason) return;
+    const result = await reopenAssignment(assignment_id, reason);
     if (result.error) { setError(result.error.message); return; }
     loadAssignments();
   }
@@ -471,6 +489,7 @@ export default function AssignmentsPage() {
                     refreshKey={refreshKey}
                     onComplete={(id) => handleStatusChange(id, 'completed')}
                     onTerminate={(id) => handleStatusChange(id, 'terminated')}
+                    onReopen={handleReopen}
                     onStudentStatus={handleStudentStatusChange}
                   />
                 </CollapsibleGroup>

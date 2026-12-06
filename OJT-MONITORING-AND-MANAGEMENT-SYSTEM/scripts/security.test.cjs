@@ -627,6 +627,27 @@ test('OJT Coordinator cannot complete a placement below clearance without an ove
   assert.equal((await assignments.updateAssignmentStatus('assignment', 'terminated')).error, null);
 });
 
+test('OJT Coordinator can reopen a completed placement with a reason, but not an active one or after a certificate', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: {
+    students: [{ student_id: 'own', user_id: 'student-user', course: 'BSIT' }, { student_id: 'certified', user_id: 'cert-user', course: 'BSIT' }],
+    student_assignments: [
+      { assignment_id: 'done', student_id: 'own', assignment_status: 'completed' },
+      { assignment_id: 'live', student_id: 'own', assignment_status: 'active' },
+      { assignment_id: 'issued', student_id: 'certified', assignment_status: 'completed' },
+    ],
+    certificates: [{ certificate_id: 'c1', student_id: 'certified' }],
+  } });
+  const assignments = fixture.module('assignments');
+  assert.equal((await assignments.reopenAssignment('done', 'short')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await assignments.reopenAssignment('live', 'Reopened by mistake test')).error.code, 'VALIDATION_FAILURE');
+  assert.match((await assignments.reopenAssignment('issued', 'Certificate already out')).error.message, /certificate/i);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'completed');
+  assert.equal((await assignments.reopenAssignment('done', 'Completed too early, hours not rendered')).error, null);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'active');
+  assert.equal(fixture.events.at(-1).action, 'ASSIGNMENT_REOPENED');
+  assert.match(fixture.events.at(-1).details.reason, /too early/);
+});
+
 test('web schedule insert persists the policy-normalized lunch interval', async () => {
   const fixture = workflowFixture('Student', { tables: {
     students: [{ student_id: 'student', user_id: 'actor' }],

@@ -236,6 +236,35 @@ export async function updateAssignmentStatus(
   return { data: null, error: null };
 }
 
+/** Undo a Complete: the student gets their active placement back. Needs a recorded reason and is refused once a certificate exists. */
+export async function reopenAssignment(assignment_id: string, reason: string): Promise<AppResult<null>> {
+  if (!assignment_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Assignment ID is required.' } };
+  const why = reason?.trim() ?? '';
+  if (why.length < 10) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Give a reason of at least 10 characters.' } };
+
+  const { supabase, user, role, authorized } = await getCoordinator();
+  if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
+  if (!await canManageDepartmentRecord(supabase, user.id, role, 'student_assignments', 'assignment_id', assignment_id))
+    return { data: null, error: { code: 'FORBIDDEN', message: 'Assignment is outside your department.' } };
+
+  const { data: row } = await supabase.from('student_assignments').select('student_id, assignment_status').eq('assignment_id', assignment_id).maybeSingle();
+  if (!row) return { data: null, error: { code: 'NOT_FOUND', message: 'Assignment not found.' } };
+  if (row.assignment_status !== 'completed') return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Only a completed placement can be reopened.' } };
+
+  const { data: cert } = await supabase.from('certificates').select('certificate_id').eq('student_id', row.student_id).maybeSingle();
+  if (cert) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'A certificate was already issued, so this placement cannot be reopened.' } };
+
+  const { error } = await supabase.from('student_assignments').update({ assignment_status: 'active' }).eq('assignment_id', assignment_id);
+  // 23505 is the one-active-placement-per-student unique index.
+  if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: error.code === '23505' ? 'This student already has an active placement.' : 'Failed to reopen the assignment.' } };
+
+  await recordAuditEvent({
+    actor_user_id: user.id, action: 'ASSIGNMENT_REOPENED', entity_type: 'student_assignment', entity_id: assignment_id,
+    details: { status: 'active', reopened_from: 'completed', reason: why },
+  });
+  return { data: null, error: null };
+}
+
 export async function updateStudentStatus(
   student_id: string,
   status: StudentStatus
