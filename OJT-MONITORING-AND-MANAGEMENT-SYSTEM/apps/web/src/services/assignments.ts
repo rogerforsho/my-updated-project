@@ -3,7 +3,7 @@
 import { getCoordinator } from '@/src/lib/actor';
 import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
-import { checkPlacementBasis, loadApprovedPlacementForm, recordPlacementDeviation } from '@/src/lib/placement-basis';
+import { enforcePlacementBasis, loadApprovedPlacementForm } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
 import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, matchCompanies, matchSupervisors, normalizeCompanyName, placementDifferences, practicumWindowError } from '@ojt/shared';
 import type { PlacementDetails } from '@ojt/shared';
@@ -151,9 +151,8 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
     .eq('branch_id', input.branch_id).eq('company_id', input.company_id).eq('status', 'active').maybeSingle();
   if (!branch) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Select an active branch of the selected HTE.' } };
 
-  const basis = await checkPlacementBasis(supabase, input.student_id, input.company_id, input.supervisor_id, input.deviation_reason);
+  const basis = await enforcePlacementBasis(supabase, user.id, input.student_id, input.company_id, input.supervisor_id, input.deviation_reason);
   if (!basis.ok) return { data: null, error: basis.error };
-  await recordPlacementDeviation(user.id, input.student_id, basis, input.deviation_reason);
 
   const { data, error } = await supabase
     .from('student_assignments')
@@ -266,9 +265,8 @@ export async function reassignStudent(
     return { data: null, error: { code: 'FORBIDDEN', message: 'Student is outside your department.' } };
 
   // Checked before the old assignment is closed, so a refusal leaves the student placed where they were.
-  const basis = await checkPlacementBasis(supabase, student_id, new_company_id, new_supervisor_id, deviation_reason);
+  const basis = await enforcePlacementBasis(supabase, user.id, student_id, new_company_id, new_supervisor_id, deviation_reason);
   if (!basis.ok) return { data: null, error: basis.error };
-  await recordPlacementDeviation(user.id, student_id, basis, deviation_reason);
 
   // 1. Mark current active assignment as 'reassigned'
   await supabase

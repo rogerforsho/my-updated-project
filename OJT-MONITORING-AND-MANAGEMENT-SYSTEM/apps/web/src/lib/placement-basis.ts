@@ -53,3 +53,12 @@ export async function recordPlacementDeviation(actorId: string, studentId: strin
     details: { differences: basis.differences, reason: (reason ?? '').trim(), form: basis.details },
   });
 }
+
+/** The one call for every placement path: refuse an unexplained deviation, else write the reason down. */
+export async function enforcePlacementBasis(
+  supabase: SupabaseClient, actorId: string, studentId: string, companyId: string, supervisorId: string, reason?: string | null,
+): Promise<PlacementBasis> {
+  const basis = await checkPlacementBasis(supabase, studentId, companyId, supervisorId, reason);
+  await recordPlacementDeviation(actorId, studentId, basis, reason);
+  return basis;
+}

@@ -4,7 +4,7 @@ import { getTrustedActor } from '@/src/lib/trusted-actor';
 
 import { canManageDepartmentStudent } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
-import { checkPlacementBasis, recordPlacementDeviation, type PlacementBasis } from '@/src/lib/placement-basis';
+import { enforcePlacementBasis } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
 import { GATEWAY_DOCUMENT_SPECS, practicumWindowError, resolveRequiredHours, validateScheduleFeasibility, validateSchedulePolicy } from '@ojt/shared';
 import type { AppResult, DbPracticumSchedule, WorkModality } from '@ojt/shared';
@@ -267,11 +267,9 @@ export async function reviewPracticumSchedule(
     if (!feasibility.ok) return { data: null, error: { code: 'VALIDATION_FAILURE', message: feasibility.message } };
   }
 
-  let basis: PlacementBasis | null = null;
   if (action === 'approve') {
-    basis = await checkPlacementBasis(supabase, schedule.student_id, reviewData!.company_id!, reviewData!.supervisor_id!, reviewData?.deviation_reason);
+    const basis = await enforcePlacementBasis(supabase, user.id, schedule.student_id, reviewData!.company_id!, reviewData!.supervisor_id!, reviewData?.deviation_reason);
     if (!basis.ok) return { data: null, error: basis.error };
-    await recordPlacementDeviation(user.id, schedule.student_id, basis, reviewData?.deviation_reason);
   }
 
   const { error } = await supabase.rpc('coordinator_review_practicum_schedule', {

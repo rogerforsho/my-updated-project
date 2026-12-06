@@ -4,7 +4,7 @@ const path = require('node:path');
 const { loadTs } = require('./ts-load.cjs');
 
 const audits = [];
-const { checkPlacementBasis, recordPlacementDeviation } = loadTs(path.join(__dirname, '..', 'apps/web/src/lib/placement-basis.ts'), {
+const { checkPlacementBasis, recordPlacementDeviation, enforcePlacementBasis } = loadTs(path.join(__dirname, '..', 'apps/web/src/lib/placement-basis.ts'), {
   '@/src/lib/audit': { recordAuditEvent: async e => { audits.push(e); } },
 });
 
@@ -49,4 +49,13 @@ test('a consistent placement writes no deviation record, and a lookup error fail
   assert.equal(audits.length, before);
   const r = await checkPlacementBasis(client({ reportsError: { message: 'boom' } }), 'st', 'c', 's');
   assert.equal(r.ok, false); assert.equal(r.error.code, 'SERVER_FAILURE');
+});
+
+test('enforcePlacementBasis refuses without a reason and audits once with one', async () => {
+  const other = client({ reports: [approved(form)], supervisor: { supervisor_id: 's', users: { full_name: 'Pedro', email: 'p@x.com' } } });
+  const before = audits.length;
+  assert.equal((await enforcePlacementBasis(other, 'coord', 'st', 'c', 's')).ok, false);
+  assert.equal(audits.length, before);
+  assert.equal((await enforcePlacementBasis(other, 'coord', 'st', 'c', 's', 'Student moved to the Makati branch.')).ok, true);
+  assert.equal(audits.length, before + 1);
 });
