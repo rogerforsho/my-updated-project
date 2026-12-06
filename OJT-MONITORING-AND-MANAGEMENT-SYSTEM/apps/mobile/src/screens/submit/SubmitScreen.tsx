@@ -3,14 +3,15 @@ import {
   View, Text, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet, ScrollView,
   KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { compileWeeklyJournals, listStudentReports, submitFinalReportDraft, submitStudentReport } from '../../services/reports';
+import { getActiveAssignment } from '../../services/attendance';
 import { isNetworkAvailable } from '../../lib/syncEngine';
 import NetworkToast from '../../components/NetworkToast';
 import TopBar from '../../components/TopBar';
-import { FINAL_REPORT_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_TYPE, describeReportType, reviewerHint, type DbReport } from '@ojt/shared';
+import { FINAL_REPORT_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_TYPE, describeReportType, reviewerHint, getGatewayStatus, type DbReport } from '@ojt/shared';
 import { useTheme, type Theme } from '../../themeContext';
 
 function formatFileSize(bytes?: number): string {
@@ -24,11 +25,13 @@ function formatFileSize(bytes?: number): string {
 export default function SubmitScreen() {
   const t = useTheme();
   const s = makeStyles(t);
+  const navigation = useNavigation<any>();
   const [reports, setReports] = useState<DbReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [isCompleted, setIsCompleted] = useState<boolean | null>(null);
   const [hoursComplete, setHoursComplete] = useState(false);
+  const [gatewayCleared, setGatewayCleared] = useState(true);
   const [selectedType, setSelectedType] = useState(WEEKLY_JOURNAL_TYPE);
   const [attachedFile, setAttachedFile] = useState<{ uri: string; name: string; size?: number; mimeType?: string } | null>(null);
   const [remarks, setRemarks] = useState('');
@@ -48,6 +51,9 @@ export default function SubmitScreen() {
       setReports(result.data?.reports || []);
       setIsCompleted(result.data?.isCompleted ?? null);
       setHoursComplete(result.data?.hoursComplete ?? false);
+      // Same rule as the server: approved requirements only; placed students are exempt.
+      const placed = await getActiveAssignment().catch(() => null);
+      setGatewayCleared(Boolean(placed) || getGatewayStatus((result.data?.reports || []).filter(r => r.status === 'approved')).isCleared);
     }
     setLoading(false);
   }, []);
@@ -148,6 +154,14 @@ export default function SubmitScreen() {
 
         {isCompleted === true ? (
           <Text style={s.subtitle}>Your OJT is completed. Academic records are read-only.</Text>
+        ) : !gatewayCleared ? (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Submissions are locked</Text>
+            <Text style={s.cardBody}>Finish your pre-deployment requirements first. Once your OJT Coordinator approves all four, you can submit journals and your Final Report here.</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Requirements')} style={s.primaryBtn} activeOpacity={0.85} accessibilityRole="button">
+              <Text style={s.primaryBtnText}>Open requirements</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <>
             <View style={s.card}>

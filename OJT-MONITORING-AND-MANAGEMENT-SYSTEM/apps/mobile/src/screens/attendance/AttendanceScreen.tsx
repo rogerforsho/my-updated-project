@@ -826,7 +826,7 @@ export default function AttendanceScreen() {
                 </TouchableOpacity>
               )}
 
-              {isGatewayCleared ? (
+              {isGatewayCleared && (
                 <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: t.line }}>
                   {scheduleProposal ? (
                     <View style={[s.scheduleStatusBox, scheduleProposal.status === 'rejected' && s.scheduleStatusBoxAlert]}>
@@ -878,15 +878,6 @@ export default function AttendanceScreen() {
                     </TouchableOpacity>
                   )}
                 </View>
-              ) : (
-                <TouchableOpacity
-                  style={s.gatewayActionBtn}
-                  onPress={() => navigation.navigate('Submit')}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="document-attach" size={17} color={t.accent} />
-                  <Text style={s.gatewayActionBtnText}>Go to Document Submissions</Text>
-                </TouchableOpacity>
               )}
             </View>
           ) : (
@@ -1700,20 +1691,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   },
   badgeGray: {
     backgroundColor: t.bg,
-  },
-  gatewayActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#E4DBC4',
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  gatewayActionBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#092E1D',
   },
   scheduleStatusBox: {
     backgroundColor: t.bg,

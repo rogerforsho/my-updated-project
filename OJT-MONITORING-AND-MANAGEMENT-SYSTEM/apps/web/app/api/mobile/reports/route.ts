@@ -3,7 +3,7 @@ import { getServiceClient } from '@/src/lib/supabase/service';
 import { validateUploadedBytes } from '@/src/lib/uploadValidation';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { loadRequirementContext, stepIdForType } from '@/src/lib/requirements-server';
-import { BUNDLE_EXTENSIONS, BUNDLE_MAX_BYTES, FINAL_REPORT_MAX_BYTES, FINAL_REPORT_TYPE, GATEWAY_DOCUMENT_SPECS, RESUME_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_MAX_BYTES, WEEKLY_JOURNAL_TYPE, canSubmitRequirement, checkPlacementDetails } from '@ojt/shared';
+import { BUNDLE_EXTENSIONS, BUNDLE_MAX_BYTES, FINAL_REPORT_MAX_BYTES, FINAL_REPORT_TYPE, GATEWAY_DOCUMENT_SPECS, RESUME_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_MAX_BYTES, WEEKLY_JOURNAL_TYPE, canSubmitRequirement, checkPlacementDetails, getGatewayStatus } from '@ojt/shared';
 
 export const runtime = 'nodejs';
 
@@ -49,6 +49,16 @@ export async function POST(request: Request) {
       if (placement.error !== null) return mobileBffFailure({ status: 400, code: 'VALIDATION_FAILURE', message: placement.error });
       details = { ...placement.value };
     }
+  } else {
+    // Journals, incident reports and the final report wait for the gateway (approved documents only); placed students are exempt.
+    const { data: approved, error: approvedError } = await actor.supabase.from('reports')
+      .select('report_type').eq('student_id', actor.studentId).eq('status', 'approved');
+    const { data: placed, error: placedError } = await actor.supabase.from('student_assignments')
+      .select('assignment_id').eq('student_id', actor.studentId).eq('assignment_status', 'active').limit(1).maybeSingle();
+    if (approvedError || placedError)
+      return mobileBffFailure({ status: 503, code: 'SERVER_FAILURE', message: 'Could not check your requirement steps.' });
+    if (!placed && !getGatewayStatus(approved ?? []).isCleared)
+      return mobileBffFailure({ status: 409, code: 'FORBIDDEN', message: 'Finish your pre-deployment requirements first. They must be approved by your OJT Coordinator.' });
   }
 
   // PDF only: links and other formats cannot be checked or merged into the compiled journals.
