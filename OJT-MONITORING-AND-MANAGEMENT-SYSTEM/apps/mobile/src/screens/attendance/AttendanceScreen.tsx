@@ -23,6 +23,7 @@ import {
   type CachedCompanyAssignment,
 } from '../../services/attendance';
 import { listStudentReports } from '../../services/reports';
+import { getUnreadReopenedNotice, markNotificationRead } from '../../services/notifications';
 import { getCurrentCoordinates } from '../../services/location';
 import { syncPendingOfflineAttendance, isNetworkAvailable } from '../../lib/syncEngine';
 import { getOfflineQueue } from '../../lib/offlineQueue';
@@ -94,6 +95,7 @@ export default function AttendanceScreen() {
   const [mode, setMode] = useState<'time_in' | 'time_out'>('time_in');
   const [activeAssignment, setActiveAssignment] = useState<CachedCompanyAssignment | null>(null);
   const [placementCompleted, setPlacementCompleted] = useState(false);
+  const [reopenedNotice, setReopenedNotice] = useState<{ id: string; message: string } | null>(null);
   const [gatewayDocs, setGatewayDocs] = useState<{ id: string; title: string; submitted: boolean; status?: string }[]>([]);
   const [isGatewayCleared, setIsGatewayCleared] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -171,6 +173,8 @@ export default function AttendanceScreen() {
     const assign = await getActiveAssignment();
     setActiveAssignment(assign);
     setPlacementCompleted(assign ? false : await hasCompletedAssignment());
+    // Only when the placement is active: the notice explains why check-in is open again.
+    setReopenedNotice(assign && await isNetworkAvailable() ? await getUnreadReopenedNotice() : null);
 
     const identity = await getCachedAttendanceIdentity();
     const eligibilityKey = identity ? `cdm_ojt_attendance_eligibility_${identity.user.user_id}` : null;
@@ -691,6 +695,22 @@ export default function AttendanceScreen() {
                   )}
                 </TouchableOpacity>
               )}
+            </View>
+          )}
+
+          {/* Why check-in is open again after a coordinator reopened the placement; dismissing marks the notice read. */}
+          {reopenedNotice && (
+            <View style={s.alertSuccess}>
+              <Ionicons name="refresh-circle" size={18} color="#0A3824" />
+              <Text style={s.alertSuccessText}>{reopenedNotice.message}</Text>
+              <TouchableOpacity
+                onPress={() => { const { id } = reopenedNotice; setReopenedNotice(null); void markNotificationRead(id); }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss placement reopened notice"
+              >
+                <Ionicons name="close" size={16} color="#0A3824" />
+              </TouchableOpacity>
             </View>
           )}
 
