@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
+import { FilePicker } from '@/src/components/ui/FilePicker';
 import { createChatAttachmentUpload, finalizeChatAttachment, getChatAttachmentUrl } from '@/src/services/chatAttachments';
 
 type Contact = {
@@ -23,7 +24,7 @@ const MESSAGE_COLUMNS = 'message_id, conversation_id, sender_user_id, content, c
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MESSAGE_PAGE_SIZE = 50;
 
-export default function ChatWorkspace({ userId, role }: { userId: string; role: 'Coordinator' | 'Supervisor' }) {
+export default function ChatWorkspace({ userId, role, embedded = false, railHeader }: { userId: string; role: 'Coordinator' | 'Supervisor'; embedded?: boolean; railHeader?: React.ReactNode }) {
   const supabase = useMemo(() => createClient(), []);
   const searchParams = useSearchParams();
   const requestedConversation = searchParams.get('conversation');
@@ -172,77 +173,100 @@ export default function ChatWorkspace({ userId, role }: { userId: string; role: 
     setSending(false);
   }
 
+  const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
+  const dayKey = (iso: string) => new Date(iso).toDateString();
+  const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const tint = 'bg-[color-mix(in_srgb,var(--cdm-green)_12%,transparent)] text-[var(--cdm-green)]';
+
+  const shell = (
+    <div className="grid min-h-[560px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[300px_1fr]">
+      <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 md:border-b-0 md:border-r">
+        {railHeader ?? <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Conversations</div>}
+        {railHeader && <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Supervisor chats</p>}
+        <div className="flex-1 overflow-y-auto">
+          {loading ? <p className="p-4 text-sm text-slate-500">Loading contacts…</p> : contacts.length === 0 ? (
+            <p className="p-4 text-sm text-slate-500">No eligible counterparts yet. Contacts appear when there is an active shared placement.</p>
+          ) : contacts.map((contact) => {
+            const active = activeContactId === contact.counterpart_user_id;
+            return (
+              <button key={contact.counterpart_user_id} type="button" onClick={() => setActiveContactId(contact.counterpart_user_id)} aria-current={active}
+                className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white ${active ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
+                <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tint}`}>{initial(contact.counterpart_name)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-slate-800">{contact.counterpart_name}</span>
+                  <span className="block truncate text-xs text-slate-500">{contact.counterpart_role}{contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}</span>
+                </span>
+                {Number(contact.unread_count) > 0 && <span className="rounded-full bg-[var(--cdm-green)] px-2 py-0.5 text-xs font-semibold text-white">{contact.unread_count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+      <div className="flex min-h-[500px] flex-col">
+        {activeContact ? <>
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
+            <span aria-hidden className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${tint}`}>{initial(activeContact.counterpart_name)}</span>
+            <div>
+              <h2 className="font-semibold text-slate-800">{activeContact.counterpart_name}</h2>
+              <p className="text-xs text-slate-500">{activeContact.is_eligible ? 'Active placement · messaging available' : 'Archived history · read only'}</p>
+            </div>
+          </div>
+          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-4" style={{ maxHeight: '60vh' }}>
+            {hasOlderMessages && <div className="text-center"><button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50">{loadingOlder ? 'Loading…' : 'Load older messages'}</button></div>}
+            {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Send a message to start this conversation.</p> : messages.map((message, index) => {
+              const mine = message.sender_user_id === userId;
+              const newDay = index === 0 || dayKey(messages[index - 1].created_at) !== dayKey(message.created_at);
+              return <div key={message.message_id}>
+                {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
+                <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-br-md bg-[var(--cdm-green)] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800'}`}>
+                    {message.tagged_student_label && <p className={`mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${mine ? 'bg-white/20 text-white' : tint}`}>Re: {message.tagged_student_label}</p>}
+                    {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
+                    {message.attachment_name && <button type="button" onClick={() => void openAttachment(message.message_id)}
+                      className={`mt-1 block max-w-full truncate rounded-lg border px-2.5 py-1 text-left text-xs font-medium underline ${mine ? 'border-white/40 text-white hover:bg-white/10' : 'border-slate-200 text-[var(--cdm-green)] hover:bg-slate-50'}`}>
+                      {message.attachment_name}</button>}
+                    <time className={`mt-1 block text-[11px] ${mine ? 'text-white/70' : 'text-slate-400'}`} dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</time>
+                  </div>
+                </div>
+              </div>;
+            })}
+          </div>
+          {activeContact.is_eligible ? <form onSubmit={sendMessage} className="border-t border-slate-100 p-3">
+            <label htmlFor="chat-message" className="sr-only">Write a message</label>
+            <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              {taggable.length > 0 && <div className="w-56">
+                <SearchableSelect aria-label="Tag student" clearable placeholder="Tag a student (optional)" searchPlaceholder="Search students…"
+                  value={tagStudentId} onChange={setTagStudentId}
+                  options={taggable.map((student) => ({ value: student.tag_student_id, label: student.tag_student_name, sublabel: student.tag_student_number }))} />
+              </div>}
+              <FilePicker label="Attach" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" file={attachment}
+                onPick={(picked, input) => {
+                  if (picked && picked.size > MAX_ATTACHMENT_BYTES) { setError('Select a file smaller than 10 MB.'); input.value = ''; return; }
+                  setError(''); setAttachment(picked); input.value = '';
+                }} />
+              {attachment && <button type="button" onClick={() => setAttachment(null)} className="font-medium text-slate-500 underline">Remove</button>}
+            </div>
+            <div className="flex items-end gap-3">
+              <textarea id="chat-message" value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 4000))}
+                maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-12 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[var(--cdm-green)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]" />
+              <button type="submit" disabled={(!draft.trim() && !attachment) || sending} className="rounded-xl bg-[var(--cdm-green)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--cdm-green-light)] disabled:cursor-not-allowed disabled:opacity-50">{sending ? 'Sending…' : 'Send'}</button>
+            </div>
+            <div className="mt-1 flex justify-between text-xs text-slate-400"><span>Messages cannot be edited or deleted.</span><span>{draft.length}/4000</span></div>
+          </form> : <div className="border-t border-slate-100 bg-amber-50 px-4 py-3 text-sm text-amber-900">This conversation is read-only until an active shared placement resumes.</div>}
+        </> : <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-500">Choose an eligible contact to view the conversation.</div>}
+        {error && <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      </div>
+    </div>
+  );
+
+  if (embedded) return shell;
   return (
-    <section className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8 space-y-5">
+    <section className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8 space-y-5">
       <header>
         <h1 className="text-2xl font-bold text-slate-900">Messages</h1>
         <p className="mt-1 text-sm text-slate-500">Private conversations with {role === 'Coordinator' ? 'eligible company supervisors' : 'eligible OJT Coordinator'}.</p>
       </header>
-      <div className="grid min-h-[560px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[280px_1fr]">
-        <aside className="border-b border-slate-200 md:border-b-0 md:border-r">
-          <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Conversations</div>
-          {loading ? <p className="p-4 text-sm text-slate-500">Loading contacts…</p> : contacts.length === 0 ? (
-            <p className="p-4 text-sm text-slate-500">No eligible counterparts yet. Contacts appear when there is an active shared placement.</p>
-          ) : contacts.map((contact) => (
-            <button key={contact.counterpart_user_id} type="button" onClick={() => setActiveContactId(contact.counterpart_user_id)}
-              className={`flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left hover:bg-slate-50 ${activeContactId === contact.counterpart_user_id ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)]' : ''}`}>
-              <span className="min-w-0"><span className="block truncate text-sm font-medium text-slate-800">{contact.counterpart_name}</span>
-                <span className="block text-xs text-slate-500">{contact.counterpart_role}{contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}</span></span>
-              {Number(contact.unread_count) > 0 && <span className="rounded-full bg-[var(--cdm-green)] px-2 py-0.5 text-xs font-semibold text-white">{contact.unread_count}</span>}
-            </button>
-          ))}
-        </aside>
-        <div className="flex min-h-[500px] flex-col">
-          {activeContact ? <>
-            <div className="border-b border-slate-100 px-5 py-3">
-              <h2 className="font-semibold text-slate-800">{activeContact.counterpart_name}</h2>
-              <p className="text-xs text-slate-500">{activeContact.is_eligible ? 'Active placement · messaging available' : 'Archived history · read only'}</p>
-            </div>
-            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-4">
-              {hasOlderMessages && <div className="text-center"><button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50">{loadingOlder ? 'Loading…' : 'Load older messages'}</button></div>}
-              {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Send a message to start this conversation.</p> : messages.map((message) => {
-                const mine = message.sender_user_id === userId;
-                return <div key={message.message_id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'bg-[var(--cdm-green)] text-white' : 'border border-slate-200 bg-white text-slate-800'}`}>
-                    {message.tagged_student_label && <p className={`mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${mine ? 'bg-[var(--cdm-green)] text-[var(--cdm-green)]' : 'bg-slate-100 text-slate-600'}`}>Re: {message.tagged_student_label}</p>}
-                    {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
-                    {message.attachment_name && <button type="button" onClick={() => void openAttachment(message.message_id)}
-                      className={`mt-1 block max-w-full truncate rounded-lg border px-2.5 py-1 text-left text-xs font-medium underline ${mine ? 'border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-white' : 'border-slate-200 text-[var(--cdm-green)]'}`}>
-                      {message.attachment_name}</button>}
-                    <time className={`mt-1 block text-xs ${mine ? 'text-[var(--cdm-green)]' : 'text-slate-400'}`} dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
-                  </div>
-                </div>;
-              })}
-            </div>
-            {activeContact.is_eligible ? <form onSubmit={sendMessage} className="border-t border-slate-100 p-3">
-              <label htmlFor="chat-message" className="sr-only">Write a message</label>
-              <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                {taggable.length > 0 && <div className="flex items-center gap-1.5"><span>Tag student</span>
-                  <div className="w-56">
-                    <SearchableSelect aria-label="Tag student" clearable placeholder="None" searchPlaceholder="Search students…"
-                      value={tagStudentId} onChange={setTagStudentId}
-                      options={taggable.map((student) => ({ value: student.tag_student_id, label: student.tag_student_name, sublabel: student.tag_student_number }))} />
-                  </div></div>}
-                <label className="flex items-center gap-1.5">Attach file
-                  <input type="file" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" key={attachment ? 'has-file' : 'no-file'}
-                    onChange={(event) => {
-                      const picked = event.target.files?.[0] ?? null;
-                      if (picked && picked.size > MAX_ATTACHMENT_BYTES) { setError('Select a file smaller than 10 MB.'); event.target.value = ''; return; }
-                      setError(''); setAttachment(picked);
-                    }} className="max-w-[14rem] text-xs" /></label>
-                {attachment && <button type="button" onClick={() => setAttachment(null)} className="underline">Remove {attachment.name}</button>}
-              </div>
-              <div className="flex items-end gap-3">
-                <textarea id="chat-message" value={draft} onChange={(event) => setDraft(event.target.value.slice(0, 4000))}
-                  maxLength={4000} rows={2} placeholder="Write a message…" className="min-h-12 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] focus:ring-2 focus:ring-[var(--cdm-green)]" />
-                <button type="submit" disabled={(!draft.trim() && !attachment) || sending} className="rounded-xl bg-[var(--cdm-green)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{sending ? 'Sending…' : 'Send'}</button>
-              </div>
-              <div className="mt-1 flex justify-between text-xs text-slate-400"><span>Messages cannot be edited or deleted.</span><span>{draft.length}/4000</span></div>
-            </form> : <div className="border-t border-slate-100 bg-amber-50 px-4 py-3 text-sm text-amber-900">This conversation is read-only until an active shared placement resumes.</div>}
-          </> : <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-500">Choose an eligible contact to view the conversation.</div>}
-          {error && <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
-        </div>
-      </div>
+      {shell}
     </section>
   );
 }

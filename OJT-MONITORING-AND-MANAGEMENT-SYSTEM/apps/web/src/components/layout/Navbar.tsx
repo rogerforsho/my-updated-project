@@ -25,7 +25,8 @@ interface NavbarProps {
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard Overview',
   '/coordinator/approvals': 'Trainee Approvals',
-  '/coordinator/messages': 'Messages',
+  '/coordinator/messages': 'Chat',
+  '/coordinator/chat': 'Chat',
   '/coordinator/group-chat': 'Group Chat',
   '/coordinator/documents': 'Documents',
   '/coordinator/notifications': 'Notifications',

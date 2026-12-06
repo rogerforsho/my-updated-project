@@ -38,7 +38,7 @@ export default async function StaffNotificationInbox({ role, page = 1 }: { role:
   const notifications = result.data ?? [];
   const { count: unreadCount } = await supabase.from('notifications').select('notification_id', { count: 'exact', head: true })
     .eq('receiver_user_id', user.id).eq('status', 'unread').abortSignal(AbortSignal.timeout(12000));
-  const chatPath = role === 'Coordinator' ? '/coordinator/messages' : '/supervisor/messages';
+  const chatPath = role === 'Coordinator' ? '/coordinator/chat' : '/supervisor/messages';
 
   return <section className="mx-auto w-full max-w-4xl p-4 sm:p-6 lg:p-8 space-y-5">
     <header className="flex items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-900">Notifications</h1><p className="mt-1 text-sm text-slate-500">System updates for your account. Chat alerts open the related conversation.</p></div>
