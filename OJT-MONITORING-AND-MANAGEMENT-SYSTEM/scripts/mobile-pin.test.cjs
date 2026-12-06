@@ -106,7 +106,7 @@ test('the PIN is created once, and a password sign-in does not ask for it again'
 
 test('the app asks for the PIN again when the student returns after a short grace period', () => {
   const app = fs.readFileSync(path.join(__dirname, '../apps/mobile/App.tsx'), 'utf8');
-  assert.match(app, /const LOCK_AFTER_MS = 15_000/);
+  assert.match(app, /const LOCK_AFTER_MS = 60_000/);
   assert.match(app, /AppState\.addEventListener\('change'/);
   assert.match(app, /state === 'background'/);
   assert.match(app, /appState\.remove\(\)/);

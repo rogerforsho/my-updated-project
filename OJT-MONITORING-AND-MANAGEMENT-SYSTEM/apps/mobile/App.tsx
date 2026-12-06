@@ -18,7 +18,7 @@ import { useFonts } from 'expo-font';
 import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import { PlusJakartaSans_500Medium, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
 
-const LOCK_AFTER_MS = 15_000;
+const LOCK_AFTER_MS = 60_000;
 
 export default function App() {
   return <ThemeProvider><AppInner /></ThemeProvider>;
