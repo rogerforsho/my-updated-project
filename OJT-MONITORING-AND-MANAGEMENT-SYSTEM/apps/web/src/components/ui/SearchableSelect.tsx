@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Search, X } from '@/src/components/ui/Icons';
 import { filterOptions, nextEnabled, tabCounts, type SelectOption, type SelectTab } from './searchable-select-logic';
@@ -142,7 +143,7 @@ export function SearchableSelect<T extends SelectOption>({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full opacity-0" />
       )}
 
-      {open && pos && (
+      {open && pos && createPortal(
         <div
           ref={panelRef}
           style={{ position: 'fixed', left: pos.left, width: pos.width, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }), maxHeight: MAX_H }}
@@ -212,7 +213,8 @@ export function SearchableSelect<T extends SelectOption>({
           <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 px-3 py-2 text-xs text-slate-500">
             {footer ? footer({ shown: shown.length, tab: tabId }) : `${shown.length} result${shown.length === 1 ? '' : 's'}`}
           </div>
-        </div>
+        </div>,
+        document.body, // a transformed ancestor would otherwise offset position:fixed
       )}
     </div>
   );
