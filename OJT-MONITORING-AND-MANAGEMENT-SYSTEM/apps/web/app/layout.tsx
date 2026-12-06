@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Plus_Jakarta_Sans, Outfit } from "next/font/google";
 import ClientProviders from "@/src/components/providers/ClientProviders";
+import { DARK_ALLOWED_PATH } from "@/src/components/theme/theme-paths";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -100,7 +101,7 @@ export default async function RootLayout({
             __html: `
               try {
                 const t = localStorage.getItem('ojt_theme');
-                if (t === 'dark') {
+                if (t === 'dark' && new RegExp(${JSON.stringify(DARK_ALLOWED_PATH.source)}).test(location.pathname)) {
                   document.documentElement.classList.add('dark');
                 } else {
                   document.documentElement.classList.remove('dark');

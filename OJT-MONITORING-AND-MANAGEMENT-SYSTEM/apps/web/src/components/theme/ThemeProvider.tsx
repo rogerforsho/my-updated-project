@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { DARK_ALLOWED_PATH } from './theme-paths';
 
 type Theme = 'light' | 'dark';
 
@@ -16,20 +18,22 @@ const THEME_KEY = 'ojt_theme';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light');
+  const pathname = usePathname();
+  const darkAllowed = DARK_ALLOWED_PATH.test(pathname || '');
 
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_KEY) as Theme | null;
       if (savedTheme === 'dark' || savedTheme === 'light') {
         setThemeState(savedTheme);
-        applyTheme(savedTheme);
+        applyTheme(darkAllowed ? savedTheme : 'light');
       } else {
         applyTheme('light');
       }
     } catch {
       // fallback to light if localStorage is unavailable
     }
-  }, []);
+  }, [darkAllowed]);
 
   function applyTheme(newTheme: Theme) {
     if (typeof document === 'undefined') return;
@@ -43,7 +47,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   function setTheme(newTheme: Theme) {
     setThemeState(newTheme);
-    applyTheme(newTheme);
+    applyTheme(darkAllowed ? newTheme : 'light');
     try {
       localStorage.setItem(THEME_KEY, newTheme);
     } catch {
