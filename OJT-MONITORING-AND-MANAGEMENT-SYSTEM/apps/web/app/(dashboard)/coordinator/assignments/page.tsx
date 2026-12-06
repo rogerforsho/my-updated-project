@@ -14,6 +14,7 @@ import {
 } from '@/src/services/assignments';
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
+import { TraineePicker } from '@/src/components/coordinator/TraineePicker';
 import PlacementBasisCard from '@/src/components/coordinator/PlacementBasisCard';
 import { listCompanyBranches, getCompanyCapacity } from '@/src/services/companies';
 import {
@@ -806,19 +807,7 @@ export default function AssignmentsPage() {
           {/* Student */}
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Trainee</label>
-            <select
-              value={form.student_id}
-              onChange={e => setForm(f => ({ ...f, student_id: e.target.value }))}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] focus:border-[#0A3824]"
-              required
-            >
-              <option value="">Select trainee</option>
-              {students.map(s => (
-                <option key={s.student_id} value={s.student_id} disabled={s.has_active_assignment}>
-                  {s.is_gateway_cleared ? '✓' : '!'} {s.full_name} ({s.student_number} - {s.course}) {s.is_gateway_cleared ? '[CLEARED]' : `[INCOMPLETE: ${s.gateway_approved_count}/${GATEWAY_DOCUMENT_SPECS.length}]`}{s.has_active_assignment ? ' (Already Deployed)' : ''}
-                </option>
-              ))}
-            </select>
+            <TraineePicker students={students} value={form.student_id} onChange={id => setForm(f => ({ ...f, student_id: id }))} />
           </div>
 
           <div className="flex flex-col gap-1">
