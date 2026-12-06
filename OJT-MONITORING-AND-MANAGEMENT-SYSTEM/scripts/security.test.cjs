@@ -646,6 +646,8 @@ test('OJT Coordinator can reopen a completed placement with a reason, but not an
   assert.equal(fixture.tables.student_assignments[0].assignment_status, 'active');
   assert.equal(fixture.events.at(-1).action, 'ASSIGNMENT_REOPENED');
   assert.match(fixture.events.at(-1).details.reason, /too early/);
+  assert.match(fixture.tables.notifications?.at(-1)?.message ?? '', /reopened your placement.*too early/);
+  assert.equal(fixture.tables.notifications.at(-1).receiver_user_id, 'student-user');
 });
 
 test('web schedule insert persists the policy-normalized lunch interval', async () => {

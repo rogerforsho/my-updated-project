@@ -3,6 +3,7 @@
 import { getCoordinator } from '@/src/lib/actor';
 import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
+import { getServiceClient } from '@/src/lib/supabase/service';
 import { enforcePlacementBasis, loadApprovedPlacementForm } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
 import { checkClearanceStatus } from './certificates';
@@ -262,6 +263,17 @@ export async function reopenAssignment(assignment_id: string, reason: string): P
     actor_user_id: user.id, action: 'ASSIGNMENT_REOPENED', entity_type: 'student_assignment', entity_id: assignment_id,
     details: { status: 'active', reopened_from: 'completed', reason: why },
   });
+
+  // Tell the student why attendance is open again; a failed notice must not undo the reopen.
+  const { data: student } = await supabase.from('students').select('user_id').eq('student_id', row.student_id).maybeSingle();
+  if (student?.user_id) {
+    await getServiceClient().from('notifications').insert({
+      receiver_user_id: student.user_id,
+      message: `Your OJT Coordinator reopened your placement, so you can log attendance again. Reason: ${why}`,
+      status: 'unread',
+      notification_date: new Date().toISOString(),
+    });
+  }
   return { data: null, error: null };
 }
 
