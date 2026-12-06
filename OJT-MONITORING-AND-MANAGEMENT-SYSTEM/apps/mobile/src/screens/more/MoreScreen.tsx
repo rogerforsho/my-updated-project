@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import type { StudentStackParamList } from '../../navigation/types';
-import { type } from '../../theme';
+import { useTheme, type Theme } from '../../themeContext';
 
 const ROWS: { route: Exclude<keyof StudentStackParamList, 'Tabs'>; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { route: 'Evaluations', label: 'Results', icon: 'star-outline' },
@@ -15,6 +15,8 @@ const ROWS: { route: Exclude<keyof StudentStackParamList, 'Tabs'>; label: string
 
 export default function MoreScreen() {
   const insets = useSafeAreaInsets();
+  const t = useTheme();
+  const s = makeStyles(t);
   const navigation = useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
@@ -29,9 +31,9 @@ export default function MoreScreen() {
             accessibilityRole="button"
             accessibilityLabel={row.label}
           >
-            <Ionicons name={row.icon} size={22} color="#0A3824" />
+            <Ionicons name={row.icon} size={22} color={t.accent} />
             <Text style={s.label}>{row.label}</Text>
-            <Ionicons name="chevron-forward" size={18} color="#7A887D" />
+            <Ionicons name="chevron-forward" size={18} color={t.muted} />
           </TouchableOpacity>
         ))}
       </View>
@@ -39,11 +41,11 @@ export default function MoreScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2', paddingHorizontal: 20 },
-  title: { ...type.title, paddingTop: 16, paddingBottom: 16 },
-  card: { backgroundColor: '#FFFEFB', borderRadius: 20, borderWidth: 1, borderColor: '#DCE5DB', overflow: 'hidden' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg, paddingHorizontal: 20 },
+  title: { fontSize: 28, fontWeight: '800', color: t.ink, paddingTop: 16, paddingBottom: 16 },
+  card: { backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.line, overflow: 'hidden' },
   row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
-  rowDivider: { borderTopWidth: 1, borderTopColor: '#EEF2ED' },
-  label: { flex: 1, fontSize: 16, fontWeight: '600', color: '#0A3824' },
+  rowDivider: { borderTopWidth: 1, borderTopColor: t.line },
+  label: { flex: 1, fontSize: 16, fontWeight: '600', color: t.ink },
 });

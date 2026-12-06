@@ -1,7 +1,9 @@
 import { clearAttendanceIdentity } from './src/lib/attendanceCache';
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, AppState } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import { ThemeProvider, useTheme } from './src/themeContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { supabase } from './src/lib/supabase';
 import AuthNavigator from './src/navigation/AuthNavigator';
@@ -19,6 +21,12 @@ import { PlusJakartaSans_500Medium, PlusJakartaSans_700Bold } from '@expo-google
 const LOCK_AFTER_MS = 15_000;
 
 export default function App() {
+  return <ThemeProvider><AppInner /></ThemeProvider>;
+}
+
+function AppInner() {
+  const theme = useTheme();
+  const navTheme = { ...(theme.isDark ? DarkTheme : DefaultTheme), colors: { ...(theme.isDark ? DarkTheme : DefaultTheme).colors, background: theme.bg, card: theme.surface, text: theme.text, border: theme.line, primary: theme.accent } };
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [gate, setGate] = useState<'setup' | 'unlock' | 'open'>('open');
@@ -88,12 +96,13 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       {loading || !(fontsLoaded || fontError) ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#0A3824" />
+        <View style={[styles.loading, { backgroundColor: theme.bg }]}>
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : (
-        <NavigationContainer>
+        <NavigationContainer theme={navTheme}>
           {user && user.account_status === 'active' && user.role === 'Student' && !user.must_change_password && gate !== 'open'
             ? <PinScreen userId={user.user_id} mode={gate} name={user.full_name} email={user.email} onExit={async () => { await signOut({ forgetDevice: true }); }} onUnlock={async () => {
               setUnlocked(true);
