@@ -56,7 +56,7 @@ export function TargetHoursPanel() {
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Target Hours
               <input type="number" min={1} max={840} step={1} value={draft[r.course] ?? ''} onChange={(e) => setDraft({ ...draft, [r.course]: e.target.value })} className={input} />
             </label>
-            <button type="button" disabled={busy === r.course} onClick={() => save(r)} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" disabled={busy === r.course} onClick={() => save(r)} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               {r.confirmed_at ? 'Save' : 'Confirm'}
             </button>
           </li>

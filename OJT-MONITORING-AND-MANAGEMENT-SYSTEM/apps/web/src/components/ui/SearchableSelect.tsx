@@ -116,7 +116,7 @@ export function SearchableSelect<T extends SelectOption>({
         disabled={disabled}
         onClick={() => (open ? close() : openPanel())}
         onKeyDown={(e) => { if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) { e.preventDefault(); openPanel(); } }}
-        className="flex w-full items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-left text-sm outline-none transition-colors focus:ring-2 focus:ring-[#0A3824] focus:border-[#0A3824] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex w-full items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-left text-sm outline-none transition-colors focus:ring-2 focus:ring-[var(--cdm-green)] focus:border-[var(--cdm-green)] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {selected ? (
           <>
@@ -166,7 +166,7 @@ export function SearchableSelect<T extends SelectOption>({
                 aria-controls={`${id}-list`}
                 aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
                 autoComplete="off"
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-8 pr-3 text-sm outline-none focus:border-[#0A3824] focus:ring-1 focus:ring-[#0A3824]"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--cdm-green)] focus:ring-1 focus:ring-[var(--cdm-green)]"
               />
             </div>
             {tabs && (
@@ -204,7 +204,7 @@ export function SearchableSelect<T extends SelectOption>({
                   {o.disabled && o.disabledReason && <span className="sr-only">{o.disabledReason}</span>}
                 </div>
                 {trailing?.(o)}
-                {o.value === value && <Check className="h-4 w-4 shrink-0 text-[#0A3824]" aria-hidden="true" />}
+                {o.value === value && <Check className="h-4 w-4 shrink-0 text-[var(--cdm-green)]" aria-hidden="true" />}
               </li>
             ))}
           </ul>

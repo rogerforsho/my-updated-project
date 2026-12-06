@@ -82,7 +82,7 @@ export function NonWorkingDaysPanel({ mode, departments = [] }: { mode: 'admin' 
             {scope === 'company' && <div className="w-64"><CompanyPicker value={companyId} onChange={(id) => setCompanyId(id)} /></div>}
           </>
         )}
-        <button type="submit" disabled={busy || (scope === 'company' && !companyId)} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add date</button>
+        <button type="submit" disabled={busy || (scope === 'company' && !companyId)} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add date</button>
       </form>
       {msg && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
 

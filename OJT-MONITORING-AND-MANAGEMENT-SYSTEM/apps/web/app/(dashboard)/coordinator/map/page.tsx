@@ -133,7 +133,7 @@ export default function PlacementMapPage() {
 
     {failed.length > 0 && <div className="mt-3 rounded-xl border bg-white p-4">
       <h2 className="text-sm font-bold text-slate-900">Could not place on the map</h2>
-      <p className="mt-0.5 text-xs text-slate-500">The address was not found, or matched a place too far from the school. Review these on the <Link href="/coordinator/company-requests" className="font-semibold text-emerald-800 underline">Requests</Link> page.</p>
+      <p className="mt-0.5 text-xs text-slate-500">The address was not found, or matched a place too far from the school. Review these on the <Link href="/coordinator/company-requests" className="font-semibold text-[var(--cdm-green)] underline">Requests</Link> page.</p>
       <ul className="mt-2 space-y-1 text-sm text-slate-600">{failed.map((r) =>
         <li key={r.request_id}><b>{r.requested_company_name}</b> · {r.branch_address || r.company_address}</li>)}</ul>
     </div>}

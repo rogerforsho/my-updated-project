@@ -22,3 +22,17 @@ test('advisor screens use the department theme, not fixed teal/emerald', () => {
     assert.doesNotMatch(read(f), /teal-|emerald-|#0A3824/, f);
   }
 });
+
+test('coordinator brand surfaces use the department theme, not fixed teal/hex green', () => {
+  for (const f of [
+    'src/components/coordinator/TargetHoursPanel.tsx',
+    'src/components/SupervisorInvitesPanel.tsx',
+    'src/components/chat/ChatWorkspace.tsx',
+    'src/components/chat/GroupChatWorkspace.tsx',
+    'app/(dashboard)/coordinator/approvals/page.tsx',
+    'app/(dashboard)/coordinator/evaluations/page.tsx',
+    'app/(dashboard)/coordinator/supervisor-evaluations/page.tsx',
+  ]) {
+    assert.doesNotMatch(read(f), /teal-|#0A3824|#092E1D/, f);
+  }
+});

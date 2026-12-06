@@ -75,17 +75,17 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview }:
                   <button
                     onClick={() => onOpen(r.file_path, r.report_id)}
                     disabled={openingDocId === r.report_id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-[#0A3824] border border-emerald-200 hover:bg-emerald-100 text-xs font-bold transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] hover:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-xs font-bold transition-all cursor-pointer"
                   >
                     {openingDocId === r.report_id ? 'Opening...' : 'View Document'}
                   </button>
                 </td>
                 <td className="px-5 py-4 text-xs">
                   {r.supervisor_feedback || r.supervisor_decision ? (
-                    <div className="bg-emerald-50/70 border border-emerald-200 p-2 rounded-lg max-w-xs">
-                      {r.supervisor_decision && <p className="font-bold uppercase text-emerald-900">{r.supervisor_decision}</p>}
-                      <p className="text-emerald-900 font-semibold">{r.supervisor_feedback}</p>
-                      <span className="text-xs text-emerald-700 block mt-1">
+                    <div className="bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] p-2 rounded-lg max-w-xs">
+                      {r.supervisor_decision && <p className="font-bold uppercase text-[var(--cdm-green)]">{r.supervisor_decision}</p>}
+                      <p className="text-[var(--cdm-green)] font-semibold">{r.supervisor_feedback}</p>
+                      <span className="text-xs text-[var(--cdm-green)] block mt-1">
                         Decision recorded {r.supervisor_decided_at ? new Date(r.supervisor_decided_at).toLocaleDateString() : ''}
                       </span>
                     </div>
@@ -106,7 +106,7 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview }:
                   {isCoordinatorReviewType(r.report_type) ? <Button
                     variant="ghost"
                     onClick={() => onReview(r)}
-                    className="text-xs font-bold text-[#0A3824] hover:bg-emerald-50 cursor-pointer"
+                    className="text-xs font-bold text-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] cursor-pointer"
                   >
                     Review gateway document
                   </Button> : <span className="text-xs text-slate-500">{r.report_type.toLowerCase().includes('incident') ? 'Coordinator follow-up' : describeReportType(r.report_type).reviewer === 'Supervisor' ? 'Reviewed by HTE Supervisor' : 'Progress tracking'}</span>}
@@ -241,7 +241,7 @@ export default function CoordinatorSubmissionsPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">Requirement & Document Submissions</h1>
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-[#0A3824]">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]">
               CdM Practicum
             </span>
           </div>
@@ -263,7 +263,7 @@ export default function CoordinatorSubmissionsPage() {
             <span>Student Requirements</span>
             {complianceData && complianceData.needs_review > 0 && (
               <span className={`px-1.5 py-0.5 rounded-full text-xs font-black ${
-                activeTab === 'compliance' ? 'bg-[var(--cdm-sand)] text-[#0A3824]' : 'bg-rose-500 text-white'
+                activeTab === 'compliance' ? 'bg-[var(--cdm-sand)] text-[var(--cdm-green)]' : 'bg-rose-500 text-white'
               }`}>
                 {complianceData.needs_review}
               </span>
@@ -280,7 +280,7 @@ export default function CoordinatorSubmissionsPage() {
             <span>Document Review Feed</span>
             {totalReports > 0 && (
               <span className={`px-1.5 py-0.5 rounded-full text-xs font-black ${
-                activeTab === 'feed' ? 'bg-[var(--cdm-sand)] text-[#0A3824]' : 'bg-slate-300 text-slate-700'
+                activeTab === 'feed' ? 'bg-[var(--cdm-sand)] text-[var(--cdm-green)]' : 'bg-slate-300 text-slate-700'
               }`}>
                 {totalReports}
               </span>
@@ -381,7 +381,7 @@ export default function CoordinatorSubmissionsPage() {
               <Button
                 onClick={() => submitDecision('approved')}
                 loading={submittingAction}
-                className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold"
+                className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold"
               >
                 Approve & Sign Off
               </Button>
@@ -398,7 +398,7 @@ export default function CoordinatorSubmissionsPage() {
               Student Number: <span className="font-mono">{reviewingReport?.students?.student_number}</span> ({reviewingReport?.students?.course})
             </p>
             {reviewingReport?.supervisor_feedback && (
-              <p className="text-emerald-800 font-semibold pt-1 border-t border-slate-200">
+              <p className="text-[var(--cdm-green)] font-semibold pt-1 border-t border-slate-200">
                 Mentor Endorsement: {reviewingReport.supervisor_feedback}
               </p>
             )}
@@ -431,7 +431,7 @@ export default function CoordinatorSubmissionsPage() {
               onChange={e => setReviewRemarks(e.target.value)}
               placeholder="Add feedback, reasons for revision, or clearance acknowledgement..."
               rows={3}
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+              className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
             />
           </div>
         </div>

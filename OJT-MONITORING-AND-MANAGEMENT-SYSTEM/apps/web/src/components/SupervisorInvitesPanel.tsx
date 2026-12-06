@@ -114,7 +114,7 @@ export function SupervisorInvitesPanel() {
             </select>
           </label>
           <div className="w-64"><CompanyPicker value={companyId} onChange={(id) => setCompanyId(id)} /></div>
-          <button type="submit" disabled={busy || !companyId} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Create link</button>
+          <button type="submit" disabled={busy || !companyId} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Create link</button>
         </form>
       )}
       {link && (

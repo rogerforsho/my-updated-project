@@ -210,7 +210,7 @@ export default function CoordinatorApprovalsPage() {
               loading={batchLoading}
               disabled={loading || !!actionLoading || rejectSubmitting || !!error || selectedIds.length === 0}
               title={selectedIds.length === 0 ? 'Tick the registrations you have verified first' : undefined}
-              className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-white shadow-sm font-medium text-xs sm:text-sm px-4 py-2"
+              className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white shadow-sm font-medium text-xs sm:text-sm px-4 py-2"
             >
               Approve Selected ({selectedIds.length})
             </Button>
@@ -230,7 +230,7 @@ export default function CoordinatorApprovalsPage() {
             onClick={() => { requestRef.current++; setSelectedIds([]); setPage(1); setCourseFilter(c); }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
               courseFilter === c
-                ? 'bg-[#092E1D] text-white shadow-sm'
+                ? 'bg-[var(--cdm-green)] text-white shadow-sm'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -271,7 +271,7 @@ export default function CoordinatorApprovalsPage() {
                       type="checkbox"
                       checked={selectedIds.length === filteredStudents.length && filteredStudents.length > 0}
                       onChange={toggleSelectAll}
-                      className="rounded border-slate-300 text-[#0A3824] focus:ring-[#0A3824]"
+                      className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)]"
                     />
                   </th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Student</th>
@@ -287,13 +287,13 @@ export default function CoordinatorApprovalsPage() {
                 {filteredStudents.map(student => {
                   const isSelected = selectedIds.includes(student.user_id);
                   return (
-                    <tr key={student.user_id} className={`hover:bg-slate-50/60 transition-colors ${isSelected ? 'bg-emerald-50/30' : ''}`}>
+                    <tr key={student.user_id} className={`hover:bg-slate-50/60 transition-colors ${isSelected ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)]' : ''}`}>
                       <td className="px-4 py-4">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectOne(student.user_id)}
-                          className="rounded border-slate-300 text-[#0A3824] focus:ring-[#0A3824]"
+                          className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)]"
                         />
                       </td>
                       <td className="px-5 py-4">
@@ -319,7 +319,7 @@ export default function CoordinatorApprovalsPage() {
                               course: student.course,
                               yearLevel: student.year_level,
                             })}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] hover:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] transition-colors cursor-pointer"
                           >
                             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" /> Inspect ID
                           </button>
@@ -341,7 +341,7 @@ export default function CoordinatorApprovalsPage() {
                           <Button
                             onClick={() => handleAction(student.user_id, 'active')}
                             loading={actionLoading === student.user_id}
-                            className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-white text-xs px-3 py-1.5"
+                            className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white text-xs px-3 py-1.5"
                           >
                             Approve
                           </Button>
@@ -365,7 +365,7 @@ export default function CoordinatorApprovalsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-slate-600 pb-2 border-b border-slate-100">
               <span className="font-mono font-semibold">Student No: {viewingId.number}</span>
-              <span className="font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">{viewingId.course} • {yearLabel(viewingId.yearLevel)}</span>
+              <span className="font-semibold px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{viewingId.course} • {yearLabel(viewingId.yearLevel)}</span>
             </div>
 
             <div className="w-full max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
@@ -388,8 +388,8 @@ export default function CoordinatorApprovalsPage() {
 
             <div className="flex justify-between items-center pt-2 text-xs text-slate-500">
               <div className="flex gap-3">
-                <a href={viewingId.frontUrl} target="_blank" rel="noreferrer" className="text-[#0A3824] font-semibold hover:underline">Open front</a>
-                {viewingId.backUrl && <a href={viewingId.backUrl} target="_blank" rel="noreferrer" className="text-[#0A3824] font-semibold hover:underline">Open back</a>}
+                <a href={viewingId.frontUrl} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] font-semibold hover:underline">Open front</a>
+                {viewingId.backUrl && <a href={viewingId.backUrl} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] font-semibold hover:underline">Open back</a>}
               </div>
               <Button variant="ghost" onClick={() => setViewingId(null)}>
                 Close Preview
@@ -429,7 +429,7 @@ export default function CoordinatorApprovalsPage() {
                 onChange={e => setRejectionReason(e.target.value)}
                 placeholder="e.g., Unclear student ID photo, student number mismatch, or unverified enrollment. Please re-register with a clear copy of your CdM ID."
                 rows={3}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
                 required
               />
               <p className="text-xs text-slate-500">At least {MIN_REJECTION_REASON} characters. The student receives this so they know what to fix.</p>

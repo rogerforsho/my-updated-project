@@ -90,11 +90,11 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
     pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard';
 
   const roleColor: Record<string, string> = {
-    Student: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
-    Coordinator: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
-    Supervisor: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
-    Advisor: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
-    Admin: 'text-emerald-800 bg-emerald-50 dark:text-emerald-200 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-700/50',
+    Student: 'text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:text-[var(--cdm-green-light)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]',
+    Coordinator: 'text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:text-[var(--cdm-green-light)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]',
+    Supervisor: 'text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:text-[var(--cdm-green-light)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]',
+    Advisor: 'text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:text-[var(--cdm-green-light)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]',
+    Admin: 'text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:text-[var(--cdm-green-light)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]',
   };
   const roleBadgeStyle = roleColor[user.role] || 'text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
 
@@ -145,13 +145,13 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-expanded={dropdownOpen}
             aria-haspopup="true"
-            className="flex items-center gap-2.5 p-1 sm:pr-2.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-[#0A3824]/20 dark:focus:ring-emerald-500/20"
+            className="flex items-center gap-2.5 p-1 sm:pr-2.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)]/20 dark:focus:ring-[var(--cdm-green)]"
           >
-            <div className="w-8 h-8 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-xs flex items-center justify-center border border-emerald-900/30">
+            <div className="w-8 h-8 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-xs flex items-center justify-center border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
               {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
             </div>
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-[#0A3824] dark:group-hover:text-emerald-400 transition-colors truncate max-w-[130px] leading-tight">
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-[var(--cdm-green)] dark:group-hover:text-[var(--cdm-green)] transition-colors truncate max-w-[130px] leading-tight">
                 {user.full_name}
               </span>
               <span className={`text-xs font-bold px-1.5 py-0.2 rounded-md border inline-block mt-0.5 w-fit ${roleBadgeStyle}`}>
@@ -167,7 +167,7 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
               {/* Profile Card Summary Header */}
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-sm flex items-center justify-center shrink-0 border border-emerald-900/30">
+                  <div className="w-10 h-10 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-sm flex items-center justify-center shrink-0 border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                     {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
                   </div>
                   <div className="min-w-0 flex-1">

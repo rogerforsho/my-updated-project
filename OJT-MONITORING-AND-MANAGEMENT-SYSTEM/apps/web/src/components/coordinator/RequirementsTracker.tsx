@@ -111,11 +111,11 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           <div className="relative flex-1">
             <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name or student number..." aria-label="Search students"
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0A3824]" />
+              className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)]" />
             <Search className="absolute left-3 top-2.5 text-slate-400 w-4 h-4 shrink-0" aria-hidden="true" />
           </div>
           <select value={program} onChange={e => setProgram(e.target.value)} aria-label="Filter by program"
-            className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0A3824] cursor-pointer">
+            className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)] cursor-pointer">
             <option value="all">All Programs</option>
             {programOptions.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
@@ -126,7 +126,7 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
 
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center py-20 text-slate-400">
-          <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3" />
+          <div className="w-8 h-8 border-3 border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-sm font-semibold text-slate-700">Loading student requirements...</p>
         </div>
       ) : shown.length === 0 ? (
@@ -148,7 +148,7 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
                     <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">{student.student_number} • {programForCourse(student.course) ?? student.course} (Yr {student.year_level})</p>
                     <p className="text-xs text-slate-500 mt-0.5 truncate">{student.target_company ? `Company: ${student.target_company}` : 'Company: not chosen yet'}</p>
                   </div>
-                  <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-black border ${student.is_cleared ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                  <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-black border ${student.is_cleared ? 'bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
                     {student.is_cleared && approved < 4 ? 'Cleared' : `${approved}/4 Approved`}
                   </span>
                 </div>
@@ -244,7 +244,7 @@ function DocRow({ index, name, state, date, remarks, reportId, filePath, busy, r
       {state === 'locked' && <p className="text-xs text-slate-400">Opens after the earlier steps are approved.</p>}
       {filePath && reportId && (
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => onOpenFile(filePath)} className="px-2.5 py-1 rounded text-xs font-bold bg-white text-[#0A3824] border border-slate-300 hover:bg-slate-50 cursor-pointer">View PDF</button>
+          <button onClick={() => onOpenFile(filePath)} className="px-2.5 py-1 rounded text-xs font-bold bg-white text-[var(--cdm-green)] border border-slate-300 hover:bg-slate-50 cursor-pointer">View PDF</button>
           {state === 'for_review' && !rejecting && (
             <>
               <Button size="sm" loading={busy} onClick={() => onDecide(reportId, 'approved')}>Approve</Button>
@@ -257,7 +257,7 @@ function DocRow({ index, name, state, date, remarks, reportId, filePath, busy, r
         <div className="space-y-2">
           <label className="text-xs font-bold text-slate-700 uppercase tracking-wider" htmlFor={`reject-${reportId}`}>Remarks for the student (required)</label>
           <textarea id={`reject-${reportId}`} value={remarksDraft} onChange={e => setRemarksDraft(e.target.value)} rows={2} autoFocus
-            placeholder="What should the student fix?" className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]" />
+            placeholder="What should the student fix?" className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]" />
           <div className="flex gap-2">
             <Button size="sm" variant="destructive" loading={busy} onClick={() => onDecide(reportId, 'rejected')}>Confirm reject</Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={onCancelReject}>Cancel</Button>

@@ -76,7 +76,7 @@ export default function BranchesPage() {
         <input required type="number" min={-180} max={180} step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} placeholder="Longitude" className="rounded-lg border p-2.5" />
         <input required type="number" min={30} max={50} value={form.radius} onChange={(e) => setForm({ ...form, radius: e.target.value })} aria-label="Geofence radius in meters" className="rounded-lg border p-2.5" />
       </div>
-      <button disabled={saving} className="mt-4 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Add branch'}</button>
+      <button disabled={saving} className="mt-4 rounded-lg bg-[var(--cdm-green)] px-4 py-2 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Add branch'}</button>
       {!!error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {!!success && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
     </form>}

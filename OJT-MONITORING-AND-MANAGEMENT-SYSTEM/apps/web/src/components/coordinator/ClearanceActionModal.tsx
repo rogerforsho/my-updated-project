@@ -94,7 +94,7 @@ export default function ClearanceActionModal({
         onClick={handleOpen}
         className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
           completedHours >= requiredHours
-            ? 'bg-[var(--cdm-green)] text-[var(--cdm-sand)] hover:bg-[#092E1D] shadow-xs'
+            ? 'bg-[var(--cdm-green)] text-[var(--cdm-sand)] hover:bg-[var(--cdm-green-light)] shadow-xs'
             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
         }`}
       >
@@ -116,7 +116,7 @@ export default function ClearanceActionModal({
                 onClick={handleIssue}
                 loading={issuing}
                 disabled={!validFinalGrade || !validFinalizationDetails}
-                className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold shadow-md"
+                className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold shadow-md"
               >
                 {finalGradeNumber <= 3 ? 'Save Passing Grade & Finalize' : 'Save Failing Grade'}
               </Button>
@@ -139,23 +139,23 @@ export default function ClearanceActionModal({
                 Student ID: <span className="font-mono text-slate-900 font-bold">{clearance.student_number}</span> • Program: <strong className="text-slate-900">{clearance.course}</strong>
               </p>
               <p className="text-slate-500 font-medium">
-                Rendered Hours: <span className="font-bold text-[#0A3824]">{clearance.completed_hours.toFixed(1)}</span> / {clearance.required_hours} Hours
+                Rendered Hours: <span className="font-bold text-[var(--cdm-green)]">{clearance.completed_hours.toFixed(1)}</span> / {clearance.required_hours} Hours
               </p>
             </div>
 
             {/* 3 Clearance Pillars Checklist */}
             <div className="space-y-2.5">
               <h4 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#0A3824]" /> Institutional Clearance Gateways
+                <Shield className="w-3.5 h-3.5 text-[var(--cdm-green)]" /> Institutional Clearance Gateways
               </h4>
 
               {/* Pillar 1 */}
               <div className={`p-3 rounded-xl border flex items-center justify-between ${
-                clearance.hours_met ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'
+                clearance.hours_met ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}>
                 <div className="flex items-center gap-2.5">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                    clearance.hours_met ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600'
+                    clearance.hours_met ? 'bg-[var(--cdm-green)] text-white' : 'bg-slate-300 text-slate-600'
                   }`}>
                     {clearance.hours_met ? <Check className="w-3 h-3 stroke-[3]" /> : <Clock className="w-3 h-3" />}
                   </div>
@@ -165,18 +165,18 @@ export default function ClearanceActionModal({
                   </div>
                 </div>
 
-                <Badge className={clearance.hours_met ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}>
+                <Badge className={clearance.hours_met ? 'bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-200 text-slate-700'}>
                   {clearance.hours_met ? 'Completed' : 'Incomplete'}
                 </Badge>
               </div>
 
               {/* Pillar 2 */}
               <div className={`p-3 rounded-xl border flex items-center justify-between ${
-                clearance.final_report_approved ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'
+                clearance.final_report_approved ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}>
                 <div className="flex items-center gap-2.5">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                    clearance.final_report_approved ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600'
+                    clearance.final_report_approved ? 'bg-[var(--cdm-green)] text-white' : 'bg-slate-300 text-slate-600'
                   }`}>
                     {clearance.final_report_approved ? <Check className="w-3 h-3 stroke-[3]" /> : <FileText className="w-3 h-3" />}
                   </div>
@@ -185,18 +185,18 @@ export default function ClearanceActionModal({
                     <p className="text-xs text-slate-500">Approved by OJT Practicum Faculty</p>
                   </div>
                 </div>
-                <Badge className={clearance.final_report_approved ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}>
+                <Badge className={clearance.final_report_approved ? 'bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-200 text-slate-700'}>
                   {clearance.final_report_approved ? 'Approved' : 'Pending'}
                 </Badge>
               </div>
 
               {/* Pillar 3: student's evaluation of the HTE */}
               <div className={`p-3 rounded-xl border flex items-center justify-between ${
-                clearance.hte_evaluation_submitted ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'
+                clearance.hte_evaluation_submitted ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}>
                 <div className="flex items-center gap-2.5">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                    clearance.hte_evaluation_submitted ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600'
+                    clearance.hte_evaluation_submitted ? 'bg-[var(--cdm-green)] text-white' : 'bg-slate-300 text-slate-600'
                   }`}>
                     {clearance.hte_evaluation_submitted ? <Check className="w-3 h-3 stroke-[3]" /> : <FileText className="w-3 h-3" />}
                   </div>
@@ -205,18 +205,18 @@ export default function ClearanceActionModal({
                     <p className="text-xs text-slate-500">Submitted by the student after the Required Hours</p>
                   </div>
                 </div>
-                <Badge className={clearance.hte_evaluation_submitted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}>
+                <Badge className={clearance.hte_evaluation_submitted ? 'bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-200 text-slate-700'}>
                   {clearance.hte_evaluation_submitted ? 'Submitted' : 'Awaiting'}
                 </Badge>
               </div>
 
               {/* Pillar 4 */}
               <div className={`p-3 rounded-xl border flex items-center justify-between ${
-                clearance.evaluation_passed ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700'
+                clearance.evaluation_passed ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}>
                 <div className="flex items-center gap-2.5">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                    clearance.evaluation_passed ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600'
+                    clearance.evaluation_passed ? 'bg-[var(--cdm-green)] text-white' : 'bg-slate-300 text-slate-600'
                   }`}>
                     {clearance.evaluation_passed ? <Check className="w-3 h-3 stroke-[3]" /> : <Award className="w-3 h-3" />}
                   </div>
@@ -227,14 +227,14 @@ export default function ClearanceActionModal({
                     </p>
                   </div>
                 </div>
-                <Badge className={clearance.evaluation_passed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}>
+                <Badge className={clearance.evaluation_passed ? 'bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]' : 'bg-slate-200 text-slate-700'}>
                   {clearance.evaluation_appeal_pending ? 'Appeal pending' : clearance.evaluation_passed ? `${clearance.evaluation_score}% passed` : 'Awaiting'}
                 </Badge>
               </div>
             </div>
 
             {!issuedCode && isEligible && !readOnly && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
+              <div className="rounded-xl border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] p-4 space-y-2">
                 <Input
                   label="Final OJT Grade (institutional scale)"
                   type="number"
@@ -264,15 +264,15 @@ export default function ClearanceActionModal({
             )}
 
             {!issuedCode && clearance.final_grade !== null && (
-              <p className={`rounded-lg border p-3 text-xs ${clearance.final_grade <= 3 ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+              <p className={`rounded-lg border p-3 text-xs ${clearance.final_grade <= 3 ? 'border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)]' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
                 Recorded final grade: <strong>{clearance.final_grade.toFixed(2)}</strong>{clearance.final_grade <= 3 ? ' — passing; completion is ready to finalize.' : ' — failing; OJT remains incomplete.'}
               </p>
             )}
 
             {/* Issued Certificate Details */}
             {issuedCode && (
-              <div className="p-3.5 bg-[#FAF8F5] border-2 border-[#0A3824] rounded-xl text-center space-y-2">
-                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#0A3824]">
+              <div className="p-3.5 bg-[#FAF8F5] border-2 border-[var(--cdm-green)] rounded-xl text-center space-y-2">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--cdm-green)]">
                   <Award className="w-4 h-4" /> Official Certificate of Completion Issued
                 </div>
                 <p className="font-mono text-sm font-extrabold text-slate-900 tracking-wider">
@@ -285,7 +285,7 @@ export default function ClearanceActionModal({
                   href={`/verify-certificate/${issuedCode}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-[#0A3824] font-bold underline block"
+                  className="text-xs text-[var(--cdm-green)] font-bold underline block"
                 >
                   Open Tamper-Proof Public Verification Portal →
                 </a>

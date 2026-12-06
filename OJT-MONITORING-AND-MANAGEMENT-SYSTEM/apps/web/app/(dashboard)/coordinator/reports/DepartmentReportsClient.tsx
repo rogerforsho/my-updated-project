@@ -187,7 +187,7 @@ export default function DepartmentReportsClient({
           </button>
           <button
             onClick={exportCSV}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-[var(--cdm-green)] text-white hover:bg-[#092E1D] shadow-sm transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-[var(--cdm-green)] text-white hover:bg-[var(--cdm-green-light)] shadow-sm transition-all cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-[var(--cdm-sand)]" />
             Export CSV
@@ -206,7 +206,7 @@ export default function DepartmentReportsClient({
               <p className="text-2xl font-bold tabular-nums text-slate-900 mt-1">{deptMetrics.total}</p>
               <p className="text-xs text-slate-400 mt-0.5">Active senior cohort</p>
             </div>
-            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
           </CardContent>
@@ -216,12 +216,12 @@ export default function DepartmentReportsClient({
           <CardContent className="p-5 flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-slate-400">Active In Field</p>
-              <p className="text-2xl font-bold tabular-nums text-[#0A3824] mt-1">
+              <p className="text-2xl font-bold tabular-nums text-[var(--cdm-green)] mt-1">
                 {isICSView ? summary.ics.bsit.active + summary.ics.bscpe.active : summary.ibe.bsbaHrm.active + summary.ibe.bsEntrep.active}
               </p>
               <p className="text-xs text-slate-400 mt-0.5">Practicum in progress</p>
             </div>
-            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center">
               <Building2 className="w-5 h-5" />
             </div>
           </CardContent>
@@ -234,7 +234,7 @@ export default function DepartmentReportsClient({
               <p className="text-2xl font-bold tabular-nums text-emerald-600 mt-1">{deptMetrics.completed}</p>
               <p className="text-xs text-slate-400 mt-0.5">Completed required practicum hours</p>
             </div>
-            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-emerald-700 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center">
               <GraduationCap className="w-5 h-5" />
             </div>
           </CardContent>
@@ -247,7 +247,7 @@ export default function DepartmentReportsClient({
               <p className="text-2xl font-bold tabular-nums text-slate-900 mt-1">{deptMetrics.hours.toFixed(1)}</p>
               <p className="text-xs text-slate-400 mt-0.5">Verified Industry Hours</p>
             </div>
-            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center">
               <Timer className="w-5 h-5" />
             </div>
           </CardContent>
@@ -264,7 +264,7 @@ export default function DepartmentReportsClient({
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center shrink-0">
                       <Laptop className="w-5 h-5" />
                     </div>
                     <div>
@@ -302,7 +302,7 @@ export default function DepartmentReportsClient({
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center shrink-0">
                       <Cpu className="w-5 h-5" />
                     </div>
                     <div>
@@ -342,7 +342,7 @@ export default function DepartmentReportsClient({
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center shrink-0">
                       <Briefcase className="w-5 h-5" />
                     </div>
                     <div>
@@ -380,7 +380,7 @@ export default function DepartmentReportsClient({
               <CardHeader className="p-5 pb-3">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[#0A3824] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/90 text-[var(--cdm-green)] flex items-center justify-center shrink-0">
                       <TrendingUp className="w-5 h-5" />
                     </div>
                     <div>
@@ -499,14 +499,14 @@ export default function DepartmentReportsClient({
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 aria-label="Search trainees or companies"
-                className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#0A3824] w-48 sm:w-64"
+                className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[var(--cdm-green)] w-48 sm:w-64"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
               aria-label="Filter by progress status"
-              className="py-1.5 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#0A3824]"
+              className="py-1.5 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-1 focus:ring-[var(--cdm-green)]"
             >
               <option value="ALL">All Statuses</option>
               <option value="completed">Completed</option>
@@ -544,7 +544,7 @@ export default function DepartmentReportsClient({
                         <p className="text-xs text-slate-400 font-mono mt-0.5">{s.student_number}</p>
                       </td>
                       <td className="px-5 py-4">
-                        <Badge variant="outline" className="text-xs font-bold text-[#0A3824] bg-emerald-50/50 border-emerald-200">
+                        <Badge variant="outline" className="text-xs font-bold text-[var(--cdm-green)] bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                           {s.course}
                         </Badge>
                       </td>
@@ -559,7 +559,7 @@ export default function DepartmentReportsClient({
                         <div className="w-24 h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1.5">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              s.percentage >= 100 ? 'bg-emerald-500' : 'bg-[var(--cdm-green)]'
+                              s.percentage >= 100 ? 'bg-[var(--cdm-green-light)]' : 'bg-[var(--cdm-green)]'
                             }`}
                             style={{ width: `${s.percentage}%` }}
                           />
@@ -569,7 +569,7 @@ export default function DepartmentReportsClient({
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
                             s.progress_status === 'completed'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]'
                               : s.progress_status === 'in_progress'
                               ? 'bg-amber-50 text-amber-700 border border-amber-200'
                               : 'bg-slate-100 text-slate-600 border border-slate-200'

@@ -70,7 +70,7 @@ export default function CoordinatorDocuments({ departments, students, documents 
         <p className="mt-1 text-sm text-slate-500">Send a PDF or other file to your OJT students. They get a notification and can open it in the mobile app.</p>
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] px-3 py-2 text-sm text-[var(--cdm-green)]">{notice}</p>}
 
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         {departments.length > 1 && (
@@ -108,7 +108,7 @@ export default function CoordinatorDocuments({ departments, students, documents 
           )}
         </fieldset>
         <button type="submit" disabled={busy || !file || !title.trim() || deptStudents.length === 0}
-          className="rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Sending…' : 'Send document'}</button>
+          className="rounded-xl bg-[var(--cdm-green)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Sending…' : 'Send document'}</button>
       </form>
 
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -122,7 +122,7 @@ export default function CoordinatorDocuments({ departments, students, documents 
                   <p className="text-xs text-slate-500">{item.department} · {item.recipient_count} student{item.recipient_count === 1 ? '' : 's'} · {new Date(item.created_at).toLocaleDateString()}</p>
                 </div>
                 <button type="button" onClick={() => void open(item.document_id)}
-                  className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-slate-50">Open {item.file_name.length > 24 ? 'file' : item.file_name}</button>
+                  className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-[var(--cdm-green)] hover:bg-slate-50">Open {item.file_name.length > 24 ? 'file' : item.file_name}</button>
               </li>
             ))}
           </ul>

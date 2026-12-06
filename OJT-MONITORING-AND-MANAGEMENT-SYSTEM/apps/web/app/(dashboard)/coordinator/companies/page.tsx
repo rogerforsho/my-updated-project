@@ -226,7 +226,7 @@ export default function CoordinatorCompaniesPage() {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search companies by name, contact, email..."
-              className="w-full pl-9 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-all text-slate-800 placeholder:text-slate-400 shadow-2xs"
+              className="w-full pl-9 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)] focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] transition-all text-slate-800 placeholder:text-slate-400 shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -277,7 +277,7 @@ export default function CoordinatorCompaniesPage() {
               <button
                 type="button"
                 onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                className="mt-3 text-xs text-emerald-700 hover:text-emerald-800 font-semibold underline cursor-pointer"
+                className="mt-3 text-xs text-[var(--cdm-green)] hover:text-[var(--cdm-green)] font-semibold underline cursor-pointer"
               >
                 Clear search & filters
               </button>
@@ -314,7 +314,7 @@ export default function CoordinatorCompaniesPage() {
                 {filteredCompanies.map(c => (
                   <tr
                     key={c.company_id}
-                    className="hover:bg-emerald-50/35 transition-colors duration-150"
+                    className="hover:bg-[var(--cdm-green-light)] transition-colors duration-150"
                   >
                     {/* Company Column with generous right padding */}
                     <td className="pl-5 pr-8 py-3.5 max-w-[280px]">
@@ -358,7 +358,7 @@ export default function CoordinatorCompaniesPage() {
                     {/* Workplace GPS with fallback */}
                     <td className="px-3.5 py-3.5 whitespace-nowrap">
                       {c.geofence_enabled && c.latitude != null && c.longitude != null ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                           {c.geofence_radius_meters ?? 50}m
                         </span>
                       ) : (
@@ -369,7 +369,7 @@ export default function CoordinatorCompaniesPage() {
                     {/* Supervisors with explicit count or dash */}
                     <td className="px-3 py-3.5 text-center whitespace-nowrap">
                       {c.supervisors && c.supervisors.length > 0 ? (
-                        <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                        <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-md bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                           {c.supervisors.length} assigned
                         </span>
                       ) : (
@@ -436,7 +436,7 @@ export default function CoordinatorCompaniesPage() {
                 type="checkbox"
                 checked={form.geofence_enabled || false}
                 onChange={e => setForm(f => ({ ...f, geofence_enabled: e.target.checked }))}
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)] w-4 h-4"
               />
               <span className="text-sm font-semibold text-slate-800">Enable Workplace GPS Verification for Trainee Attendance</span>
             </label>

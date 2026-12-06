@@ -87,7 +87,7 @@ export default function SupervisorsPage() {
         value={searchText}
         onChange={e => setSearchText(e.target.value)}
         placeholder="Search by name or email..."
-        className="mb-4 w-full sm:w-80 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+        className="mb-4 w-full sm:w-80 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
       />
 
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}

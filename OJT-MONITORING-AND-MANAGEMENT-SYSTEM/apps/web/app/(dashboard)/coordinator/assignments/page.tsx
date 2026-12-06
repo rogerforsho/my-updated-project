@@ -434,7 +434,7 @@ export default function AssignmentsPage() {
           onClick={() => setActiveTab('assignments')}
           className={`pb-3 px-4 text-sm font-semibold transition-colors border-b-2 relative ${
             activeTab === 'assignments'
-              ? 'border-[#0A3824] text-[#0A3824]'
+              ? 'border-[var(--cdm-green)] text-[var(--cdm-green)]'
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -444,7 +444,7 @@ export default function AssignmentsPage() {
           onClick={() => setActiveTab('proposals')}
           className={`pb-3 px-4 text-sm font-semibold transition-colors border-b-2 relative flex items-center gap-2 ${
             activeTab === 'proposals'
-              ? 'border-[#0A3824] text-[#0A3824]'
+              ? 'border-[var(--cdm-green)] text-[var(--cdm-green)]'
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -480,7 +480,7 @@ export default function AssignmentsPage() {
                   key={g.company_id}
                   title={g.company_name}
                   summary={`${g.count} ${g.count === 1 ? 'assignment' : 'assignments'}`}
-                  badge={g.active > 0 ? <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">{g.active} active</span> : undefined}
+                  badge={g.active > 0 ? <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{g.active} active</span> : undefined}
                   // Companies with active placements start open; a search opens every match without changing what was folded.
                   open={fold.isOpen(g.company_id, g.active > 0)}
                   onToggle={() => fold.toggle(g.company_id, g.active > 0)}
@@ -632,7 +632,7 @@ export default function AssignmentsPage() {
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-slate-800 text-sm">{selectedProposal.students?.users?.full_name}</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
+                <span className="px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] font-bold border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   Requirements Cleared ✓
                 </span>
               </div>
@@ -642,27 +642,27 @@ export default function AssignmentsPage() {
             </div>
 
             {/* CHED CMO 104 Commitment Snapshot */}
-            <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2">
+            <div className="p-3.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                <span className="text-xs font-bold text-[var(--cdm-green)] uppercase tracking-wider">
                   Schedule Rules Summary
                 </span>
-                <span className="text-xs font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-300">
+                <span className="text-xs font-semibold text-[var(--cdm-green)] bg-white px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   {selectedProposal.work_modality.toUpperCase()}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="bg-white p-2 rounded-lg border border-emerald-100">
+                <div className="bg-white p-2 rounded-lg border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   <span className="text-slate-500 block">Daily Shift:</span>
                   <span className="font-bold text-slate-800">{selectedProposal.time_in} - {selectedProposal.time_out}</span>
-                  <span className="text-xs text-emerald-700 block">({selectedProposal.daily_hours} hrs/day • ≤ 8.0 limit)</span>
+                  <span className="text-xs text-[var(--cdm-green)] block">({selectedProposal.daily_hours} hrs/day • ≤ 8.0 limit)</span>
                 </div>
-                <div className="bg-white p-2 rounded-lg border border-emerald-100">
+                <div className="bg-white p-2 rounded-lg border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   <span className="text-slate-500 block">Weekly Commitment:</span>
                   <span className="font-bold text-slate-800">
                     {(selectedProposal.work_days || []).map(d => DAY_NAMES[d]).join(', ')}
                   </span>
-                  <span className="text-xs text-emerald-700 block">({selectedProposal.weekly_hours} hrs/wk • ≤ 40.0 limit)</span>
+                  <span className="text-xs text-[var(--cdm-green)] block">({selectedProposal.weekly_hours} hrs/wk • ≤ 40.0 limit)</span>
                 </div>
               </div>
               {selectedProposal.student_notes && (
@@ -696,7 +696,7 @@ export default function AssignmentsPage() {
             {/* Capacity tracker */}
             {reviewCapacity && (
               <div className={`p-2.5 rounded-xl border text-xs flex items-center justify-between ${
-                reviewCapacity.atCapacity ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                reviewCapacity.atCapacity ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]'
               }`}>
                 <span className="font-semibold">Company Intern Capacity:</span>
                 <span className="font-bold px-2 py-0.5 rounded-full bg-white border border-current shadow-xs">
@@ -748,7 +748,7 @@ export default function AssignmentsPage() {
                 onChange={e => setReviewForm(f => ({ ...f, feedback: e.target.value }))}
                 placeholder="Optional notes or instructions for the trainee..."
                 rows={2}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
               />
             </div>
 
@@ -833,8 +833,8 @@ export default function AssignmentsPage() {
               );
             }
             return (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
+              <div className="p-2.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl text-xs text-[var(--cdm-green)] flex items-center gap-2">
+                <span className="text-[var(--cdm-green)] font-bold">✓</span>
                 <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (4/4).</span>
               </div>
             );
@@ -848,7 +848,7 @@ export default function AssignmentsPage() {
           {/* Live Capacity Indicator */}
           {capacity && (
             <div className={`p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
-              capacity.atCapacity ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+              capacity.atCapacity ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]'
             }`}>
               <span className="font-semibold">Current Active Trainees:</span>
               <span className="font-bold px-2.5 py-0.5 rounded-full bg-white border border-current shadow-xs">

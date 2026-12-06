@@ -19,7 +19,7 @@ export function MarkAllReadButton({ userId }: { userId: string }) {
   }
   return <div className="flex items-center gap-2">
     {failed && <span role="alert" className="text-xs text-red-700">Could not update. Try again.</span>}
-    <button type="button" onClick={markAll} disabled={busy} className="rounded-lg px-3 py-1.5 text-sm font-medium text-teal-800 hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-600 disabled:opacity-60">Mark all as read</button>
+    <button type="button" onClick={markAll} disabled={busy} className="rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)] disabled:opacity-60">Mark all as read</button>
   </div>;
 }
 
@@ -29,5 +29,5 @@ export function MarkReadCard({ notificationId, children }: { notificationId: str
     const { error } = await createClient().from('notifications').update({ status: 'read' }).eq('notification_id', notificationId);
     if (!error) router.refresh();
   }
-  return <button type="button" onClick={markRead} aria-label="Mark notification as read" className="block w-full rounded-xl text-left outline-none focus:ring-2 focus:ring-teal-600">{children}</button>;
+  return <button type="button" onClick={markRead} aria-label="Mark notification as read" className="block w-full rounded-xl text-left outline-none focus:ring-2 focus:ring-[var(--cdm-green)]">{children}</button>;
 }

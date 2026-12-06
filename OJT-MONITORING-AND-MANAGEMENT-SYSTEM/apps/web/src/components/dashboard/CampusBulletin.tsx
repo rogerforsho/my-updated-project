@@ -75,7 +75,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-400/15 text-[#0A3824] dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] dark:text-[var(--cdm-green-light)] flex items-center justify-center shrink-0">
             <Megaphone className="w-4 h-4" />
           </div>
           <div>
@@ -94,7 +94,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
             >
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#0A3824] text-[var(--cdm-sand)]">
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-1.5 py-0.5 rounded bg-[var(--cdm-green)] text-[var(--cdm-sand)]">
                     {annc.target_department === 'All' ? 'Campus-Wide' : `${annc.target_department} Dept`}
                   </span>
                   <span className="text-xs text-slate-400 font-medium">
@@ -121,7 +121,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
         </div>
       ) : (
         <div className="py-6 text-center text-slate-500 dark:text-slate-400 text-xs flex flex-col items-center justify-center gap-1.5 bg-slate-50/60 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-          <div className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] dark:text-[var(--cdm-green-light)] flex items-center justify-center">
             <Check className="w-4 h-4" />
           </div>
           <p className="font-bold text-slate-800 dark:text-slate-200 text-xs">You&apos;re all caught up!</p>
@@ -135,7 +135,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
           <button
             type="button"
             onClick={() => setShowDismissed(!showDismissed)}
-            className="w-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-[#0A3824] dark:hover:text-emerald-400 transition-colors py-1 cursor-pointer"
+            className="w-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-[var(--cdm-green)] dark:hover:text-[var(--cdm-green)] transition-colors py-1 cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
               {showDismissed ? <EyeOff className="w-3.5 h-3.5 text-slate-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
@@ -155,7 +155,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
                 <button
                   type="button"
                   onClick={handleClearAllDismissed}
-                  className="text-xs font-bold text-[#0A3824] dark:text-emerald-400 hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-xs font-bold text-[var(--cdm-green)] dark:text-[var(--cdm-green-light)] hover:underline cursor-pointer flex items-center gap-1"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                   Restore All
@@ -184,7 +184,7 @@ export default function CampusBulletin({ announcements = [] }: Props) {
                     type="button"
                     onClick={(e) => handleRestore(annc.announcement_id, e)}
                     title="Restore to active board"
-                    className="text-xs font-bold text-[#0A3824] dark:text-emerald-400 hover:text-[#092E1D] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shrink-0 cursor-pointer"
+                    className="text-xs font-bold text-[var(--cdm-green)] dark:text-[var(--cdm-green-light)] hover:text-[var(--cdm-green)] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shrink-0 cursor-pointer"
                   >
                     Restore
                   </button>

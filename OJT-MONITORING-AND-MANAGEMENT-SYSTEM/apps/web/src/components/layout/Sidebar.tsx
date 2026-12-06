@@ -270,7 +270,7 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
         {isDesktop && (
           <div className="px-3 py-2 mx-3 mb-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--cdm-green-light)]" />
               <span className="text-xs font-semibold text-[var(--text-muted)]">
                 Desktop mode
               </span>

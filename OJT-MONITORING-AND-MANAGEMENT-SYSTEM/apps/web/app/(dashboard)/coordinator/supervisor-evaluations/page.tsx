@@ -26,7 +26,7 @@ export default function CoordinatorSupervisorEvaluationsPage() {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl mx-auto page-fade-in">
       <CoordinatorSectionNav section="evaluations" />
       <div>
-        <p className="text-xs font-black st text-emerald-800">Academic review</p>
+        <p className="text-xs font-black st text-[var(--cdm-green)]">Academic review</p>
         <h1 className="text-2xl font-bold text-slate-900">Supervisor evaluations</h1>
         <p className="text-sm text-slate-500 mt-1">Evaluations submitted by Supervisors for students in your department.</p>
       </div>
@@ -44,11 +44,11 @@ export default function CoordinatorSupervisorEvaluationsPage() {
               <p className="text-xs text-slate-500">{row.students.student_number} · {row.students.course} · {row.evaluation_type} evaluation · {row.evaluation_date}</p>
               <p className="text-xs text-slate-500">Supervisor: {row.supervisors?.users.full_name ?? 'Unknown'}</p>
             </div>
-            <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200">{row.performance_score ?? 'Not scored'}%</Badge>
+            <Badge className="bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{row.performance_score ?? 'Not scored'}%</Badge>
           </div>
           <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{row.feedback || 'No feedback provided.'}</p>
           {isTraineeFormScores(row.rubric_scores) && (
-            <a href={`/api/evaluations/${row.evaluation_id}/pdf?type=trainee`} download className="inline-block text-xs font-semibold text-emerald-800 underline">Download form (PDF)</a>
+            <a href={`/api/evaluations/${row.evaluation_id}/pdf?type=trainee`} download className="inline-block text-xs font-semibold text-[var(--cdm-green)] underline">Download form (PDF)</a>
           )}
         </article>
       ))}

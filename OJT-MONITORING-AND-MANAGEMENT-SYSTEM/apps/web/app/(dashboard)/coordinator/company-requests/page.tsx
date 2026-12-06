@@ -73,7 +73,7 @@ export default function CompanyRequestsPage() {
       {list.visible.map((row) => <button key={row.request_id} onClick={() => {
         // Pre-fill from the student's suggested pin before the map mounts; the coordinator must still confirm it.
         setLatitude(row.branch_latitude ?? null); setLongitude(row.branch_longitude ?? null); setRadius(50); setSelected(row);
-      }} className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-700">
+      }} className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
         <span className="block font-semibold text-slate-900">{row.requested_company_name} · {row.requested_branch_name}</span>
         <span className="mt-1 block text-sm text-slate-600">{row.branch_address} · submitted {new Date(row.created_at).toLocaleDateString()}</span>
         <span className="mt-2 block text-xs text-slate-500">{row.business_permit_path ? 'Business permit attached' : 'No business permit'} · {row.moa_path ? 'MOA copy attached' : 'No MOA copy'}</span>
@@ -92,8 +92,8 @@ export default function CompanyRequestsPage() {
         <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           {[["HTE address", selected.company_address], ["Branch", selected.requested_branch_name], ["Branch address", selected.branch_address], ["Contact", selected.contact_person], ["Email", selected.contact_email], ["Phone", selected.contact_number]].map(([label, value]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="font-medium text-slate-900">{value}</dd></div>)}
           <div className="sm:col-span-2"><dt className="text-slate-500">Evidence</dt><dd className="flex flex-wrap gap-3 font-medium">
-            {evidence.permit && <a href={evidence.permit} target="_blank" rel="noreferrer" className="text-emerald-800 underline">View business permit</a>}
-            {evidence.moa && <a href={evidence.moa} target="_blank" rel="noreferrer" className="text-emerald-800 underline">View MOA copy</a>}
+            {evidence.permit && <a href={evidence.permit} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] underline">View business permit</a>}
+            {evidence.moa && <a href={evidence.moa} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] underline">View MOA copy</a>}
             {!selected.business_permit_path && !selected.moa_path && 'No optional evidence attached'}
           </dd></div>
         </dl>
@@ -109,7 +109,7 @@ export default function CompanyRequestsPage() {
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button onClick={() => setSelected(null)} className="rounded-lg border px-4 py-2">Close</button>
           <button disabled={busy || !feedback.trim()} onClick={() => void decide('reject')} className="rounded-lg border border-red-300 px-4 py-2 text-red-700 disabled:opacity-50">Reject</button>
-          <button disabled={busy || latitude == null || longitude == null} onClick={() => void decide('approve')} className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-50">Approve HTE</button>
+          <button disabled={busy || latitude == null || longitude == null} onClick={() => void decide('approve')} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 font-semibold text-white disabled:opacity-50">Approve HTE</button>
         </div>
       </section>
     </div>}

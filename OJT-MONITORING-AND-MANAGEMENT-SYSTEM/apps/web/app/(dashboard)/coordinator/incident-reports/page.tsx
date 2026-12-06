@@ -45,7 +45,7 @@ export default function IncidentReportsPage() {
     </p>
     <div className="mt-4 flex gap-2 text-sm" role="group" aria-label="Filter reports">
       {(['open', 'all'] as const).map((value) => <button key={value} type="button" onClick={() => setFilter(value)} aria-pressed={filter === value}
-        className={`rounded-lg border px-3 py-1.5 ${filter === value ? 'border-emerald-800 bg-emerald-800 text-white' : 'border-slate-300 text-slate-700'}`}>
+        className={`rounded-lg border px-3 py-1.5 ${filter === value ? 'border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] bg-[var(--cdm-green)] text-white' : 'border-slate-300 text-slate-700'}`}>
         {value === 'open' ? 'Open' : 'All'}
       </button>)}
     </div>
@@ -53,7 +53,7 @@ export default function IncidentReportsPage() {
     <div className="mt-4"><SearchBox value={list.search} onChange={list.setSearch} placeholder="Search student, ID, course or category..." /></div>
     <div className="mt-6 space-y-3">
       {list.visible.map((row) => <button key={row.incident_id} type="button" onClick={() => { setSelected(row); setResponse(row.coordinator_response ?? ''); }}
-        className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-emerald-700">
+        className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
         <span className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-slate-900">{CATEGORY_LABELS[row.category] ?? row.category} · {row.student_name} ({row.student_number})</span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{row.status}</span>
@@ -80,9 +80,9 @@ export default function IncidentReportsPage() {
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button type="button" onClick={() => setSelected(null)} className="rounded-lg border px-4 py-2">Close</button>
           {selected.status === 'submitted' && <button type="button" disabled={busy} onClick={() => void review('acknowledged')}
-            className="rounded-lg border border-emerald-800 px-4 py-2 text-emerald-800 disabled:opacity-50">Acknowledge</button>}
+            className="rounded-lg border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] px-4 py-2 text-[var(--cdm-green)] disabled:opacity-50">Acknowledge</button>}
           {selected.status !== 'closed' && <button type="button" disabled={busy || !response.trim()} onClick={() => void review('closed')}
-            className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-50">Close report</button>}
+            className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 font-semibold text-white disabled:opacity-50">Close report</button>}
         </div>
       </section>
     </div>}

@@ -53,12 +53,12 @@ export default async function StaffNotificationInbox({ role, page = 1 }: { role:
           <time className="mt-1 block text-xs text-slate-500" dateTime={notification.notification_date}>{new Date(notification.notification_date).toLocaleString()}</time>
           {notification.status === 'unread' && <span className="sr-only">Unread</span>}
         </div>;
-        return notification.related_conversation_id ? <Link key={notification.notification_id} href={`${chatPath}?conversation=${notification.related_conversation_id}`} className="block rounded-xl outline-none focus:ring-2 focus:ring-teal-600">{content}</Link> : notification.status === 'unread' ? <MarkReadCard key={notification.notification_id} notificationId={notification.notification_id}>{content}</MarkReadCard> : <div key={notification.notification_id}>{content}</div>;
+        return notification.related_conversation_id ? <Link key={notification.notification_id} href={`${chatPath}?conversation=${notification.related_conversation_id}`} className="block rounded-xl outline-none focus:ring-2 focus:ring-[var(--cdm-green)]">{content}</Link> : notification.status === 'unread' ? <MarkReadCard key={notification.notification_id} notificationId={notification.notification_id}>{content}</MarkReadCard> : <div key={notification.notification_id}>{content}</div>;
       })}</div>}
     {count > PAGE_SIZE && <nav aria-label="Notification pages" className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-      {currentPage > 1 ? <Link className="text-sm font-medium text-teal-800 hover:underline" href={`?page=${currentPage - 1}`}>Previous</Link> : <span />}
+      {currentPage > 1 ? <Link className="text-sm font-medium text-[var(--cdm-green)] hover:underline" href={`?page=${currentPage - 1}`}>Previous</Link> : <span />}
       <span className="text-xs text-slate-500">Page {currentPage} of {lastPage} · {count} notifications</span>
-      {currentPage < lastPage ? <Link className="text-sm font-medium text-teal-800 hover:underline" href={`?page=${currentPage + 1}`}>Next</Link> : <span />}
+      {currentPage < lastPage ? <Link className="text-sm font-medium text-[var(--cdm-green)] hover:underline" href={`?page=${currentPage + 1}`}>Next</Link> : <span />}
     </nav>}
   </section>;
 }

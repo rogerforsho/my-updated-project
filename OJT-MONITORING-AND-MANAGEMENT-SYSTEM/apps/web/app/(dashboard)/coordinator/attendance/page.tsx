@@ -100,7 +100,7 @@ function Timecard() {
         </label>
         {student && (
           <>
-            <span className="rounded-full bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800">
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] px-3 py-2 text-xs font-bold text-[var(--cdm-green)]">
               {student.name} <button type="button" aria-label="Show all students" onClick={() => { setStudent(null); setPage(1); }} className="ml-1 underline">clear</button>
             </span>
             <button type="button" onClick={download} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">Download timecard (CSV)</button>
@@ -171,7 +171,7 @@ function Timecard() {
                               </tbody>
                             </table>
                             {!student && (
-                              <button type="button" onClick={() => { setStudent({ id: g.student_id, name: g.full_name }); setPage(1); }} className="mt-1 text-xs font-semibold text-teal-800 underline">Show absent days &amp; CSV</button>
+                              <button type="button" onClick={() => { setStudent({ id: g.student_id, name: g.full_name }); setPage(1); }} className="mt-1 text-xs font-semibold text-[var(--cdm-green)] underline">Show absent days &amp; CSV</button>
                             )}
                           </div>
                         </td>

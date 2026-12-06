@@ -59,7 +59,7 @@ export default function GroupChatWorkspace({ userId, departments }: { userId: st
         <div role="tablist" className="flex gap-2">
           {departments.map((item) => (
             <button key={item} role="tab" aria-selected={item === department} onClick={() => setDepartment(item)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${item === department ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>{item}</button>
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${item === department ? 'bg-[var(--cdm-green)] text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>{item}</button>
           ))}
         </div>
       )}
@@ -70,10 +70,10 @@ export default function GroupChatWorkspace({ userId, departments }: { userId: st
             const mine = message.sender_user_id === userId;
             return (
               <div key={message.message_id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-800'}`}>
-                  {!mine && <p className="mb-0.5 text-xs font-semibold text-teal-800">{message.sender_name}{message.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</p>}
+                <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'bg-[var(--cdm-green)] text-white' : 'border border-slate-200 bg-white text-slate-800'}`}>
+                  {!mine && <p className="mb-0.5 text-xs font-semibold text-[var(--cdm-green)]">{message.sender_name}{message.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</p>}
                   <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                  <time className={`mt-1 block text-xs ${mine ? 'text-teal-100' : 'text-slate-400'}`} dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
+                  <time className={`mt-1 block text-xs ${mine ? 'text-[var(--cdm-green)]' : 'text-slate-400'}`} dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
                 </div>
               </div>
             );
@@ -85,9 +85,9 @@ export default function GroupChatWorkspace({ userId, departments }: { userId: st
           <div className="flex items-end gap-3">
             <textarea id="group-chat-message" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} rows={2}
               placeholder={`Message the ${department} group…`}
-              className="min-h-12 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
+              className="min-h-12 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] focus:ring-2 focus:ring-[var(--cdm-green)]" />
             <button type="submit" disabled={!draft.trim() || sending}
-              className="rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{sending ? 'Sending…' : 'Send'}</button>
+              className="rounded-xl bg-[var(--cdm-green)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{sending ? 'Sending…' : 'Send'}</button>
           </div>
         </form>
       </div>

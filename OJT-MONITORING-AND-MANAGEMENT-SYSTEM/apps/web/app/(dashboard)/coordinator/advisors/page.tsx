@@ -14,7 +14,7 @@ import {
   type AdvisorAssignmentRow, type AdvisorOption,
 } from '@/src/services/advisors';
 
-const FIELD = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500';
+const FIELD = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-green)]';
 
 export default function CoordinatorAdvisorsPage() {
   const [advisors, setAdvisors] = useState<AdvisorOption[]>([]);
@@ -186,7 +186,7 @@ export default function CoordinatorAdvisorsPage() {
                     <td className="px-5 py-3">
                       <input
                         aria-label={`Section for ${r.full_name}`} defaultValue={r.section ?? ''} maxLength={40} placeholder="—"
-                        className="w-24 rounded-lg border border-transparent px-2 py-1 text-sm hover:border-slate-200 focus:border-teal-500 outline-none"
+                        className="w-24 rounded-lg border border-transparent px-2 py-1 text-sm hover:border-slate-200 focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] outline-none"
                         onBlur={async e => {
                           const value = e.target.value.trim();
                           if (value === (r.section ?? '')) return;
