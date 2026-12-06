@@ -79,8 +79,6 @@ export default function HteEvaluationScreen() {
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={s.header}>
-        <Text style={s.kicker}>Colegio de Montalban OJT</Text>
-        <Text style={s.title}>HTE Evaluation</Text>
         <Text style={s.subtitle}>Rate your Host Training Establishment after your training</Text>
       </View>
       <ScrollView

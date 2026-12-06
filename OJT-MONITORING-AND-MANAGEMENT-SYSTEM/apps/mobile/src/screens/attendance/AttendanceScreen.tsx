@@ -605,20 +605,9 @@ export default function AttendanceScreen() {
       <View style={s.header}>
         <View style={s.headerTopRow}>
           <View style={s.headerTextCol}>
-            <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
-            <Text style={s.headerTitle}>Attendance Portal</Text>
+            <Text style={s.headerTitle}>Attendance</Text>
             <Text style={s.headerDate}>{todayFormatted}</Text>
           </View>
-          <TouchableOpacity
-            style={s.settingsBtn}
-            onPress={() => navigation.navigate('Profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open settings and profile"
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="settings-outline" size={20} color={t.accent} />
-          </TouchableOpacity>
         </View>
 
         {/* Segmented Top Tab Switcher */}
@@ -1393,13 +1382,11 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     borderRadius: 20,
     paddingVertical: 18,
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: t.okFg,
-    shadowColor: '#0A3824',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowColor: t.accent,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
   },
   btnTimeInText: { color: '#ffffff', fontSize: 18, fontWeight: '900', letterSpacing: 0.5 },
   btnSubtext: { color: '#ffffff', fontSize: 11, fontWeight: '600', marginTop: 4 },

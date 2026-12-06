@@ -171,8 +171,8 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <View style={[s.center, { backgroundColor: t.accent }]}>
-        <ActivityIndicator color={t.onAccent} size="large" />
+      <View style={[s.center, { backgroundColor: t.bg }]}>
+        <ActivityIndicator color={t.accent} size="large" />
       </View>
     );
   }
@@ -193,9 +193,9 @@ export default function ProfileScreen() {
         <View style={s.header}>
           <TouchableOpacity onPress={changePhoto} activeOpacity={0.85} style={s.photoWrap}
             accessibilityRole="button" accessibilityLabel="Change your profile photo">
-            <Avatar size={96} initial={(profile?.student?.users?.full_name || profile?.user?.email || 'S').charAt(0).toUpperCase()} />
+            <Avatar size={94} initial={(profile?.student?.users?.full_name || profile?.user?.email || 'S').charAt(0).toUpperCase()} />
             <View style={s.photoBadge}>
-              {photoBusy ? <ActivityIndicator size="small" color={t.accent} /> : <Ionicons name="camera" size={16} color={t.accent} />}
+              {photoBusy ? <ActivityIndicator size="small" color={t.onAccent} /> : <Ionicons name="camera" size={16} color={t.onAccent} />}
             </View>
           </TouchableOpacity>
           <Text style={s.name}>{profile?.student?.users?.full_name || profile?.user?.email || 'Student Trainee'}</Text>
@@ -421,24 +421,19 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   themePillActive: { backgroundColor: t.accent, borderColor: t.accent },
   themePillText: { fontSize: 14, fontWeight: '700', color: t.text },
   themePillTextActive: { color: t.onAccent },
-  photoWrap: { width: 96, height: 96, marginBottom: 12 },
-  photoBadge: { position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#E4DBC4', alignItems: 'center', justifyContent: 'center' },
+  photoWrap: { width: 104, height: 104, borderRadius: 52, borderWidth: 2, borderColor: t.accent, padding: 3, marginBottom: 12 },
+  photoBadge: { position: 'absolute', right: -4, bottom: -4, width: 32, height: 32, borderRadius: 16, backgroundColor: t.accent, borderWidth: 2, borderColor: t.surface, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: t.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scrollContent: { padding: 20, paddingBottom: 40 },
   header: {
-    backgroundColor: t.accent,
+    backgroundColor: t.surface,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.3)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    borderColor: t.line,
   },
   logoContainer: {
     width: 72,
@@ -451,17 +446,15 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     justifyContent: 'center',
   },
   logo: { width: '100%', height: '100%' },
-  name: { fontSize: 18, fontWeight: '800', color: '#ffffff', textAlign: 'center', marginBottom: 2 },
+  name: { fontSize: 20, fontWeight: '800', color: t.ink, textAlign: 'center', marginBottom: 2 },
   email: { fontSize: 12, color: t.muted, textAlign: 'center', marginBottom: 12 },
   badge: {
-    backgroundColor: 'rgba(228,219,196,0.15)',
+    backgroundColor: t.tint,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.4)',
   },
-  badgeText: { fontSize: 11, fontWeight: '800', color: t.onAccent, textTransform: 'uppercase', letterSpacing: 0.5 },
+  badgeText: { fontSize: 11, fontWeight: '800', color: t.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
   card: {
     backgroundColor: t.surface,
     borderRadius: 20,

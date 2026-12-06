@@ -120,7 +120,6 @@ export default function NotificationsScreen() {
             <Ionicons name="chevron-back" size={24} color={t.accent} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
             <Text style={s.title}>Notifications</Text>
           </View>
           {hasUnread && (

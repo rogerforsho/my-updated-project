@@ -67,7 +67,6 @@ export default function ReportsScreen() {
       {/* Top Header */}
       <View style={s.header}>
         <View>
-          <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
           <Text style={s.title}>Practicum Reports</Text>
           <Text style={s.subtitle}>Requirements, weekly journals & final report (PDF only)</Text>
         </View>
@@ -75,20 +74,20 @@ export default function ReportsScreen() {
         <TouchableOpacity onPress={() => navigation.navigate('Requirements')} style={s.btnSubmitHeader} activeOpacity={0.85}
           accessibilityRole="button" accessibilityLabel="Open your pre-deployment requirements">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="checkbox" size={16} color={t.onAccent} />
+            <Ionicons name="checkbox" size={16} color={t.accent} />
             <Text style={s.btnSubmitHeaderText}>Requirements</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setIncidentOpen(true)} style={s.btnSubmitHeader} activeOpacity={0.85}
           accessibilityRole="button" accessibilityLabel="Report a confidential concern to your OJT Coordinator">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="shield-checkmark" size={16} color={t.onAccent} />
+            <Ionicons name="shield-checkmark" size={16} color={t.accent} />
             <Text style={s.btnSubmitHeaderText}>Report concern</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => setCompanyRequestOpen(true)} style={s.btnSubmitHeader} activeOpacity={0.85}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="business" size={16} color={t.onAccent} />
+            <Ionicons name="business" size={16} color={t.accent} />
             <Text style={s.btnSubmitHeaderText}>Request HTE</Text>
           </View>
         </TouchableOpacity>
@@ -205,19 +204,14 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   title: { color: t.ink, fontSize: 20, fontWeight: '800', marginTop: 2 },
   subtitle: { color: t.muted, fontSize: 11, marginTop: 2 },
   btnSubmitHeader: {
-    backgroundColor: t.accent,
+    backgroundColor: t.tint,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: t.accent,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
+    paddingVertical: 10,
+    borderRadius: 12,
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  btnSubmitHeaderText: { color: t.onAccent, fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
+  btnSubmitHeaderText: { color: t.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
   listContent: { padding: 20, gap: 14 },
   alertSuccess: {
     backgroundColor: t.tint,

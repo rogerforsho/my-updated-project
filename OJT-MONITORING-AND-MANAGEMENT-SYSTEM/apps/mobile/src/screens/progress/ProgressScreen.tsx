@@ -54,7 +54,6 @@ export default function ProgressScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[t.accent]} />}
       >
         <View style={s.header}>
-          <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
           <Text style={s.title}>Practicum Progress</Text>
           <Text style={s.subtitle}>Rendered Hours & Completion Breakdown</Text>
         </View>
@@ -165,37 +164,30 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   alertErrorText: { color: t.danger, fontSize: 13, fontWeight: '600' },
   retryText: { color: t.danger, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   progressCard: {
-    backgroundColor: t.accent,
+    backgroundColor: t.surface,
     borderRadius: 24,
     padding: 22,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 4,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.3)',
+    borderColor: t.line,
   },
   cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  cardTopLabel: { fontSize: 10, fontWeight: '800', color: '#a7f3d0', letterSpacing: 0.8 },
+  cardTopLabel: { fontSize: 10, fontWeight: '800', color: t.muted, letterSpacing: 0.8 },
   statusPill: {
-    backgroundColor: 'rgba(228,219,196,0.2)',
+    backgroundColor: t.tint,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.4)',
   },
-  statusPillText: { fontSize: 10, fontWeight: '800', color: t.onAccent, textTransform: 'uppercase' },
+  statusPillText: { fontSize: 10, fontWeight: '800', color: t.accent, textTransform: 'uppercase' },
   percentRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginBottom: 16 },
-  percentNum: { fontSize: 44, fontWeight: '900', color: t.onAccent },
-  percentLabel: { fontSize: 14, fontWeight: '700', color: '#DCE5DB' },
-  progressBarTrack: { height: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 5, overflow: 'hidden', marginBottom: 18 },
-  progressBarFill: { height: '100%', backgroundColor: '#E4DBC4', borderRadius: 5 },
-  hoursGrid: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 14 },
-  statLabel: { fontSize: 11, color: '#DCE5DB', fontWeight: '600' },
-  statVal: { fontSize: 16, fontWeight: '800', color: '#ffffff', marginTop: 2 },
+  percentNum: { fontSize: 44, fontWeight: '900', color: t.ink },
+  percentLabel: { fontSize: 14, fontWeight: '700', color: t.muted },
+  progressBarTrack: { height: 10, backgroundColor: t.tint, borderRadius: 5, overflow: 'hidden', marginBottom: 18 },
+  progressBarFill: { height: '100%', backgroundColor: t.accent, borderRadius: 5 },
+  hoursGrid: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: t.line, paddingTop: 14 },
+  statLabel: { fontSize: 11, color: t.muted, fontWeight: '600' },
+  statVal: { fontSize: 16, fontWeight: '800', color: t.ink, marginTop: 2 },
   profileCard: {
     backgroundColor: t.surface,
     borderRadius: 20,
