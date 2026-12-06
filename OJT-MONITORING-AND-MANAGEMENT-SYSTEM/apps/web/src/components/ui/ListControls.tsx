@@ -89,7 +89,7 @@ export function useSearchPaging<T>(items: T[], textOf: (item: T) => string) {
   const current = Math.min(page, totalPages);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
   return {
-    search, setSearch, page: current, setPage, totalPages, visible, matched: filtered.length,
+    search, setSearch, page: current, setPage, totalPages, visible, filtered, matched: filtered.length,
     pager: { page: current, totalPages, total: filtered.length, setPage, pageSize, setPageSize },
   };
 }
