@@ -14,6 +14,7 @@ import {
 } from '@/src/services/assignments';
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
+import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { TraineePicker } from '@/src/components/coordinator/TraineePicker';
 import PlacementBasisCard from '@/src/components/coordinator/PlacementBasisCard';
 import { listCompanyBranches, getCompanyCapacity } from '@/src/services/companies';
@@ -686,11 +687,10 @@ export default function AssignmentsPage() {
 
             <div className="flex flex-col gap-1">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Approved HTE Branch</label>
-              <select value={reviewForm.branch_id} onChange={e => setReviewForm(f => ({ ...f, branch_id: e.target.value }))}
-                disabled={!reviewForm.company_id} required className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm disabled:opacity-50">
-                <option value="">Select approved branch</option>
-                {reviewBranches.map(b => <option key={b.branch_id} value={b.branch_id}>{b.branch_name} — {b.address}</option>)}
-              </select>
+              <SearchableSelect aria-label="Approved HTE Branch" required placeholder="Select approved branch" searchPlaceholder="Search branches…"
+                disabled={!reviewForm.company_id} value={reviewForm.branch_id} onChange={id => setReviewForm(f => ({ ...f, branch_id: id }))}
+                emptyText="No approved branches."
+                options={reviewBranches.map(b => ({ value: b.branch_id, label: b.branch_name, sublabel: b.address }))} />
             </div>
 
             {/* Capacity tracker */}
@@ -710,18 +710,10 @@ export default function AssignmentsPage() {
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Designated Company Supervisor
               </label>
-              <select
-                value={reviewForm.supervisor_id}
-                onChange={e => setReviewForm(f => ({ ...f, supervisor_id: e.target.value }))}
-                disabled={!reviewForm.company_id}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] disabled:opacity-50"
-                required
-              >
-                <option value="">Select industry supervisor</option>
-                {reviewSupervisors.map(s => (
-                  <option key={s.supervisor_id} value={s.supervisor_id}>{s.full_name} ({s.position})</option>
-                ))}
-              </select>
+              <SearchableSelect aria-label="Designated supervisor" required placeholder="Select industry supervisor" searchPlaceholder="Search supervisors…"
+                disabled={!reviewForm.company_id} value={reviewForm.supervisor_id} onChange={id => setReviewForm(f => ({ ...f, supervisor_id: id }))}
+                emptyText="No supervisors for this company."
+                options={reviewSupervisors.map(s => ({ value: s.supervisor_id, label: s.full_name, sublabel: s.position }))} />
             </div>
 
             <PlacementBasisCard studentId={selectedProposal.student_id} companyId={reviewForm.company_id} supervisorId={reviewForm.supervisor_id}
@@ -812,11 +804,10 @@ export default function AssignmentsPage() {
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Approved HTE Branch</label>
-            <select value={form.branch_id} onChange={e => setForm(f => ({ ...f, branch_id: e.target.value }))}
-              disabled={!form.company_id} required className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm disabled:opacity-50">
-              <option value="">Select approved branch</option>
-              {branches.map(b => <option key={b.branch_id} value={b.branch_id}>{b.branch_name} — {b.address}</option>)}
-            </select>
+            <SearchableSelect aria-label="Approved HTE Branch" required placeholder="Select approved branch" searchPlaceholder="Search branches…"
+                disabled={!form.company_id} value={form.branch_id} onChange={id => setForm(f => ({ ...f, branch_id: id }))}
+                emptyText="No approved branches."
+                options={branches.map(b => ({ value: b.branch_id, label: b.branch_name, sublabel: b.address }))} />
           </div>
 
           {/* Gateway Compliance Warning */}
@@ -869,18 +860,10 @@ export default function AssignmentsPage() {
           {/* Supervisor */}
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Designated Industry Supervisor</label>
-            <select
-              value={form.supervisor_id}
-              onChange={e => setForm(f => ({ ...f, supervisor_id: e.target.value }))}
-              disabled={!form.company_id}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] focus:border-[#0A3824] disabled:opacity-50"
-              required
-            >
-              <option value="">Select supervisor</option>
-              {supervisors.map(s => (
-                <option key={s.supervisor_id} value={s.supervisor_id}>{s.full_name} ({s.position})</option>
-              ))}
-            </select>
+            <SearchableSelect aria-label="Designated supervisor" required placeholder="Select supervisor" searchPlaceholder="Search supervisors…"
+                disabled={!form.company_id} value={form.supervisor_id} onChange={id => setForm(f => ({ ...f, supervisor_id: id }))}
+                emptyText="No supervisors for this company."
+                options={supervisors.map(s => ({ value: s.supervisor_id, label: s.full_name, sublabel: s.position }))} />
           </div>
 
           <PlacementBasisCard studentId={form.student_id} companyId={form.company_id} supervisorId={form.supervisor_id}
