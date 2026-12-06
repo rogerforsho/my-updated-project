@@ -4,13 +4,14 @@ This lists what the code actually contains. Sources: `docs/system-overview.md`, 
 
 Clients: Expo mobile app (students only), Next.js web portal (staff), a desktop wrapper that reuses the portal, and Supabase (Postgres, Auth, private Storage, RLS). Scope is 4th-year ICS and IBE students of Colegio de Montalban.
 
-There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. There is no Program Head or OJT Staff role (older `program-head` routes and migrations are historical).
+There are five roles: OJT Student, OJT Advisor, Supervisor, OJT Coordinator, Super Admin (ADR 0013 added Advisor). There is no Program Head or OJT Staff role (older `program-head` routes and migrations are historical).
 
 ## 1. Super Admin (web)
 
 - Admin console: user/account management, OJT Coordinator invitations (one or more department scopes), announcements, audit-log viewer.
-- Coordinator accounts are created by email invite (`inviteUserByEmail`), not a temp password; a failed setup rolls the invited user back.
+- Coordinator and Advisor accounts are created by email invite (`inviteUserByEmail`), not a temp password; a failed setup rolls the invited user back.
 - Admin actions require an active Admin account and MFA level `aal2` (`AdminMfaGate`); MFA enrollment is explicit and resumable.
+- An Advisor with active advisees cannot be deactivated.
 - No access to chat content or routine academic records (matches `AGENTS.md`; chat RLS allows only the two participants).
 
 ## 2. OJT Coordinator (web, limited to granted ICS/IBE departments)
@@ -47,6 +48,14 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - One final **Evaluation Form for Practicum Trainees** per trainee (ICS form: A. Work Experience 5 × 10%, B. Personality Traits 10 × 5%, plus division, field of training and recommendations), each criterion rated 1–5 and weighted to 100; allowed only after the required hours are finished; a comment is required for any rating below 3. Evaluations saved with the older five-dimension rubric stay as legacy records. The filled-in form downloads as a PDF laid out like the paper form (Supervisor, and the department Coordinator).
 - Text chat with the Coordinator, notifications.
 - Off-site/schedule dates are finite (migration `finite_offsite_schedule_dates`); the approval UI is only partly traced.
+
+## 5. OJT Advisor (web/desktop, ADR 0013)
+
+- Faculty member in charge of a set of advisees; each student has at most one active advisor. The Coordinator assigns advisors (on registration approval, CSV import, individually, or in bulk by course and section). Reassignment ends the old link (`ended_at`); the former advisor loses read access and the student keeps the old messages.
+- Read-only monitoring of own advisees: the four pre-deployment documents, credited hours, attendance and last time-in, assigned company and Supervisor. Cannot change document status, attendance, companies, geofences, assignments or final approvals.
+- Written feedback remarks on a document.
+- Messaging: 1-on-1, broadcast, quick templates; in-app threads only (remote push deferred). Students reach the Advisor from the mobile app.
+- Enforced by RLS (`private.advisor_has_student`, SELECT-only), the services layer, route guards and middleware (`/advisor`).
 
 ## System-wide
 
