@@ -15,81 +15,56 @@ export const metadata: Metadata = {
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[var(--background)]">
-      <div className="flex-1 flex flex-col lg:flex-row w-full">
-        {/* LEFT SIDE: Institutional Identity & Atmosphere */}
-        <div className="lg:w-[54%] xl:w-[58%] relative flex flex-col justify-between p-8 sm:p-12 lg:p-16 bg-[#092E1D] text-white lg:min-h-screen overflow-hidden select-none border-r border-emerald-950/40">
-          {/* Subtle radial ambient glow */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-700/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative flex-1 flex flex-col min-h-screen">
+        <Image src="/cdm-building.png" alt="" fill priority sizes="100vw" className="object-cover select-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0A3824]/80 via-[#0A3824]/55 to-[#0A3824]/85" />
 
-          {/* Top: Institutional Brand */}
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/10 p-2 border border-amber-400/30 shadow-xs flex items-center justify-center shrink-0">
-              <Image
-                src="/logo.png"
-                alt="Colegio de Montalban Seal"
-                width={56}
-                height={56}
-                className="w-full h-full object-contain"
-                priority
-              />
+        <div className="relative z-10 flex-1 flex flex-col justify-between gap-8 p-6 sm:p-10">
+          {/* Institutional brand */}
+          <div className="flex items-center gap-3.5 select-none">
+            <div className="w-12 h-12 rounded-xl bg-white border border-black/5 shadow-sm flex items-center justify-center shrink-0">
+              <Image src="/logo.png" alt="Colegio de Montalban Seal" width={36} height={36} priority className="object-contain" />
             </div>
-            <div>
-              <span className="text-xs st font-bold text-amber-400 block mb-0.5">
-                Official Practicum Portal
-              </span>
-              <span className="text-xl sm:text-2xl font-black text-white font-serif tracking-tight block">
-                Colegio de Montalban
-              </span>
-              <p className="text-xs text-slate-300 font-medium tracking-wide mt-0.5">
+            <div className="leading-tight">
+              <span className="text-xs font-medium block text-[#E4DBC4]">Official Practicum Portal</span>
+              <span className="text-lg font-semibold block tracking-tight text-white">Colegio de Montalban</span>
+              <span className="text-xs block mt-0.5 text-white/70">
                 Institute of Computing Studies &bull; Institute of Business and Entrepreneurship
+              </span>
+            </div>
+          </div>
+
+          {/* Statement + form card */}
+          <div className="grid lg:grid-cols-[1fr_28rem] gap-10 items-center max-w-6xl w-full mx-auto">
+            <div className="hidden lg:block max-w-lg select-none">
+              <h2 className="text-4xl xl:text-5xl font-semibold leading-[1.05] tracking-tight text-white">
+                Empowering the Next Generation of Industry Leaders
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-white/80">
+                A unified, cross-platform OJT monitoring system ensuring authentic milestone verification, punctuality tracking, and academic compliance for graduating students.
               </p>
             </div>
-          </div>
-
-          {/* Center: Inspiring Academic Statement */}
-          <div className="relative z-10 hidden lg:block lg:my-auto max-w-lg space-y-3">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight font-serif tracking-tight">
-              Empowering the Next Generation of Industry Leaders
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
-              A unified, cross-platform OJT monitoring system ensuring authentic milestone verification, punctuality tracking, and academic compliance for graduating students.
-            </p>
-          </div>
-
-          {/* Bottom Left: Legal & Campus Compliance Footnote */}
-          <div className="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-400 hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span>Rodriguez, Rizal</span>
-              <span className="mx-2 text-slate-600">&bull;</span>
-              <span>Kasiglahan Village</span>
-            </div>
-            <div className="text-slate-300 font-medium">
-              RA 10173 (Data Privacy) &bull; ISO/IEC 25010:2023
+            <div className="flex flex-col rounded-[28px] bg-white/95 backdrop-blur-xl shadow-2xl p-7 sm:p-9">
+              {children}
+              <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3 text-xs text-slate-500">
+                <span>Colegio de Montalban MIS</span>
+                <div className="flex items-center gap-3">
+                  <a href="/downloads/CdM-OJT-Portal-Setup.exe" download className="hover:text-[#0A3824] transition-colors">
+                    Desktop App (.exe)
+                  </a>
+                  <span>&bull;</span>
+                  <a href="mailto:vralphroger@gmail.com" className="hover:text-[#0A3824] transition-colors">
+                    Support
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* RIGHT SIDE: Focused Action Zone */}
-        <div className="lg:w-[46%] xl:w-[42%] bg-white flex flex-col justify-between p-6 sm:p-10 lg:p-12 min-h-[520px] lg:min-h-screen relative z-10">
-
-          {/* Form Container */}
-          <div className="w-full max-w-sm mx-auto my-auto py-4">
-            {children}
-          </div>
-
-          {/* Minimalist Footnote */}
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-            <span>Colegio de Montalban MIS</span>
-            <div className="flex items-center gap-3">
-              <a href="/downloads/CdM-OJT-Portal-Setup.exe" download className="hover:text-slate-700 transition-colors">
-                Desktop App (.exe)
-              </a>
-              <span>&bull;</span>
-              <a href="mailto:vralphroger@gmail.com" className="hover:text-slate-700 transition-colors">
-                Support
-              </a>
-            </div>
+          {/* Legal footnote */}
+          <div className="text-xs flex flex-wrap items-center justify-between gap-2 text-white/70 select-none">
+            <span>Rodriguez, Rizal &bull; Kasiglahan Village</span>
+            <span>RA 10173 (Data Privacy) &bull; ISO/IEC 25010:2023</span>
           </div>
         </div>
       </div>
