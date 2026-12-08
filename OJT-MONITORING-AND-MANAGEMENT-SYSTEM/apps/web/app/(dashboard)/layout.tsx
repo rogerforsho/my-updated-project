@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getAuthUser } from '@/src/services/auth';
 import { createClient } from '@/src/lib/supabase/server';
 import DashboardShell from '@/src/components/layout/DashboardShell';
+import { videoCallsEnabled } from '@/src/lib/video-calls';
 
 export const metadata: Metadata = {
   robots: {
@@ -36,7 +37,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <DashboardShell user={user} departments={departments}>
+    <DashboardShell user={user} departments={departments} videoCalls={videoCallsEnabled()}>
       {children}
     </DashboardShell>
   );

@@ -8,7 +8,7 @@ import GroupChatWorkspace from '@/src/components/chat/GroupChatWorkspace';
 type Mode = 'supervisors' | 'group';
 
 /** One Chat page for the Coordinator: Supervisor Chats (private) and the department Group Chat share a single rail. */
-export default function CoordinatorChatHub({ userId, departments }: { userId: string; departments: string[] }) {
+export default function CoordinatorChatHub({ userId, departments, videoCalls = false }: { userId: string; departments: string[]; videoCalls?: boolean }) {
   const params = useSearchParams();
   const canGroup = departments.length > 0;
   const [mode, setMode] = useState<Mode>(canGroup && params.get('view') === 'group' && !params.get('conversation') ? 'group' : 'supervisors');
@@ -31,7 +31,7 @@ export default function CoordinatorChatHub({ userId, departments }: { userId: st
       </header>
       {mode === 'group' && canGroup
         ? <GroupChatWorkspace embedded railHeader={switcher} userId={userId} departments={departments} />
-        : <ChatWorkspace embedded railHeader={switcher} userId={userId} role="Coordinator" />}
+        : <ChatWorkspace embedded railHeader={switcher} userId={userId} role="Coordinator" videoCalls={videoCalls} />}
     </section>
   );
 }

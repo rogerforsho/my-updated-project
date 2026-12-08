@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { FilePicker } from '@/src/components/ui/FilePicker';
+import VideoCallPanel from '@/src/components/chat/VideoCallPanel';
 import { createChatAttachmentUpload, finalizeChatAttachment, getChatAttachmentUrl } from '@/src/services/chatAttachments';
 
 type Contact = {
@@ -24,10 +25,11 @@ const MESSAGE_COLUMNS = 'message_id, conversation_id, sender_user_id, content, c
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MESSAGE_PAGE_SIZE = 50;
 
-export default function ChatWorkspace({ userId, role, embedded = false, railHeader }: { userId: string; role: 'Coordinator' | 'Supervisor'; embedded?: boolean; railHeader?: React.ReactNode }) {
+export default function ChatWorkspace({ userId, role, embedded = false, railHeader, videoCalls = false }: { userId: string; role: 'Coordinator' | 'Supervisor'; embedded?: boolean; railHeader?: React.ReactNode; videoCalls?: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const searchParams = useSearchParams();
   const requestedConversation = searchParams.get('conversation');
+  const answerCallId = searchParams.get('answer');
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -211,6 +213,9 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
               <p className="text-xs text-slate-500">{activeContact.is_eligible ? 'Active placement · messaging available' : 'Archived history · read only'}</p>
             </div>
           </div>
+          {videoCalls && <VideoCallPanel supabase={supabase} userId={userId} conversationId={conversationId} counterpartUserId={activeContact.counterpart_user_id}
+            counterpartName={activeContact.counterpart_name} counterpartRole={activeContact.counterpart_role} eligible={activeContact.is_eligible}
+            answerCallId={answerCallId} onChanged={() => void refreshContacts()} />}
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 dark:bg-black/20 p-4" style={{ maxHeight: '60vh' }}>
             {hasOlderMessages && <div className="text-center"><button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50">{loadingOlder ? 'Loading…' : 'Load older messages'}</button></div>}
             {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Send a message to start this conversation.</p> : messages.map((message, index) => {

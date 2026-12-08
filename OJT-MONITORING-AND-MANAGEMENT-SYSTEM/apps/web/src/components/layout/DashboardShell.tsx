@@ -5,15 +5,18 @@ import type { AuthUser } from '@ojt/shared';
 import Sidebar from '@/src/components/layout/Sidebar';
 import Navbar from '@/src/components/layout/Navbar';
 import MiniWidgetView from '@/src/components/desktop/MiniWidgetView';
+import IncomingVideoCallBanner from '@/src/components/chat/IncomingVideoCallBanner';
 
 interface Props {
   user: AuthUser;
   children: React.ReactNode;
   /** Coordinator's granted departments; empty for other roles. */
   departments?: ('ICS' | 'IBE')[];
+  /** Video calls are switched on (VIDEO_CALLS_ENABLED); only Coordinators and Supervisors ever see the banner. */
+  videoCalls?: boolean;
 }
 
-export default function DashboardShell({ user, children, departments = [] }: Props) {
+export default function DashboardShell({ user, children, departments = [], videoCalls = false }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dept, setDept] = useState<'ICS' | 'IBE' | undefined>(departments[0]);
 
@@ -61,6 +64,8 @@ export default function DashboardShell({ user, children, departments = [] }: Pro
           {children}
         </main>
       </div>
+
+      {videoCalls && (user.role === 'Coordinator' || user.role === 'Supervisor') && <IncomingVideoCallBanner userId={user.user_id} role={user.role} />}
 
       {/* Floating WFH Mini-Widget Mode (if active) */}
       <MiniWidgetView user={user} />

@@ -42,3 +42,23 @@ export function isValidVideoCallTime(scheduledFor: string | Date, now: number = 
   const at = new Date(scheduledFor).getTime();
   return Number.isFinite(at) && at >= now - MIN && at <= now + VIDEO_CALL_MAX_SCHEDULE_DAYS * 24 * 60 * MIN;
 }
+
+export interface VideoCallTiming {
+  state: VideoCallState;
+  scheduled_for: string | null;
+  ring_expires_at: string | null;
+  started_at: string | null;
+}
+
+/**
+ * The state a call is really in right now. The database persists expiries lazily (on the next call function or the
+ * cron), so a screen that reads the raw row must apply the same rules or it would show a dead call as open.
+ */
+export function effectiveVideoCallState(call: VideoCallTiming, now: number = Date.now()): VideoCallState {
+  const late = VIDEO_CALL_JOIN_LATE_MINUTES * MIN;
+  if (call.state === 'ringing' && call.ring_expires_at && new Date(call.ring_expires_at).getTime() < now) return 'missed';
+  if (call.state === 'scheduled' && call.scheduled_for && new Date(call.scheduled_for).getTime() + late < now) return 'missed';
+  if (call.state === 'requested' && call.scheduled_for && new Date(call.scheduled_for).getTime() + late < now) return 'cancelled';
+  if (call.state === 'active' && call.started_at && new Date(call.started_at).getTime() < now - VIDEO_CALL_STALE_ACTIVE_HOURS * 60 * MIN) return 'ended';
+  return call.state;
+}

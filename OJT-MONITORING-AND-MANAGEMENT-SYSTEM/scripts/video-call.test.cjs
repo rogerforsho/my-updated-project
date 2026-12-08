@@ -53,3 +53,17 @@ test('the migration uses the same states and windows as the shared rules', async
   assert.ok(sql.includes(`now() - interval '${s.VIDEO_CALL_STALE_ACTIVE_HOURS} hours'`), 'migration out of sync with shared rules');
   assert.ok(sql.includes(`now() + interval '${s.VIDEO_CALL_MAX_SCHEDULE_DAYS} days'`), 'migration out of sync with shared rules');
 });
+
+test('a screen sees the same expiries the database will persist', async () => {
+  const { effectiveVideoCallState } = await import('../shared/videoCall.ts');
+  const row = over => ({ state: 'ringing', scheduled_for: null, ring_expires_at: null, started_at: null, ...over });
+  assert.equal(effectiveVideoCallState(row({ ring_expires_at: new Date(at + 1000).toISOString() }), at), 'ringing');
+  assert.equal(effectiveVideoCallState(row({ ring_expires_at: new Date(at - 1000).toISOString() }), at), 'missed');
+  assert.equal(effectiveVideoCallState(row({ state: 'scheduled', scheduled_for: new Date(at - 29 * 60_000).toISOString() }), at), 'scheduled');
+  assert.equal(effectiveVideoCallState(row({ state: 'scheduled', scheduled_for: new Date(at - 31 * 60_000).toISOString() }), at), 'missed');
+  assert.equal(effectiveVideoCallState(row({ state: 'requested', scheduled_for: new Date(at - 31 * 60_000).toISOString() }), at), 'cancelled');
+  assert.equal(effectiveVideoCallState(row({ state: 'requested', scheduled_for: new Date(at + 60_000).toISOString() }), at), 'requested');
+  assert.equal(effectiveVideoCallState(row({ state: 'active', started_at: new Date(at - 3 * 3600_000).toISOString() }), at), 'ended');
+  assert.equal(effectiveVideoCallState(row({ state: 'active', started_at: new Date(at - 3600_000).toISOString() }), at), 'active');
+  assert.equal(effectiveVideoCallState(row({ state: 'ended' }), at), 'ended');
+});
