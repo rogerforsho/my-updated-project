@@ -24,7 +24,10 @@ for (const [name, ref] of PROJECTS) {
   const out = r.stdout ?? '';
   let rows;
   try {
-    rows = JSON.parse(out.slice(out.indexOf('{'))).rows;
+    // Older CLIs print {"rows":[...]}, newer ones a bare [...]; skip any banner before the JSON.
+    const parsed = JSON.parse(out.slice(out.search(/[[{]/)));
+    rows = Array.isArray(parsed) ? parsed : parsed.rows;
+    if (!Array.isArray(rows) || !rows.every((x) => typeof x?.version === 'string')) throw new Error('unexpected shape');
   } catch {
     console.error(`FAIL ${name}: could not read migrations.\n${out}${r.stderr ?? ''}`);
     failed = true;
