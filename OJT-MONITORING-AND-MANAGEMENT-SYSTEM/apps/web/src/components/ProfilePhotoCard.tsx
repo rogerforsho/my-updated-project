@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/src/lib/supabase/client';
-import { centredSquare, PROFILE_PHOTO_BUCKET, PROFILE_PHOTO_SIZE, profilePhotoPath } from '@/src/lib/profile-photo';
+import { PROFILE_PHOTO_BUCKET, profilePhotoPath } from '@ojt/shared';
+import { centredSquare, PROFILE_PHOTO_SIZE } from '@/src/lib/profile-photo';
 import { removeProfilePhoto, uploadProfilePhoto } from '@/src/services/profilePhoto';
 
 /** Crops the chosen picture to a centred 512 px square JPEG, which is all the server accepts. */

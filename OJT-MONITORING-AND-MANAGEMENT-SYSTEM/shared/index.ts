@@ -16,3 +16,4 @@ export * from './expectedEnd';
 export * from './attendanceReminders';
 export * from './advisorDashboard';
 export * from './videoCall';
+export * from './profilePhoto';

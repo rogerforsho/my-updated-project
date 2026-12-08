@@ -6,6 +6,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, type Theme } from '../../themeContext';
 import { requireUser } from '../../lib/studentIdentity';
+import { usePersonPhotos } from '../../lib/personPhotos';
+import PersonAvatar from '../../components/PersonAvatar';
 import { enqueueChatMessage, listChatOutbox, removeChatOutboxItem, type ChatOutboxItem } from '../../lib/chatOutbox';
 import { loadAdvisorThread, flushAdvisorOutbox, type AdvisorMessage } from '../../services/advisorChat';
 
@@ -18,6 +20,7 @@ export default function AdvisorChatScreen() {
   const [me, setMe] = useState('');
   const [hasAdvisor, setHasAdvisor] = useState(true);
   const [messages, setMessages] = useState<AdvisorMessage[]>([]);
+  const photos = usePersonPhotos(messages.map(m => m.sender_user_id));
   const [draft, setDraft] = useState('');
   const [outbox, setOutbox] = useState<ChatOutboxItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +102,8 @@ export default function AdvisorChatScreen() {
         renderItem={({ item }) => {
           const mine = item.sender_user_id === me;
           return (
-            <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
+            <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 6 }]}>
+              {!mine && <PersonAvatar name="Advisor" url={photos[item.sender_user_id ?? '']} size={28} />}
               <View style={[s.bubble, mine ? s.bubbleMine : s.bubbleOther, item.pending === 'sending' && { opacity: 0.6 }]}>
                 {!mine && <Text style={s.sender}>{item.kind === 'broadcast' ? 'Announcement from your advisor' : 'Your advisor'}</Text>}
                 <Text style={[s.body, mine && { color: t.onAccent }]}>{item.content}</Text>

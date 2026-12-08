@@ -4,8 +4,8 @@ import { getTrustedActor } from '@/src/lib/trusted-actor';
 import { getServiceClient } from '@/src/lib/supabase/service';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { authActionLimit } from '@/src/services/auth/internal';
-import { canSetProfilePhoto, looksLikeJpeg, PROFILE_PHOTO_BUCKET, PROFILE_PHOTO_MAX_BYTES, profilePhotoPath } from '@/src/lib/profile-photo';
-import type { AppResult } from '@ojt/shared';
+import { canSetProfilePhoto, looksLikeJpeg, PROFILE_PHOTO_MAX_BYTES } from '@/src/lib/profile-photo';
+import { PROFILE_PHOTO_BUCKET, profilePhotoPath, type AppResult } from '@ojt/shared';
 
 // Profile Photos (ADR 0016). Only the signed-in person writes their own photo, through this server action, so the
 // rate limit and the file checks cannot be skipped; direct client writes to the bucket stay blocked by storage policy.

@@ -6,6 +6,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, type Theme } from '../../themeContext';
 import { requireUser } from '../../lib/studentIdentity';
+import { usePersonPhotos } from '../../lib/personPhotos';
+import PersonAvatar from '../../components/PersonAvatar';
 import { enqueueChatMessage, listChatOutbox, removeChatOutboxItem, type ChatOutboxItem } from '../../lib/chatOutbox';
 import {
   listGroupMessages, flushChatOutbox, subscribeGroupMessages, listGroupDocuments, getGroupDocumentUrl,
@@ -26,6 +28,7 @@ export default function GroupScreen() {
   const [tab, setTab] = useState<'chat' | 'documents'>('chat');
   const [me, setMe] = useState('');
   const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const photos = usePersonPhotos(messages.map(m => m.sender_user_id));
   const [documents, setDocuments] = useState<GroupDocument[]>([]);
   const [draft, setDraft] = useState('');
   const [outbox, setOutbox] = useState<ChatOutboxItem[]>([]);
@@ -145,7 +148,8 @@ export default function GroupScreen() {
               return (
                 <View style={grouped ? { marginTop: -6 } : undefined}>
                 {newDay && <Text style={s.day}>{dayLabel(item.created_at)}</Text>}
-                <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start' }]}>
+                <View style={[s.bubbleRow, { justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 6 }]}>
+                  {!mine && (grouped ? <View style={{ width: 28 }} /> : <PersonAvatar name={item.sender_name} url={photos[item.sender_user_id]} size={28} />)}
                   <View style={[s.bubble, mine ? s.bubbleMine : s.bubbleOther, item.pending === 'sending' && { opacity: 0.6 }]}>
                     {!mine && !grouped && <Text style={s.sender}>{item.sender_name}{item.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</Text>}
                     <Text style={[s.body, mine && { color: t.onAccent }]}>{item.content}</Text>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { cacheEntriesFromSigned, idsToFetch, PHOTO_URL_SECONDS, PROFILE_PHOTO_BUCKET, profilePhotoPath, type PhotoCacheEntry } from '@/src/lib/profile-photo';
+import { cacheEntriesFromSigned, idsToFetch, PHOTO_URL_SECONDS, PROFILE_PHOTO_BUCKET, profilePhotoPath, type PhotoCacheEntry } from '@ojt/shared';
 
 // One cache for the whole page, so the contact list, the header and the message bubbles share a lookup (ADR 0016).
 // Storage policy decides who is visible; a person we may not see simply comes back without a URL.
