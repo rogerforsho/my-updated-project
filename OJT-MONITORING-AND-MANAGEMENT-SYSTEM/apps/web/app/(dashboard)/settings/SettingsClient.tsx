@@ -19,7 +19,7 @@ import {
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import { Card, CardContent } from '@/src/components/ui/Card';
-import ProfilePhotoCard from '@/src/components/ProfilePhotoCard';
+import ProfilePhotoPicker from '@/src/components/ProfilePhotoPicker';
 import { canSetProfilePhoto } from '@/src/lib/profile-photo';
 
 interface Props {
@@ -131,7 +131,6 @@ export default function SettingsClient({ user, extraDetails }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Column: User Profile Details Card */}
         <div className="lg:col-span-1 space-y-4">
-          {canSetProfilePhoto(user.role) && <ProfilePhotoCard userId={user.user_id} name={user.full_name} />}
           <Card className="border-slate-200/80 shadow-2xs overflow-hidden">
             <div className="h-16 bg-[#092E1D] p-4 flex items-center justify-end">
               <div className="w-7 h-7 rounded-lg bg-white/10 p-1 border border-amber-400/30 flex items-center justify-center">
@@ -146,10 +145,12 @@ export default function SettingsClient({ user, extraDetails }: Props) {
             </div>
 
             <CardContent className="p-5 pt-0 relative">
-              <div className="-mt-8 mb-3 flex items-end justify-between">
-                <div className="w-14 h-14 rounded-2xl bg-[#0A3824] text-amber-300 border-4 border-white dark:border-slate-900 shadow-2xs flex items-center justify-center font-bold text-lg">
-                  {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
-                </div>
+              <div className={`${canSetProfilePhoto(user.role) ? '-mt-12' : '-mt-8'} mb-3 flex items-end justify-between`}>
+                {canSetProfilePhoto(user.role)
+                  ? <ProfilePhotoPicker userId={user.user_id} name={user.full_name} />
+                  : <div className="w-14 h-14 rounded-2xl bg-[#0A3824] text-amber-300 border-4 border-white dark:border-slate-900 shadow-2xs flex items-center justify-center font-bold text-lg">
+                    {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
+                  </div>}
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0A3824] text-amber-300 border border-amber-400/30 shadow-2xs">
                   {accountRoleLabel(user.role)}
                 </span>

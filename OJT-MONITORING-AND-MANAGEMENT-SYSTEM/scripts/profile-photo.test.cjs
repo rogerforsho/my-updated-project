@@ -42,7 +42,10 @@ test('every photo action is gated, rate limited and audited', () => {
 
 test('the Settings page shows the card only to roles that can set a photo', () => {
   const settings = read('apps', 'web', 'app', '(dashboard)', 'settings', 'SettingsClient.tsx');
-  assert.ok(settings.includes('canSetProfilePhoto(user.role) && <ProfilePhotoCard'));
+  assert.ok(settings.includes('canSetProfilePhoto(user.role)') && settings.includes('<ProfilePhotoPicker userId={user.user_id}'));
+  const picker = read('apps', 'web', 'src', 'components', 'ProfilePhotoPicker.tsx');
+  assert.ok(picker.includes('URL.createObjectURL(blob)'), 'the chosen picture shows at once, before the upload finishes');
+  assert.ok(picker.includes('onDrop='), 'a picture can be dropped on the avatar');
 });
 
 const U1 = '00000000-0000-4000-8000-000000000001', U2 = '00000000-0000-4000-8000-000000000002', U3 = '00000000-0000-4000-8000-000000000003';
