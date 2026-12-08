@@ -108,6 +108,10 @@ _Avoid_: Trainee-specific chat
 A live one-to-one audio and video session between the two members of an Eligible OJT Coordinator–Supervisor Pair, started from their Conversation. It is never recorded, and Students, OJT Advisors and Super Admins cannot take part.
 _Avoid_: Meeting, conference, consultation
 
+**Profile Photo**:
+An optional picture a person sets for their own account and that appears next to their name in chats and Video Calls. It is visible only to the people that person is linked to in the system (their Conversation counterpart, advisees and Advisor, linked Supervisor and Coordinator, and members of the same department group chat); to everyone else the person shows as a coloured initial. It is never required.
+_Avoid_: Avatar, display picture, ID photo (the ID card upload for pre-deployment is a different document)
+
 **Collapsed Group**:
 A titled group of related records on an OJT Coordinator screen that can be folded down to its header and expanded again. Folding only hides the records from view; it never removes or changes them.
 _Avoid_: Archive, hide, delete (those imply the records are gone or changed)
