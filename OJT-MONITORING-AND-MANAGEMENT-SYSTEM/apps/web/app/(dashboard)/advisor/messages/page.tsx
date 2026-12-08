@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createClient } from '@/src/lib/supabase/client';
+import { useProfilePhotos } from '@/src/components/useProfilePhotos';
 import Alert from '@/src/components/ui/Alert';
 import StatCard from '@/src/components/ui/StatCard';
 import AdvisorInbox, { Initials } from '@/src/components/advisor/AdvisorInbox';
@@ -17,6 +19,8 @@ export default function AdvisorMessagesPage() {
   const [error, setError] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [selected, setSelected] = useState<AdvisorConversationItem | null>(null);
+  const supabase = useMemo(() => createClient(), []);
+  const photos = useProfilePhotos(supabase, items.map((item) => item.user_id));
 
   const load = useCallback(async () => {
     const result = await listAdvisorConversations();
@@ -49,14 +53,14 @@ export default function AdvisorMessagesPage() {
 
       <div className="grid gap-4 lg:h-[calc(100vh-24rem)] lg:min-h-[440px] lg:grid-cols-[380px_1fr]">
         <section aria-label="Conversations" className={`${CARD} h-[60vh] lg:h-auto ${selected ? 'max-lg:hidden' : ''}`}>
-          <AdvisorInbox items={items} loading={loading} selectedId={selected?.student_id ?? null} onSelect={setSelected} unreadOnly={unreadOnly} onUnreadOnly={setUnreadOnly} />
+          <AdvisorInbox items={items} loading={loading} selectedId={selected?.student_id ?? null} onSelect={setSelected} unreadOnly={unreadOnly} onUnreadOnly={setUnreadOnly} photos={photos} />
         </section>
         <section aria-label="Conversation" className={`${CARD} h-[70vh] lg:h-auto ${selected ? '' : 'max-lg:hidden'}`}>
           {selected ? (
             <>
               <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
                 <button type="button" onClick={() => setSelected(null)} className="text-sm font-medium text-[var(--cdm-green)] lg:hidden">Back</button>
-                <Initials name={selected.full_name} />
+                <Initials name={selected.full_name} url={photos[selected.user_id]} />
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-slate-900 dark:text-white">{selected.full_name}</p>
                   <p className="text-xs text-slate-500">{selected.student_number}</p>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
+import Avatar from '@/src/components/Avatar';
+import { useProfilePhotos } from '@/src/components/useProfilePhotos';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { FilePicker } from '@/src/components/ui/FilePicker';
 import VideoCallPanel from '@/src/components/chat/VideoCallPanel';
@@ -31,6 +33,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
   const requestedConversation = searchParams.get('conversation');
   const answerCallId = searchParams.get('answer');
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const photos = useProfilePhotos(supabase, contacts.map((contact) => contact.counterpart_user_id));
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
@@ -175,7 +178,6 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
     setSending(false);
   }
 
-  const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
   const dayKey = (iso: string) => new Date(iso).toDateString();
   const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const tint = 'bg-[color-mix(in_srgb,var(--cdm-green)_12%,transparent)] text-[var(--cdm-green)]';
@@ -193,7 +195,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
             return (
               <button key={contact.counterpart_user_id} type="button" onClick={() => setActiveContactId(contact.counterpart_user_id)} aria-current={active}
                 className={`flex w-full items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors hover:bg-white dark:hover:bg-white/5 ${active ? 'border-[var(--cdm-green)] bg-white' : 'border-transparent'}`}>
-                <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tint}`}>{initial(contact.counterpart_name)}</span>
+                <Avatar name={contact.counterpart_name} url={photos[contact.counterpart_user_id]} tintClass={tint} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-800">{contact.counterpart_name}</span>
                   <span className="block truncate text-xs text-slate-500">{contact.counterpart_role}{contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}</span>
@@ -207,13 +209,13 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
       <div className="flex min-h-[500px] flex-col">
         {activeContact ? <>
           <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
-            <span aria-hidden className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${tint}`}>{initial(activeContact.counterpart_name)}</span>
+            <Avatar name={activeContact.counterpart_name} url={photos[activeContact.counterpart_user_id]} tintClass={tint} />
             <div>
               <h2 className="font-semibold text-slate-800">{activeContact.counterpart_name}</h2>
               <p className="text-xs text-slate-500">{activeContact.is_eligible ? 'Active placement · messaging available' : 'Archived history · read only'}</p>
             </div>
           </div>
-          {videoCalls && <VideoCallPanel supabase={supabase} userId={userId} conversationId={conversationId} counterpartUserId={activeContact.counterpart_user_id}
+          {videoCalls && <VideoCallPanel supabase={supabase} userId={userId} conversationId={conversationId} counterpartUserId={activeContact.counterpart_user_id} counterpartPhotoUrl={photos[activeContact.counterpart_user_id]}
             counterpartName={activeContact.counterpart_name} counterpartRole={activeContact.counterpart_role} eligible={activeContact.is_eligible}
             answerCallId={answerCallId} onChanged={() => void refreshContacts()} />}
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 dark:bg-black/20 p-4" style={{ maxHeight: '60vh' }}>

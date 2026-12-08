@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { effectiveVideoCallState } from '@ojt/shared';
 import { createClient } from '@/src/lib/supabase/client';
 import { VideoIcon } from '@/src/components/chat/call-icons';
+import Avatar from '@/src/components/Avatar';
+import { useProfilePhotos } from '@/src/components/useProfilePhotos';
 import { cancelVideoCall } from '@/src/services/videoCalls';
 
 type Ringing = { call_id: string; conversation_id: string; requested_by: string; ring_expires_at: string | null };
@@ -17,6 +19,7 @@ export default function IncomingVideoCallBanner({ userId, role }: { userId: stri
   const [ringing, setRinging] = useState<Ringing[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [now, setNow] = useState(Date.now());
+  const photos = useProfilePhotos(supabase, ringing.map((item) => item.requested_by));
   const chatPath = role === 'Coordinator' ? '/coordinator/chat' : '/supervisor/messages';
 
   useEffect(() => {
@@ -45,8 +48,9 @@ export default function IncomingVideoCallBanner({ userId, role }: { userId: stri
   const name = names[call.conversation_id] ?? 'A colleague';
   return (
     <div role="alertdialog" aria-label="Incoming video call" className="fixed right-4 top-4 z-[90] flex w-[min(92vw,380px)] items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xl">
-      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--cdm-green)] text-base font-semibold text-white">
-        <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[var(--cdm-green)]/30" /><span className="relative">{name.trim()[0]?.toUpperCase()}</span>
+      <span className="relative h-11 w-11 shrink-0">
+        <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[var(--cdm-green)]/30" />
+        <Avatar name={name} url={photos[call.requested_by]} sizeClass="relative h-11 w-11" textClass="text-base" tintClass="bg-[var(--cdm-green)] text-white" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-slate-900">{name}</p>

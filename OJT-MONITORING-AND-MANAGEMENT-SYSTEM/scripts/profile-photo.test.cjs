@@ -61,3 +61,17 @@ test('a lookup answer becomes cache entries; a missing or hidden photo is cached
   assert.deepEqual(entries.get(U2), { url: null, expiresAt: 1000 + PHOTO_MISSING_TTL_MS });
   assert.equal(cacheEntriesFromSigned([U3], null, 1000).get(U3).url, null, 'a failed lookup shows initials');
 });
+
+test('every chat and call screen asks for photos in one batch and falls back to the initial', () => {
+  const comp = (...p) => read('apps', 'web', 'src', 'components', ...p);
+  for (const file of [['chat', 'ChatWorkspace.tsx'], ['chat', 'GroupChatWorkspace.tsx'], ['chat', 'IncomingVideoCallBanner.tsx']]) {
+    const text = comp(...file);
+    assert.ok(text.includes('useProfilePhotos(supabase') && text.includes('<Avatar'), file.join('/'));
+  }
+  assert.ok(comp('chat', 'VideoCallOverlay.tsx').includes('peerPhotoUrl') && comp('chat', 'VideoCallPanel.tsx').includes('peerPhotoUrl={counterpartPhotoUrl}'));
+  const advisorPage = read('apps', 'web', 'app', '(dashboard)', 'advisor', 'messages', 'page.tsx');
+  assert.ok(advisorPage.includes('useProfilePhotos(supabase, items.map((item) => item.user_id))'));
+  assert.ok(read('apps', 'web', 'src', 'services', 'advisorChat.ts').includes("select('student_id, user_id, student_number"));
+  const avatar = comp('Avatar.tsx');
+  assert.ok(avatar.includes('onError={() => setBroken(true)}'), 'a failed image falls back to the initial');
+});

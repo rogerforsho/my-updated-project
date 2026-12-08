@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/src/lib/supabase/client';
+import Avatar from '@/src/components/Avatar';
+import { useProfilePhotos } from '@/src/components/useProfilePhotos';
 import { postGroupChatMessage } from '@/src/services/groupChat';
 
 type Message = { message_id: string; sender_user_id: string; sender_name: string; sender_role: string; content: string; created_at: string };
@@ -20,6 +22,7 @@ export default function GroupChatWorkspace({ userId, departments, embedded = fal
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const bottom = useRef<HTMLDivElement>(null);
+  const photos = useProfilePhotos(supabase, messages.map((message) => message.sender_user_id));
 
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase.from('group_chat_messages')
@@ -85,7 +88,8 @@ export default function GroupChatWorkspace({ userId, departments, embedded = fal
             return (
               <div key={message.message_id}>
                 {newDay && <div className="mb-3 flex justify-center"><span className="rounded-full bg-slate-200/70 dark:bg-white/10 px-3 py-0.5 text-[11px] font-medium text-slate-600">{dayLabel(message.created_at)}</span></div>}
-                <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                <div className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                  {!mine && <Avatar name={message.sender_name} url={photos[message.sender_user_id]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={tint} />}
                   <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-br-md bg-[var(--cdm-green)] text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800'}`}>
                     {!mine && <p className="mb-0.5 text-xs font-semibold text-[var(--cdm-green)]">{message.sender_name}{message.sender_role === 'Coordinator' ? ' · Coordinator' : ''}</p>}
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>

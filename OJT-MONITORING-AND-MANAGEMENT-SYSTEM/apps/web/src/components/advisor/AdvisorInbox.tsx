@@ -3,12 +3,14 @@
 import { useMemo, useState } from 'react';
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { Users } from '@/src/components/ui/Icons';
+import Avatar from '@/src/components/Avatar';
 import type { AdvisorConversationItem } from '@/src/services/advisorChat';
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('');
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
 
-export function Initials({ name, className = 'h-10 w-10 text-sm' }: { name: string; className?: string }) {
+export function Initials({ name, url, className = 'h-10 w-10 text-sm' }: { name: string; url?: string | null; className?: string }) {
+  if (url) return <Avatar name={name} url={url} sizeClass={className.split(' ').filter((c) => c.startsWith('h-') || c.startsWith('w-')).join(' ')} />;
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_14%,white)] font-semibold text-[var(--cdm-green)] dark:bg-slate-800 dark:text-[var(--cdm-green-light)] ${className}`}>
       {initials(name)}
@@ -17,8 +19,8 @@ export function Initials({ name, className = 'h-10 w-10 text-sm' }: { name: stri
 }
 
 /** Searchable list of the Advisor's advisee conversations with an All/Unread toggle. */
-export default function AdvisorInbox({ items, loading, selectedId, onSelect, unreadOnly, onUnreadOnly }: {
-  items: AdvisorConversationItem[]; loading: boolean; selectedId: string | null;
+export default function AdvisorInbox({ items, loading, selectedId, onSelect, unreadOnly, onUnreadOnly, photos = {} }: {
+  items: AdvisorConversationItem[]; loading: boolean; selectedId: string | null; photos?: Record<string, string | null>;
   onSelect: (item: AdvisorConversationItem) => void; unreadOnly: boolean; onUnreadOnly: (v: boolean) => void;
 }) {
   const [q, setQ] = useState('');
@@ -50,7 +52,7 @@ export default function AdvisorInbox({ items, loading, selectedId, onSelect, unr
         ) : shown.map(i => (
           <button key={i.student_id} type="button" onClick={() => onSelect(i)} aria-current={i.student_id === selectedId}
             className={`flex w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-left transition-colors dark:border-slate-800 ${i.student_id === selectedId ? 'bg-[color-mix(in_srgb,var(--cdm-green)_8%,white)] dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}>
-            <Initials name={i.full_name} className="h-11 w-11 text-base" />
+            <Initials name={i.full_name} url={photos[i.user_id]} className="h-11 w-11 text-base" />
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-sm ${i.unread ? 'font-bold' : 'font-medium'} text-slate-900 dark:text-white`}>{i.full_name}</span>
               <span className="block truncate text-xs text-slate-500">{i.last_message ?? 'No messages yet'}</span>

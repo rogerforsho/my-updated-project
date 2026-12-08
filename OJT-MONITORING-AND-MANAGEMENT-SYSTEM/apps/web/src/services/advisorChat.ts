@@ -16,6 +16,8 @@ export interface AdvisorChatMessage {
 
 export interface AdvisorConversationItem {
   student_id: string;
+  /** The student's account id, used to look up their Profile Photo. */
+  user_id: string;
   full_name: string;
   student_number: string;
   last_message: string | null;
@@ -96,7 +98,7 @@ export async function listAdvisorConversations(): Promise<AppResult<AdvisorConve
   if (!authorized || !user) return { data: null, error: denied };
 
   const [students, conversations] = await Promise.all([
-    supabase.from('students').select('student_id, student_number, users!inner(full_name, account_status)').eq('users.account_status', 'active'),
+    supabase.from('students').select('student_id, user_id, student_number, users!inner(full_name, account_status)').eq('users.account_status', 'active'),
     supabase.from('advisor_conversations').select('conversation_id, student_id, advisor_last_read_at').eq('advisor_user_id', user.id),
   ]);
   if (students.error || conversations.error) return { data: null, error: failed('Your messages could not be loaded.') };
@@ -115,7 +117,7 @@ export async function listAdvisorConversations(): Promise<AppResult<AdvisorConve
     const last = msgs[0];
     const unread = !!conv && msgs.some(m => m.sender_user_id !== user.id && (!conv.advisor_last_read_at || m.created_at > conv.advisor_last_read_at));
     const owner = Array.isArray(s.users) ? s.users[0] : s.users;
-    return { student_id: s.student_id, full_name: owner?.full_name ?? '', student_number: s.student_number, last_message: last?.content ?? null, last_at: last?.created_at ?? null, unread };
+    return { student_id: s.student_id, user_id: s.user_id, full_name: owner?.full_name ?? '', student_number: s.student_number, last_message: last?.content ?? null, last_at: last?.created_at ?? null, unread };
   });
   // Unread first, then most recent conversation, then A-Z.
   items.sort((a, b) => Number(b.unread) - Number(a.unread) || (b.last_at ?? '').localeCompare(a.last_at ?? '') || a.full_name.localeCompare(b.full_name));

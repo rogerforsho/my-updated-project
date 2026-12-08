@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useVideoCall } from '@/src/components/chat/useVideoCall';
+import Avatar from '@/src/components/Avatar';
 import { formatCallTime } from '@/src/lib/video-call-ui';
 import { ExpandIcon, HangUpIcon, LockIcon, MicIcon, MicOffIcon, ShrinkIcon, SignalIcon, VideoIcon, VideoOffIcon } from '@/src/components/chat/call-icons';
 
@@ -28,15 +29,14 @@ function ControlButton({ label, shortcut, pressed, danger, wide, onClick, childr
 }
 
 /** Full-screen call window. Rendered on document.body: the portal's main area is transformed, which would pin a fixed window to it. */
-export default function VideoCallOverlay({ supabase, callId, peerName, peerRole, onClosed }: {
-  supabase: SupabaseClient; callId: string; peerName: string; peerRole: string; onClosed: () => void;
+export default function VideoCallOverlay({ supabase, callId, peerName, peerRole, peerPhotoUrl, onClosed }: {
+  supabase: SupabaseClient; callId: string; peerName: string; peerRole: string; peerPhotoUrl?: string | null; onClosed: () => void;
 }) {
   const call = useVideoCall({ supabase, callId, onClosed });
   const rootRef = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const connected = call.connection === 'connected' || (call.connection === 'poor');
-  const initial = (peerName.trim()[0] ?? '?').toUpperCase();
   const { toggleMic, toggleCam } = call;
 
   useEffect(() => {
@@ -84,6 +84,7 @@ export default function VideoCallOverlay({ supabase, callId, peerName, peerRole,
     <div ref={rootRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Video call with ${peerName}`}
       className="fixed inset-0 z-[100] flex flex-col bg-[#0b1710] text-white outline-none">
       <header className="flex h-14 shrink-0 items-center gap-3 px-4 sm:px-6">
+        <Avatar name={peerName} url={peerPhotoUrl} sizeClass="h-9 w-9" textClass="text-sm" tintClass="bg-white/10 text-white" />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{peerName}</p>
           <p className="truncate text-xs text-white/60">{peerRole}</p>
@@ -104,7 +105,7 @@ export default function VideoCallOverlay({ supabase, callId, peerName, peerRole,
                 <div>
                   <div className="relative mx-auto mb-5 grid h-28 w-28 place-items-center">
                     {!failed && <span className="absolute inset-0 animate-ping rounded-full bg-white/10" />}
-                    <span className="relative grid h-28 w-28 place-items-center rounded-full bg-white/10 text-5xl font-semibold">{initial}</span>
+                    <Avatar name={peerName} url={peerPhotoUrl} sizeClass="relative h-28 w-28" textClass="text-5xl font-semibold" tintClass="bg-white/10 text-white" />
                   </div>
                   <p className="text-lg font-semibold">{peerName}</p>
                   <p role="status" aria-live="polite" className={`mx-auto mt-1 max-w-md text-sm ${failed ? 'text-red-200' : 'text-white/70'}`}>{status}</p>

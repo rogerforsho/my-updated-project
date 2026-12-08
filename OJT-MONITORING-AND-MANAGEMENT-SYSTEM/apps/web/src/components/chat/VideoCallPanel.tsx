@@ -26,9 +26,9 @@ const danger = `${base} border border-red-200 bg-white text-red-700 hover:bg-red
 const field = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 outline-none focus:border-[var(--cdm-green)] focus:ring-2 focus:ring-[var(--cdm-green)]/20';
 
 /** Video Call controls for one Conversation (ADR 0014): start now, schedule, answer, and the call window. */
-export default function VideoCallPanel({ supabase, userId, conversationId, counterpartUserId, counterpartName, counterpartRole, eligible, answerCallId, onChanged }: {
+export default function VideoCallPanel({ supabase, userId, conversationId, counterpartUserId, counterpartName, counterpartRole, counterpartPhotoUrl, eligible, answerCallId, onChanged }: {
   supabase: SupabaseClient; userId: string; conversationId: string | null; counterpartUserId: string;
-  counterpartName: string; counterpartRole: string; eligible: boolean; answerCallId?: string | null;
+  counterpartName: string; counterpartRole: string; counterpartPhotoUrl?: string | null; eligible: boolean; answerCallId?: string | null;
   /** Called after a call is created so the chat can pick up a conversation that did not exist yet. */
   onChanged?: () => void;
 }) {
@@ -153,7 +153,7 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
         : picker('Send new time', () => void run(() => respondVideoCall({ callId: open!.call_id, action: 'propose', scheduledFor: chosenIso() }), () => setPicking(null)))}</div>}
       {error && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{error}</p>}
       {history.length > 0 && <p className="mt-2 text-[11px] text-slate-400">Recent: {history.map((call) => `${call.state === 'ended' ? 'call' : `${call.state} call`} · ${manila(call.created_at)}`).join('  ·  ')}</p>}
-      {inCall && <VideoCallOverlay supabase={supabase} callId={inCall} peerName={counterpartName} peerRole={counterpartRole} onClosed={() => { setInCall(null); void load(); }} />}
+      {inCall && <VideoCallOverlay supabase={supabase} callId={inCall} peerName={counterpartName} peerRole={counterpartRole} peerPhotoUrl={counterpartPhotoUrl} onClosed={() => { setInCall(null); void load(); }} />}
     </section>
   );
 }
