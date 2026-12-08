@@ -192,6 +192,29 @@ export async function completeForcedPasswordChange(newPassword: string): Promise
   return postWebBff<null>('/api/mobile/auth/password-changed', {});
 }
 
+/**
+ * The student this phone is signed in as, for the app gate and the PIN lock.
+ * Offline with an expired access token, supabase-js returns no session but keeps the stored login (it refreshes once
+ * online), so a network failure falls back to the cached identity; the PIN still has to be entered.
+ * Any other "no session" (signed out, rejected refresh token) stays null.
+ */
+export async function getSignedInUser(): Promise<AuthUser | null> {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (session) {
+    const profile = await getAuthUser();
+    if (profile && profile.user_id !== session.user.id) throw new Error('Stored student does not match the session.');
+    return profile;
+  }
+  return error?.name === 'AuthRetryableFetchError' ? (await getCachedAttendanceIdentity())?.user ?? null : null;
+}
+
+/** Same rule as getSignedInUser, id only and no profile request: the PIN lock must not depend on a network read. */
+export async function getSignedInUserId(): Promise<string | null> {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (session) return session.user.id;
+  return error?.name === 'AuthRetryableFetchError' ? (await getCachedAttendanceIdentity())?.user.user_id ?? null : null;
+}
+
 export async function getAuthUser(): Promise<AuthUser | null> {
   if (!await isNetworkAvailable()) return (await getCachedAttendanceIdentity())?.user ?? null;
   const { data: { user } } = await supabase.auth.getUser();

@@ -9,7 +9,7 @@ import { supabase } from './src/lib/supabase';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import StudentNavigator from './src/navigation/StudentNavigator';
 import ForcePasswordChangeScreen from './src/screens/auth/ForcePasswordChangeScreen';
-import { getAuthUser } from './src/services/auth';
+import { getAuthUser, getSignedInUser, getSignedInUserId } from './src/services/auth';
 import { signOut } from './src/services/auth';
 import { getPin, isUnlocked, setUnlocked } from './src/lib/pinAuth';
 import PinScreen from './src/screens/auth/PinScreen';
@@ -39,9 +39,7 @@ function AppInner() {
     let bootstrapping = true;
     const refreshUser = async (initial = false) => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const profile = session ? await getAuthUser() : null;
-        if (session && profile && session.user.id !== profile.user_id) throw new Error('Stored student does not match the session.');
+        const profile = await getSignedInUser(); // offline with an expired token it uses the cached student; the PIN gate still applies
         if (initial && profile?.role === 'Student' && profile.account_status === 'active' && !profile.must_change_password && !await getPin(profile.user_id)) {
           await signOut();
           if (!cancelled) { setUser(null); setGate('open'); }
@@ -86,8 +84,8 @@ function AppInner() {
       leftAt = null;
       if (away < LOCK_AFTER_MS) return;
       void (async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session && await getPin(session.user.id) && !cancelled) { setUnlocked(false); setGate('unlock'); }
+        const userId = await getSignedInUserId();
+        if (userId && await getPin(userId) && !cancelled) { setUnlocked(false); setGate('unlock'); }
       })().catch(() => {});
     });
 
