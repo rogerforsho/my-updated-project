@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { AuthUser } from '@ojt/shared';
 import Sidebar from '@/src/components/layout/Sidebar';
 import Navbar from '@/src/components/layout/Navbar';
@@ -18,6 +19,10 @@ interface Props {
 
 export default function DashboardShell({ user, children, departments = [], videoCalls = false }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
+  // <main> is the scrolling box and sits in this shared layout, so it survives every tab change: send the next tab back to the top.
+  useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [pathname]);
   const [dept, setDept] = useState<'ICS' | 'IBE' | undefined>(departments[0]);
 
   // Remember a coordinator's last chosen department on this device.
@@ -60,8 +65,9 @@ export default function DashboardShell({ user, children, departments = [], video
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} className="campus-workspace flex-1 overflow-y-auto page-fade-in">
-          {children}
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="campus-workspace flex-1 overflow-y-auto">
+          {/* Keyed by route so the short fade replays on every tab change, not only on the first load. */}
+          <div key={pathname} className="page-enter">{children}</div>
         </main>
       </div>
 
