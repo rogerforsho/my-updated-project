@@ -75,6 +75,7 @@ export default function VideoCallOverlay({ supabase, callId, peerName, peerRole,
   const status = call.error ? call.error
     : failed ? 'The connection failed.'
     : call.connection === 'poor' ? 'Reconnecting…'
+    : call.peerJoined ? 'Connecting…'
     : `Calling ${peerName}…`;
   const level = call.quality === 'very_poor' ? 1 : call.quality === 'poor' ? 2 : 3;
   const levelLabel = level === 3 ? 'Good connection' : level === 2 ? 'Weak connection' : 'Very weak connection, video paused';

@@ -45,13 +45,13 @@ test('hello, offer, answer and ICE connect two sessions regardless of who joins 
   b.session.start(stream);                   // the answerer is in the room first
   a.session.start(stream);
   assert.deepEqual(aSent, [{ type: 'hello' }]);
-  await a.session.handle(bSent[0]);          // a sees b's hello and offers
-  assert.deepEqual(aSent.map(m => m.type), ['hello', 'offer']);
-  await b.session.handle(aSent[0]);          // b sees a's hello, does not repeat its own
-  assert.deepEqual(bSent.map(m => m.type), ['hello']);
-  await b.session.handle(aSent[1]);          // offer -> answer
-  assert.deepEqual(bSent.map(m => m.type), ['hello', 'answer']);
-  await a.session.handle(bSent[1]);
+  await a.session.handle(bSent[0]);          // a sees b's hello, replies and offers
+  assert.deepEqual(aSent.map(m => m.type), ['hello', 'hello', 'offer']);
+  await b.session.handle(aSent[0]);          // b sees a's hello and replies
+  assert.deepEqual(bSent.map(m => m.type), ['hello', 'hello']);
+  await b.session.handle(aSent[2]);          // offer -> answer
+  assert.deepEqual(bSent.map(m => m.type), ['hello', 'hello', 'answer']);
+  await a.session.handle(bSent[2]);
   assert.deepEqual(a.pc.calls.filter(c => c[0] === 'remote'), [['remote', 'answer']]);
   assert.deepEqual(b.pc.calls.filter(c => c[0] === 'remote'), [['remote', 'offer']]);
   assert.equal(aSent.filter(m => m.type === 'offer').length, 1, 'only one offer, even if hello repeats');
@@ -116,4 +116,62 @@ test('quality: good, poor and very poor from round trip and packet loss', async 
   assert.equal(await a.session.sample(), 'good');
   a.pc.reports = [{ type: 'inbound-rtp', packetsLost: 40, packetsReceived: 160 }]; // +40 lost of +100 sent since last sample
   assert.equal(await a.session.sample(), 'very_poor');
+});
+
+// Bug: the caller joins the room first (while ringing); its 'hello' reaches nobody. When the callee later joins and says hello,
+// the caller never answered again, so if the CALLEE is the one who must offer (smaller user id) no offer was ever made and the
+// caller stayed on "Calling..." forever. The real channel only delivers to people already in the room, so model that.
+async function joinThroughRoom(firstIsOfferer) {
+  const { VideoCallSession } = await mod();
+  const room = new Map(); // userId -> session, filled when a session has started (= subscribed)
+  const peers = {};
+  const make = (userId, peerUserId) => {
+    const pc = fakePeer();
+    peers[userId] = pc;
+    const session = new VideoCallSession({
+      userId, peerUserId, createPeer: () => pc, onRemoteStream: () => {}, onConnection: () => {},
+      send: message => { const other = room.get(peerUserId); if (other) queue.push(() => other.handle(message)); },
+    });
+    return session;
+  };
+  const queue = [];
+  const drain = async () => { while (queue.length) await queue.shift()(); };
+  const [firstId, secondId] = firstIsOfferer ? ['a-user', 'b-user'] : ['b-user', 'a-user'];
+  const first = make(firstId, secondId); const second = make(secondId, firstId);
+  const stream = { getTracks: () => ['t'] };
+  first.start(stream); room.set(firstId, first); await drain();    // the caller is alone in the room
+  second.start(stream); room.set(secondId, second); await drain();  // the callee answers later
+  return peers;
+}
+
+for (const firstIsOfferer of [true, false]) {
+  test(`both sides negotiate when the caller joins first and ${firstIsOfferer ? 'the caller' : 'the callee'} must offer`, async () => {
+    const peers = await joinThroughRoom(firstIsOfferer);
+    for (const [id, pc] of Object.entries(peers)) {
+      const remote = pc.calls.filter(c => c[0] === 'remote').map(c => c[1]);
+      assert.equal(remote.length, 1, `${id} must receive exactly one description`);
+    }
+    assert.deepEqual(peers['a-user'].calls.filter(c => c[0] === 'remote').map(c => c[1]), ['answer']);
+    assert.deepEqual(peers['b-user'].calls.filter(c => c[0] === 'remote').map(c => c[1]), ['offer']);
+  });
+}
+
+test('a hello is answered once and never answered again, so two peers cannot loop', async () => {
+  const { VideoCallSession } = await mod();
+  const sent = [];
+  const session = new VideoCallSession({ userId: 'b-user', peerUserId: 'a-user', createPeer: fakePeer, send: m => sent.push(m), onRemoteStream() {}, onConnection() {} });
+  session.start({ getTracks: () => [] });
+  await session.handle({ type: 'hello' });
+  await session.handle({ type: 'hello', reply: true });
+  assert.deepEqual(sent, [{ type: 'hello' }, { type: 'hello', reply: true }]);
+});
+
+test('the screen is told when the other person has joined, so "Calling" can become "Connecting"', async () => {
+  const { VideoCallSession } = await mod();
+  const joined = [];
+  const session = new VideoCallSession({ userId: 'b-user', peerUserId: 'a-user', createPeer: fakePeer, send() {}, onRemoteStream() {}, onConnection() {}, onPeerJoined: () => joined.push(1) });
+  session.start({ getTracks: () => [] });
+  await session.handle({ type: 'hello' });
+  await session.handle({ type: 'hello', reply: true });
+  assert.equal(joined.length, 1, 'reported once');
 });

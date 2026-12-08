@@ -2,7 +2,7 @@
 // private Supabase Realtime broadcast channel that only the two participants may use. No framework imports so tests can load it.
 
 export type SignalMessage =
-  | { type: 'hello' }
+  | { type: 'hello'; reply?: boolean }
   | { type: 'offer'; sdp: string }
   | { type: 'answer'; sdp: string }
   | { type: 'ice'; candidate: unknown }
@@ -33,6 +33,8 @@ export interface SessionOptions {
   send: (message: SignalMessage) => void;
   onRemoteStream: (stream: unknown) => void;
   onConnection: (state: CallConnection) => void;
+  /** Fired once, when the other person's first hello arrives (they are in the room). */
+  onPeerJoined?: () => void;
 }
 
 /** The participant with the smaller user id makes the offer, so both sides always agree who does. */
@@ -50,7 +52,7 @@ export class VideoCallSession {
   private pendingIce: unknown[] = [];
   private remoteSet = false;
   private madeOffer = false;
-  private saidHello = false;
+  private peerJoined = false;
   private closed = false;
   private lastLost = 0;
   private lastReceived = 0;
@@ -72,12 +74,6 @@ export class VideoCallSession {
       else if (state === 'failed') this.options.onConnection('failed');
     };
     this.options.onConnection('connecting');
-    this.sayHello();
-  }
-
-  private sayHello() {
-    if (this.saidHello) return;
-    this.saidHello = true;
     this.options.send({ type: 'hello' });
   }
 
@@ -85,7 +81,9 @@ export class VideoCallSession {
     const pc = this.pc;
     if (!pc || this.closed) return;
     if (message.type === 'hello') {
-      this.sayHello(); // answer a peer that joined after us
+      if (!this.peerJoined) { this.peerJoined = true; this.options.onPeerJoined?.(); }
+      // Answer every first-hand hello (not a reply) so a peer that joined after us learns we are here; replies are never answered, so no loop.
+      if (!message.reply) this.options.send({ type: 'hello', reply: true });
       if (isOfferer(this.options.userId, this.options.peerUserId) && !this.madeOffer) {
         this.madeOffer = true;
         const offer = await pc.createOffer();

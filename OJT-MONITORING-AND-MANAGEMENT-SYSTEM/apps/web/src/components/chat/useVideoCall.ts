@@ -10,6 +10,7 @@ const SAMPLE_MS = 4000;
 /** Joins a Video Call: server join (pair + window checks), camera, private signalling channel, WebRTC. */
 export function useVideoCall({ supabase, callId, onClosed }: { supabase: SupabaseClient; callId: string | null; onClosed: () => void }) {
   const [connection, setConnection] = useState<CallConnection>('connecting');
+  const [peerJoined, setPeerJoined] = useState(false);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
@@ -72,6 +73,7 @@ export function useVideoCall({ supabase, callId, onClosed }: { supabase: Supabas
         createPeer: () => new RTCPeerConnection({ iceServers: room.iceServers }) as unknown as PeerLike,
         send: (message) => { void channel?.send({ type: 'broadcast', event: 'signal', payload: message }); },
         onRemoteStream: (remote) => setRemoteStream(remote as MediaStream),
+        onPeerJoined: () => setPeerJoined(true),
         onConnection: (state) => {
           setConnection(state);
           if (state === 'ended') finish(false, true);
@@ -106,5 +108,5 @@ export function useVideoCall({ supabase, callId, onClosed }: { supabase: Supabas
     setCamOn((on) => { localStream?.getVideoTracks().forEach((track) => { track.enabled = !on; }); return !on; });
   }, [localStream]);
 
-  return { connection, localStream, remoteStream, micOn, camOn, quality, error, toggleMic, toggleCam, hangUp: () => hangUpRef.current() };
+  return { connection, peerJoined, localStream, remoteStream, micOn, camOn, quality, error, toggleMic, toggleCam, hangUp: () => hangUpRef.current() };
 }
