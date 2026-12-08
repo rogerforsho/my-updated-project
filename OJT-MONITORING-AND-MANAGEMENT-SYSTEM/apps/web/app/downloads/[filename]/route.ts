@@ -12,7 +12,7 @@ const REPO = 'rogerforsho/my-updated-project';
 const FALLBACK_EXE_URL = `https://github.com/${REPO}/releases/download/v1.0.1/CdM-OJT-Portal-Setup-1.0.1.exe`;
 
 // Mobile APK from the EAS production build. shortcut: pinned artifact URL, replace it when a new mobile build is released.
-const MOBILE_APK_URL = 'https://expo.dev/artifacts/eas/SVM4YdQRVVcMZmUm8b2YsjjpxyH4QI8ppbuDLT4RLys.apk';
+const MOBILE_APK_URL = 'https://expo.dev/artifacts/eas/5HK-TriS87GxOND8xm5G92R-D8edQ5jbNklfEhiU8U0.apk';
 
 const SETUP_EXE ={ match: /Setup.*\.exe$/, fallback: FALLBACK_EXE_URL };
 
