@@ -3,7 +3,7 @@
 Decision record: `docs/adr/0014-coordinator-supervisor-video-calls.md`. Term: **Video Call** in `GLOSSARY.md`.
 
 ## Open before coding
-- **TURN relay provider.** Not chosen and not priced. Pick one (a managed relay service or coturn on a small VPS) and record the choice. Without it the feature stays flagged off.
+- **TURN relay.** Built for self-hosted coturn with short-lived credentials (see `docs/operations/video-calls.md`); the VPS itself is not provisioned. Without it the feature stays flagged off.
 - Confirm Data Privacy Act position on call metadata (no recording, minimal log). Not researched.
 
 ## Slices (each ends green on `npm run typecheck` and its tests)
