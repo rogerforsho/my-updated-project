@@ -19,6 +19,8 @@ import {
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import { Card, CardContent } from '@/src/components/ui/Card';
+import ProfilePhotoCard from '@/src/components/ProfilePhotoCard';
+import { canSetProfilePhoto } from '@/src/lib/profile-photo';
 
 interface Props {
   user: AuthUser;
@@ -129,6 +131,7 @@ export default function SettingsClient({ user, extraDetails }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Column: User Profile Details Card */}
         <div className="lg:col-span-1 space-y-4">
+          {canSetProfilePhoto(user.role) && <ProfilePhotoCard userId={user.user_id} name={user.full_name} />}
           <Card className="border-slate-200/80 shadow-2xs overflow-hidden">
             <div className="h-16 bg-[#092E1D] p-4 flex items-center justify-end">
               <div className="w-7 h-7 rounded-lg bg-white/10 p-1 border border-amber-400/30 flex items-center justify-center">

@@ -40,6 +40,7 @@ import {
   type UserManagementItem,
   type CreateSystemUserInput,
 } from '@/src/services/admin';
+import { adminRemoveProfilePhoto } from '@/src/services/profilePhoto';
 import { createAnnouncement, listAnnouncements, deleteAnnouncement } from '@/src/services/announcements';
 import type { DbAnnouncement } from '@ojt/shared';
 import { usePageSize } from '@/src/components/ui/ListControls';
@@ -420,6 +421,16 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
     if (!res.error) loadAudit();
   };
 
+  const handleRemovePhoto = async (u: UserManagementItem) => {
+    if (!await confirm({ title: `Remove the profile photo of ${u.full_name}?`, message: 'They go back to the initial and can upload a new photo.', confirmLabel: 'Remove' })) return;
+    setLoadingId(u.user_id);
+    setMsg(null);
+    const res = await adminRemoveProfilePhoto(u.user_id);
+    setLoadingId(null);
+    setMsg(res.error ? { type: 'error', text: res.error.message } : { type: 'success', text: `Profile photo of ${u.full_name} removed.` });
+    if (!res.error) loadAudit();
+  };
+
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreateLoading(true);
@@ -773,6 +784,11 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                                         {u.account_status === 'active' && isStaff && (
                                           <button type="button" role="menuitem" onClick={() => { setMenuUserId(null); handleResendInvite(u); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
                                             <Mail className="w-4 h-4" /> Resend setup link
+                                          </button>
+                                        )}
+                                        {u.account_status === 'active' && u.role !== 'Admin' && (
+                                          <button type="button" role="menuitem" onClick={() => { setMenuUserId(null); handleRemovePhoto(u); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                                            <X className="w-4 h-4" /> Remove profile photo
                                           </button>
                                         )}
                                         {u.account_status === 'active' && (
