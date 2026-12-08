@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { VideoCallSession, type CallConnection, type PeerLike, type SignalMessage } from '@/src/lib/video-call-session';
-import { endVideoCall, joinVideoCall } from '@/src/services/videoCalls';
+import { cancelVideoCall, endVideoCall, joinVideoCall } from '@/src/services/videoCalls';
 
 const SAMPLE_MS = 4000;
 
@@ -37,7 +37,8 @@ export function useVideoCall({ supabase, callId, onClosed }: { supabase: Supabas
       session?.close(notifyPeer);
       stream?.getTracks().forEach((track) => track.stop());
       if (channel) void supabase.removeChannel(channel);
-      if (endOnServer) void endVideoCall(callId);
+      // Ends an active call; a call that never connected is still ringing, so cancel it instead.
+      if (endOnServer) void endVideoCall(callId).then((result) => { if (result.error) void cancelVideoCall(callId); });
       setLocalStream(null);
       onClosedRef.current();
     };
@@ -51,8 +52,13 @@ export function useVideoCall({ supabase, callId, onClosed }: { supabase: Supabas
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { width: { ideal: 960 }, height: { ideal: 540 } } })
           .catch(() => navigator.mediaDevices.getUserMedia({ audio: true })); // no camera: join with audio only
-      } catch {
-        if (!cancelled) { setError('Allow microphone access to join the call.'); setConnection('failed'); }
+      } catch (mediaError) {
+        const name = (mediaError as { name?: string })?.name;
+        if (!cancelled) {
+          setError(name === 'NotFoundError' ? 'No microphone was found on this device.'
+            : 'Camera and microphone are blocked. Click the lock icon next to the address, allow Camera and Microphone for this site, then try again.');
+          setConnection('failed');
+        }
         return;
       }
       if (cancelled) { stream.getTracks().forEach((track) => track.stop()); return; }

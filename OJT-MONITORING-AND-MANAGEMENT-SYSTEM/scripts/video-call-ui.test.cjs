@@ -36,3 +36,17 @@ test('the panel applies the same expiry rules as the database before showing a c
   assert.match(panel, /timeZone: 'Asia\/Manila'/);
   assert.match(panel, /\+08:00/);
 });
+
+test('the site header lets the portal itself use the microphone and camera, and no one else', () => {
+  // With microphone=() the browser refuses getUserMedia without ever showing an Allow prompt.
+  const header = src('next.config.ts').match(/key: 'Permissions-Policy',\s*value: '([^']*)'/)[1];
+  assert.match(header, /microphone=\(self\)/);
+  assert.match(header, /camera=\(self\)/);
+  assert.doesNotMatch(header, /(camera|microphone)=\*/);
+  assert.match(header, /geolocation=\(\)/, 'other powers stay off');
+});
+
+test('closing a call that never connected also cancels it, so it does not sit "in progress"', () => {
+  const hook = src('src/components/chat/useVideoCall.ts');
+  assert.match(hook, /endVideoCall\(callId\)[\s\S]{0,200}cancelVideoCall\(callId\)/);
+});
