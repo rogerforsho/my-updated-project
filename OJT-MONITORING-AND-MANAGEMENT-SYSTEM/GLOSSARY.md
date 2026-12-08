@@ -104,6 +104,10 @@ _Avoid_: OJT Staff–Supervisor pair
 The single ongoing private message thread shared by one eligible OJT Coordinator–Supervisor pair. It remains available as read-only history while the pair has no active matching placement.
 _Avoid_: Trainee-specific chat
 
+**Video Call**:
+A live one-to-one audio and video session between the two members of an Eligible OJT Coordinator–Supervisor Pair, started from their Conversation. It is never recorded, and Students, OJT Advisors and Super Admins cannot take part.
+_Avoid_: Meeting, conference, consultation
+
 **Collapsed Group**:
 A titled group of related records on an OJT Coordinator screen that can be folded down to its header and expanded again. Folding only hides the records from view; it never removes or changes them.
 _Avoid_: Archive, hide, delete (those imply the records are gone or changed)
