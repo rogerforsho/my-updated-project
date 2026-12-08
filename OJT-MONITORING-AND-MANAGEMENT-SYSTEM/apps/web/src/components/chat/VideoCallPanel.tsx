@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canJoinScheduledVideoCall, effectiveVideoCallState, isOpenVideoCall, videoCallRingSecondsLeft, type VideoCallState } from '@ojt/shared';
 import VideoCallOverlay from '@/src/components/chat/VideoCallOverlay';
+import { CalendarIcon, VideoIcon } from '@/src/components/chat/call-icons';
+import { videoCallStripMode } from '@/src/lib/video-call-ui';
 import { cancelVideoCall, requestVideoCall, respondVideoCall } from '@/src/services/videoCalls';
 
 type Call = {
@@ -16,10 +18,14 @@ const manila = (iso: string) => new Date(iso).toLocaleString('en-PH', { timeZone
 const manilaToIso = (date: string, time: string) => new Date(`${date}T${time}:00+08:00`).toISOString();
 const todayManila = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 const TIMES = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-const btn = 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
-const btnPrimary = 'rounded-lg bg-[var(--cdm-green)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50';
 
-/** Video Call controls for one Conversation (ADR 0014, prototype variant A): start now, schedule, answer, and the call window. */
+const base = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[var(--cdm-green)] focus-visible:ring-offset-2 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
+const primary = `${base} bg-[var(--cdm-green)] text-white hover:opacity-90`;
+const secondary = `${base} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+const danger = `${base} border border-red-200 bg-white text-red-700 hover:bg-red-50`;
+const field = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 outline-none focus:border-[var(--cdm-green)] focus:ring-2 focus:ring-[var(--cdm-green)]/20';
+
+/** Video Call controls for one Conversation (ADR 0014): start now, schedule, answer, and the call window. */
 export default function VideoCallPanel({ supabase, userId, conversationId, counterpartUserId, counterpartName, counterpartRole, eligible, answerCallId, onChanged }: {
   supabase: SupabaseClient; userId: string; conversationId: string | null; counterpartUserId: string;
   counterpartName: string; counterpartRole: string; eligible: boolean; answerCallId?: string | null;
@@ -56,15 +62,14 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
   const open = shown.find((call) => isOpenVideoCall(call.state)) ?? null;
   const history = shown.filter((call) => !isOpenVideoCall(call.state)).slice(0, 3);
   const mine = open?.requested_by === userId;
+  const mode = videoCallStripMode({ open: open ? { state: open.state, mine } : null, eligible, inThisCall: !!open && inCall === open.call_id });
 
   // Answering from the incoming-call banner arrives with ?answer=<call id>.
   useEffect(() => {
     if (answerCallId && open?.call_id === answerCallId && open.state === 'ringing' && !mine && !inCall) setInCall(answerCallId);
   }, [answerCallId, open, mine, inCall]);
   // Close the window if the call ended on the other side before anyone connected.
-  useEffect(() => {
-    if (inCall && !open) setInCall(null);
-  }, [inCall, open]);
+  useEffect(() => { if (inCall && !open) setInCall(null); }, [inCall, open]);
 
   async function run(action: () => Promise<{ error: { message: string } | null }>, after?: () => void) {
     if (busy) return;
@@ -72,11 +77,8 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
     const result = await action();
     if (result.error) setError(result.error.message); else after?.();
     await load();
-    onChanged?.();
     setBusy(false);
   }
-  const chosenIso = () => manilaToIso(date, time);
-
   async function startNow() {
     setBusy(true); setError('');
     const result = await requestVideoCall({ counterpartUserId });
@@ -86,67 +88,72 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
     onChanged?.();
     setBusy(false);
   }
+  const chosenIso = () => manilaToIso(date, time);
+  const when = open?.scheduled_for ? manila(open.scheduled_for) : '';
 
   const picker = (confirmLabel: string, onConfirm: () => void) => (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <label className="sr-only" htmlFor="vc-date">Date (Manila time)</label>
-      <input id="vc-date" type="date" value={date} min={todayManila()} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 text-xs" />
-      <label className="sr-only" htmlFor="vc-time">Time (Manila time)</label>
-      <select id="vc-time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1 text-xs">
-        {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
-      </select>
-      <button type="button" disabled={busy || !date} onClick={onConfirm} className={btnPrimary}>{confirmLabel}</button>
-      <button type="button" onClick={() => setPicking(null)} className={btn}>Back</button>
-      <span className="text-[11px] text-slate-400">Manila time</span>
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="grid gap-1 text-xs font-medium text-slate-600">Date
+        <input type="date" value={date} min={todayManila()} onChange={(e) => setDate(e.target.value)} className={field} /></label>
+      <label className="grid gap-1 text-xs font-medium text-slate-600">Time (Manila)
+        <select value={time} onChange={(e) => setTime(e.target.value)} className={field}>{TIMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+      <button type="button" disabled={busy || !date} onClick={onConfirm} className={primary}>{confirmLabel}</button>
+      <button type="button" onClick={() => setPicking(null)} className={secondary}>Back</button>
     </div>
   );
 
-  let body: React.ReactNode;
-  if (!eligible && !open) {
-    body = <p className="text-xs text-slate-500">Video calls need an active shared placement with {counterpartName}.</p>;
-  } else if (!open) {
-    body = picking === 'schedule'
-      ? picker('Send request', () => void run(() => requestVideoCall({ counterpartUserId, scheduledFor: chosenIso() }), () => setPicking(null)))
-      : <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={busy} onClick={() => void startNow()} className={btnPrimary}>📹 Start video call</button>
-          <button type="button" disabled={busy} onClick={() => setPicking('schedule')} className={btn}>Schedule</button>
-        </div>;
-  } else if (open.state === 'ringing' && mine) {
-    body = <div className="flex flex-wrap items-center gap-2"><span role="status" className="text-xs font-semibold text-slate-700">Calling {counterpartName}… {videoCallRingSecondsLeft(open.ring_expires_at ?? new Date(now), now)} s</span>
-      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id), () => setInCall(null))} className={btn}>Cancel</button></div>;
-  } else if (open.state === 'ringing') {
-    body = <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--cdm-green)] px-3 py-2 text-white">
-      <b className="text-sm">Incoming video call from {counterpartName}</b><span className="flex-1" />
-      <button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white">Answer</button>
-      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold">Decline</button></div>;
-  } else if (open.state === 'requested' && mine) {
-    body = <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-slate-700">Waiting for {counterpartName} to answer your request for <b>{open.scheduled_for ? manila(open.scheduled_for) : ''}</b></span>
-      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className={btn}>Cancel request</button></div>;
-  } else if (open.state === 'requested') {
-    body = <div><p className="text-xs text-slate-700">{counterpartName} asked for a video call on <b>{open.scheduled_for ? manila(open.scheduled_for) : ''}</b> (Manila time)</p>
-      {picking === 'propose'
-        ? picker('Send new time', () => void run(() => respondVideoCall({ callId: open.call_id, action: 'propose', scheduledFor: chosenIso() }), () => setPicking(null)))
-        : <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !eligible} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'accept' }))} className={btnPrimary}>Accept</button>
-            <button type="button" disabled={busy || !eligible} onClick={() => setPicking('propose')} className={btn}>Propose another time</button>
-            <button type="button" disabled={busy} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'decline' }))} className={btn}>Decline</button></div>}</div>;
-  } else if (open.state === 'scheduled') {
+  // Title, detail and actions for each mode. One row; the actions sit on the right and wrap under the text on a phone.
+  let title = ''; let detail = ''; let tone: 'plain' | 'live' | 'ring' = 'plain'; let actions: React.ReactNode = null;
+  if (mode === 'unavailable') { title = 'Video calls unavailable'; detail = `You need an active shared placement with ${counterpartName}.`; }
+  else if (mode === 'idle') {
+    title = 'Video call'; detail = `Talk with ${counterpartName} face to face. Calls are never recorded.`;
+    actions = <><button type="button" disabled={busy} onClick={() => void startNow()} className={primary}><VideoIcon className="h-4 w-4" />Start call</button>
+      <button type="button" disabled={busy} onClick={() => setPicking('schedule')} className={secondary}><CalendarIcon className="h-4 w-4" />Schedule</button></>;
+  } else if (mode === 'calling' && open) {
+    tone = 'ring'; title = `Calling ${counterpartName}…`; detail = `Rings for ${videoCallRingSecondsLeft(open.ring_expires_at ?? new Date(now), now)} more seconds`;
+    actions = <>{inCall !== open.call_id && <button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className={primary}>Open call window</button>}
+      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id), () => setInCall(null))} className={danger}>Cancel</button></>;
+  } else if (mode === 'incoming' && open) {
+    tone = 'ring'; title = `Incoming video call from ${counterpartName}`; detail = 'Answer to join now.';
+    actions = <><button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className={primary}><VideoIcon className="h-4 w-4" />Answer</button>
+      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className={danger}>Decline</button></>;
+  } else if (mode === 'waiting' && open) {
+    title = 'Request sent'; detail = `${when} · waiting for ${counterpartName} to respond`;
+    actions = <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className={secondary}>Cancel request</button>;
+  } else if (mode === 'respond' && open) {
+    title = `${counterpartName} asked for a video call`; detail = `${when} (Manila time)`;
+    actions = <><button type="button" disabled={busy || !eligible} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'accept' }))} className={primary}>Accept</button>
+      <button type="button" disabled={busy || !eligible} onClick={() => setPicking('propose')} className={secondary}>Propose another time</button>
+      <button type="button" disabled={busy} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'decline' }))} className={danger}>Decline</button></>;
+  } else if (mode === 'scheduled' && open) {
     const joinable = !!open.scheduled_for && canJoinScheduledVideoCall(open.scheduled_for, now);
-    body = <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-slate-700">Video call with {counterpartName}: <b>{open.scheduled_for ? manila(open.scheduled_for) : ''}</b></span>
-      <button type="button" disabled={busy || !joinable || !eligible} onClick={() => setInCall(open.call_id)} className={btnPrimary}>Join</button>
-      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className={btn}>Cancel</button>
-      {!joinable && <span className="text-[11px] text-slate-400">Join opens 10 minutes before</span>}</div>;
-  } else {
-    body = <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-emerald-700">Video call in progress</span>
-      <button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className={btnPrimary}>Rejoin</button></div>;
-  }
+    title = 'Video call scheduled'; detail = joinable ? `${when} · the call is open` : `${when} · you can join from 10 minutes before`;
+    actions = <><button type="button" disabled={busy || !joinable || !eligible} onClick={() => setInCall(open.call_id)} className={primary}><VideoIcon className="h-4 w-4" />Join</button>
+      <button type="button" disabled={busy} onClick={() => void run(() => cancelVideoCall(open.call_id))} className={secondary}>Cancel</button></>;
+  } else if (mode === 'in-call') { tone = 'live'; title = 'You are in this call'; detail = 'The call window is open.'; }
+  else if (open) { tone = 'live'; title = 'Call in progress'; detail = `${counterpartName} is in a video call with you.`;
+    actions = <button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className={primary}>Rejoin</button>; }
+
+  const showPicker = picking === 'schedule' ? (mode === 'idle') : picking === 'propose' ? (mode === 'respond') : false;
+  const accent = tone === 'live' ? 'border-l-emerald-500 bg-emerald-50/50' : tone === 'ring' ? 'border-l-amber-500 bg-amber-50/50' : 'border-l-transparent bg-white';
 
   return (
-    <div className="border-b border-slate-100 bg-white px-5 py-3" aria-label="Video call">
-      {body}
-      {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
-      {history.length > 0 && <p className="mt-2 text-[11px] text-slate-400">{history.map((call) => `${call.state === 'ended' ? 'Video call' : `Video call ${call.state}`} · ${manila(call.created_at)}`).join('  ·  ')}</p>}
+    <section aria-label="Video call" className={`border-b border-slate-100 border-l-4 px-5 py-3.5 ${accent}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            {tone !== 'plain' && <span aria-hidden className={`h-2 w-2 rounded-full ${tone === 'live' ? 'bg-emerald-500' : 'animate-pulse bg-amber-500'}`} />}{title}
+          </p>
+          <p role={tone === 'ring' ? 'status' : undefined} className="mt-0.5 text-xs text-slate-500">{detail}</p>
+        </div>
+        {!showPicker && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+      {showPicker && <div className="mt-3">{picking === 'schedule'
+        ? picker('Send request', () => void run(() => requestVideoCall({ counterpartUserId, scheduledFor: chosenIso() }), () => setPicking(null)))
+        : picker('Send new time', () => void run(() => respondVideoCall({ callId: open!.call_id, action: 'propose', scheduledFor: chosenIso() }), () => setPicking(null)))}</div>}
+      {error && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{error}</p>}
+      {history.length > 0 && <p className="mt-2 text-[11px] text-slate-400">Recent: {history.map((call) => `${call.state === 'ended' ? 'call' : `${call.state} call`} · ${manila(call.created_at)}`).join('  ·  ')}</p>}
       {inCall && <VideoCallOverlay supabase={supabase} callId={inCall} peerName={counterpartName} peerRole={counterpartRole} onClosed={() => { setInCall(null); void load(); }} />}
-    </div>
+    </section>
   );
 }

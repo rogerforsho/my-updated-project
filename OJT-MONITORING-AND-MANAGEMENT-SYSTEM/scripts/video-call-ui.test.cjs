@@ -26,7 +26,7 @@ test('the call window is private, recorded nowhere, and always releases the came
   assert.match(hook, /private: true/);
   assert.ok(!/MediaRecorder/.test(hook + src('src/components/chat/VideoCallOverlay.tsx')), 'calls are never recorded');
   assert.match(hook, /stream\?\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/);
-  assert.match(src('src/components/chat/VideoCallOverlay.tsx'), /not recorded/);
+  assert.match(src('src/components/chat/VideoCallOverlay.tsx'), /Not recorded/);
 });
 
 test('the panel applies the same expiry rules as the database before showing a call', () => {
