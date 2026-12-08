@@ -12,7 +12,7 @@ const PAGE = 15;
  * Bell with an unread count and a dropdown of recent notifications. Replaces the old Notifications page.
  * RLS limits both the reads and the status updates to the signed-in user's own rows.
  */
-export default function StaffNotificationBell({ userId, role }: { userId: string; role: 'Coordinator' | 'Supervisor' }) {
+export default function StaffNotificationBell({ userId, role }: { userId: string; role: 'Coordinator' | 'Supervisor' | 'Advisor' }) {
   const router = useRouter();
   const [unread, setUnread] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -22,7 +22,7 @@ export default function StaffNotificationBell({ userId, role }: { userId: string
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState('');
-  const chatPath = role === 'Coordinator' ? '/coordinator/chat' : '/supervisor/messages';
+  const chatPath = role === 'Coordinator' ? '/coordinator/chat' : role === 'Advisor' ? '/advisor/messages' : '/supervisor/messages';
 
   const loadCount = useCallback(async () => {
     const { count, error } = await createClient().from('notifications').select('notification_id', { count: 'exact', head: true })

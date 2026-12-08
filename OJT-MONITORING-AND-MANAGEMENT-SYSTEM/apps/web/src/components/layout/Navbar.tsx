@@ -123,7 +123,7 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
 
         {/* Notifications Shortcut */}
-        {user.role === 'Coordinator' || user.role === 'Supervisor' ? (
+        {user.role === 'Coordinator' || user.role === 'Supervisor' || user.role === 'Advisor' ? (
           <StaffNotificationBell userId={user.user_id} role={user.role} />
         ) : (
           <div
