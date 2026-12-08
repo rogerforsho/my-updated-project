@@ -50,3 +50,33 @@ test('closing a call that never connected also cancels it, so it does not sit "i
   const hook = src('src/components/chat/useVideoCall.ts');
   assert.match(hook, /endVideoCall\(callId\)[\s\S]{0,200}cancelVideoCall\(callId\)/);
 });
+
+const ui = () => import('../apps/web/src/lib/video-call-ui.ts');
+
+test('the picker starts on the next quarter hour in Manila time, rolling the date over midnight', async () => {
+  const { nextQuarterHourManila } = await ui();
+  // 2026-12-08 02:07 UTC = 10:07 Manila -> 10:15
+  assert.deepEqual(nextQuarterHourManila(Date.UTC(2026, 11, 8, 2, 7)), { date: '2026-12-08', time: '10:15' });
+  assert.deepEqual(nextQuarterHourManila(Date.UTC(2026, 11, 8, 2, 15)), { date: '2026-12-08', time: '10:15' }, 'exactly on a quarter stays');
+  // 2026-12-08 15:50 UTC = 23:50 Manila -> 00:00 the next Manila day
+  assert.deepEqual(nextQuarterHourManila(Date.UTC(2026, 11, 8, 15, 50)), { date: '2026-12-09', time: '00:00' });
+});
+
+test('a picked time is refused only when empty or already passed; any hour of any day is fine', async () => {
+  const { scheduleTimeProblem } = await ui();
+  const now = Date.UTC(2026, 11, 8, 2, 0); // 10:00 Manila, a Tuesday
+  assert.match(scheduleTimeProblem('', '10:00', now), /Choose a date and a time/);
+  assert.match(scheduleTimeProblem('2026-12-08', '', now), /Choose a date and a time/);
+  assert.match(scheduleTimeProblem('2026-12-08', '09:00', now), /has not passed yet/);
+  assert.equal(scheduleTimeProblem('2026-12-08', '09:59', now), null, 'one minute of grace, like the database');
+  assert.equal(scheduleTimeProblem('2026-12-09', '06:10', now), null, 'early morning');
+  assert.equal(scheduleTimeProblem('2026-12-13', '19:45', now), null, 'Sunday evening');
+  assert.equal(scheduleTimeProblem('2026-12-09', '23:59', now), null, 'late night');
+});
+
+test('the picker is a free time field, not a fixed list of office hours', () => {
+  const panel = src('src/components/chat/VideoCallPanel.tsx');
+  assert.ok(panel.includes('type="time"'));
+  assert.ok(!panel.includes('TIMES'), 'no fixed hour list');
+  assert.ok(panel.includes('scheduleTimeProblem(date, time, Date.now())'), 'a passed time is refused on the screen');
+});

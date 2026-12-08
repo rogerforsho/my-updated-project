@@ -57,7 +57,8 @@ Run each with a Coordinator and a Supervisor who share an active placement, and 
 |---|---|
 | Start now, other person answers, both hear and see each other | connected, no echo |
 | Start now, nobody answers for 60 s | call becomes missed, a "Missed video call" notice arrives |
-| Schedule, accept, join 10 minutes early | works; earlier than that is refused |
+| Schedule at an early or late hour (for example 06:10 or 19:45, or a Sunday), accept, join 10 minutes early | any time of day is offered; joining earlier than 10 minutes is refused |
+| Pick a time that has already passed | the screen says so and nothing is sent |
 | Schedule, propose another time, accept | the new time is used |
 | Home Wi-Fi to home Wi-Fi | connected |
 | Phone hotspot to home Wi-Fi | connected |

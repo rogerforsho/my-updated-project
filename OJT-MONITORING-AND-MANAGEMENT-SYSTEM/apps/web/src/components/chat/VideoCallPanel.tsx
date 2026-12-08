@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { canJoinScheduledVideoCall, effectiveVideoCallState, isOpenVideoCall, videoCallRingSecondsLeft, type VideoCallState } from '@ojt/shared';
 import VideoCallOverlay from '@/src/components/chat/VideoCallOverlay';
 import { CalendarIcon, VideoIcon } from '@/src/components/chat/call-icons';
-import { videoCallStripMode } from '@/src/lib/video-call-ui';
+import { nextQuarterHourManila, scheduleTimeProblem, videoCallStripMode } from '@/src/lib/video-call-ui';
 import { cancelVideoCall, requestVideoCall, respondVideoCall } from '@/src/services/videoCalls';
 
 type Call = {
@@ -17,7 +17,6 @@ const manila = (iso: string) => new Date(iso).toLocaleString('en-PH', { timeZone
 // A date and time typed in Manila time (the only zone the portal uses) as an ISO instant.
 const manilaToIso = (date: string, time: string) => new Date(`${date}T${time}:00+08:00`).toISOString();
 const todayManila = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-const TIMES = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
 
 const base = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-[var(--cdm-green)] focus-visible:ring-offset-2 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50';
 const primary = `${base} bg-[var(--cdm-green)] text-white hover:opacity-90`;
@@ -37,8 +36,8 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState<'schedule' | 'propose' | null>(null);
-  const [date, setDate] = useState(todayManila());
-  const [time, setTime] = useState('10:00');
+  const [date, setDate] = useState(() => nextQuarterHourManila(Date.now()).date);
+  const [time, setTime] = useState(() => nextQuarterHourManila(Date.now()).time);
   const [now, setNow] = useState(Date.now());
 
   const load = useCallback(async () => {
@@ -91,13 +90,25 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
   const chosenIso = () => manilaToIso(date, time);
   const when = open?.scheduled_for ? manila(open.scheduled_for) : '';
 
+  // Any time of day is allowed; only a time that has already passed is refused, before anything is sent.
+  const guardedConfirm = (send: () => void) => {
+    const problem = scheduleTimeProblem(date, time, Date.now());
+    if (problem) { setError(problem); return; }
+    setError('');
+    send();
+  };
+  const openPicker = (kind: 'schedule' | 'propose') => {
+    const start = nextQuarterHourManila(Date.now());
+    setDate(start.date); setTime(start.time); setError(''); setPicking(kind);
+  };
+
   const picker = (confirmLabel: string, onConfirm: () => void) => (
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1 text-xs font-medium text-slate-600">Date
         <input type="date" value={date} min={todayManila()} onChange={(e) => setDate(e.target.value)} className={field} /></label>
       <label className="grid gap-1 text-xs font-medium text-slate-600">Time (Manila)
-        <select value={time} onChange={(e) => setTime(e.target.value)} className={field}>{TIMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
-      <button type="button" disabled={busy || !date} onClick={onConfirm} className={primary}>{confirmLabel}</button>
+        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={field} /></label>
+      <button type="button" disabled={busy || !date || !time} onClick={() => guardedConfirm(onConfirm)} className={primary}>{confirmLabel}</button>
       <button type="button" onClick={() => setPicking(null)} className={secondary}>Back</button>
     </div>
   );
@@ -108,7 +119,7 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
   else if (mode === 'idle') {
     title = 'Video call'; detail = `Talk with ${counterpartName} face to face. Calls are never recorded.`;
     actions = <><button type="button" disabled={busy} onClick={() => void startNow()} className={primary}><VideoIcon className="h-4 w-4" />Start call</button>
-      <button type="button" disabled={busy} onClick={() => setPicking('schedule')} className={secondary}><CalendarIcon className="h-4 w-4" />Schedule</button></>;
+      <button type="button" disabled={busy} onClick={() => openPicker('schedule')} className={secondary}><CalendarIcon className="h-4 w-4" />Schedule</button></>;
   } else if (mode === 'calling' && open) {
     tone = 'ring'; title = `Calling ${counterpartName}…`; detail = `Rings for ${videoCallRingSecondsLeft(open.ring_expires_at ?? new Date(now), now)} more seconds`;
     actions = <>{inCall !== open.call_id && <button type="button" disabled={busy} onClick={() => setInCall(open.call_id)} className={primary}>Open call window</button>}
@@ -123,7 +134,7 @@ export default function VideoCallPanel({ supabase, userId, conversationId, count
   } else if (mode === 'respond' && open) {
     title = `${counterpartName} asked for a video call`; detail = `${when} (Manila time)`;
     actions = <><button type="button" disabled={busy || !eligible} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'accept' }))} className={primary}>Accept</button>
-      <button type="button" disabled={busy || !eligible} onClick={() => setPicking('propose')} className={secondary}>Propose another time</button>
+      <button type="button" disabled={busy || !eligible} onClick={() => openPicker('propose')} className={secondary}>Propose another time</button>
       <button type="button" disabled={busy} onClick={() => void run(() => respondVideoCall({ callId: open.call_id, action: 'decline' }))} className={danger}>Decline</button></>;
   } else if (mode === 'scheduled' && open) {
     const joinable = !!open.scheduled_for && canJoinScheduledVideoCall(open.scheduled_for, now);
