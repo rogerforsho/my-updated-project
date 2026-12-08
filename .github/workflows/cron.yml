@@ -21,6 +21,13 @@ jobs:
       - run: |
           curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$CRON_BASE_URL/api/internal/process-transactional-email"
 
+  video-call-housekeeping:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 * * * *' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$CRON_BASE_URL/api/internal/video-call-housekeeping"
+
   auto-time-out:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '*/30 * * * *' }}
     runs-on: ubuntu-latest
