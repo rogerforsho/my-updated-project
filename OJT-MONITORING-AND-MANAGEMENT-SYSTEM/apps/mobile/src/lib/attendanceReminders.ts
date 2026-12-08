@@ -1,11 +1,14 @@
 import * as Notifications from 'expo-notifications';
 import {
-  getAttendanceDate, nonWorkingDatesFor, planAttendanceReminders,
+  getAttendanceDate, nonWorkingDatesFor, planAttendanceReminders, planWeeklyJournalReminder, WEEKLY_JOURNAL_TYPE,
   type DbAttendance, type DbPracticumSchedule, type NonWorkingDayRow,
 } from '@ojt/shared';
 import { supabase } from './supabase';
 
 const CHANNEL = 'attendance-reminders';
+const JOURNAL_CHANNEL = 'journal-reminders';
+// Fixed id so an attendance re-plan can leave the journal reminder alone and a refresh can replace it.
+const JOURNAL_ID = 'weekly-journal-reminder';
 const DAYS_AHEAD = 7;
 
 // Reminders also show while the app is open, so a student sitting in the app still sees them.
@@ -43,13 +46,48 @@ async function replan(schedule: DbPracticumSchedule, todayRecord: DbAttendance |
   const reminders = planAttendanceReminders({
     schedule, todayRecord, nonWorkingDates: await holidays(schedule, online), days: DAYS_AHEAD,
   });
-  await cancelAttendanceReminders();
+  // Not cancel-all: that would also drop the Weekly Journal reminder.
+  const held = await Notifications.getAllScheduledNotificationsAsync();
+  for (const n of held) {
+    if (n.identifier !== JOURNAL_ID) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
   for (const r of reminders) {
     await Notifications.scheduleNotificationAsync({
       content: { title: r.title, body: r.body },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL },
     });
   }
+}
+
+async function replanJournal() {
+  let perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted && perm.canAskAgain) perm = await Notifications.requestPermissionsAsync();
+  if (!perm.granted) return;
+
+  // Offline or a failed read counts as "nothing submitted": at worst one extra reminder.
+  const { data } = await supabase.from('reports').select('submission_date').eq('report_type', WEEKLY_JOURNAL_TYPE);
+  const reminder = planWeeklyJournalReminder({ submittedDates: (data ?? []).map((r: { submission_date: string }) => r.submission_date) });
+
+  await Notifications.cancelScheduledNotificationAsync(JOURNAL_ID).catch(() => {});
+  if (!reminder) return;
+  await Notifications.setNotificationChannelAsync(JOURNAL_CHANNEL, {
+    name: 'Weekly Journal reminders', importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.scheduleNotificationAsync({
+    identifier: JOURNAL_ID,
+    content: { title: reminder.title, body: reminder.body },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.at, channelId: JOURNAL_CHANNEL },
+  });
+}
+
+/**
+ * Holds one "submit your Weekly Journal" reminder for the next Friday 3 PM (Manila) with no journal yet.
+ * Call on open and after a journal is submitted. Never throws.
+ * shortcut: only the next reminder is held, so a phone not opened for weeks gets one, then none until the next open.
+ */
+export function refreshWeeklyJournalReminder(): Promise<void> {
+  queue = queue.then(replanJournal).catch(() => {});
+  return queue;
 }
 
 /** Re-plans the phone's time-in / late / time-out reminders. Never throws: a reminder must not break attendance. */

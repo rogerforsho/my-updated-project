@@ -9,6 +9,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { compileWeeklyJournals, listStudentReports, submitFinalReportDraft, submitStudentReport } from '../../services/reports';
 import { getActiveAssignment } from '../../services/attendance';
 import { isNetworkAvailable } from '../../lib/syncEngine';
+import { refreshWeeklyJournalReminder } from '../../lib/attendanceReminders';
 import NetworkToast from '../../components/NetworkToast';
 import TopBar from '../../components/TopBar';
 import { FINAL_REPORT_TYPE, STUDENT_REPORT_TYPES, WEEKLY_JOURNAL_TYPE, describeReportType, reviewerHint, getGatewayStatus, type DbReport } from '@ojt/shared';
@@ -91,6 +92,7 @@ export default function SubmitScreen() {
       setSubmitting(false);
     }
     if (result.error) { setError(result.error.message); return; }
+    if (selectedType === WEEKLY_JOURNAL_TYPE) void refreshWeeklyJournalReminder(); // this week is done: drop today's reminder
     const routedTo = describeReportType(selectedType).reviewer === 'Supervisor' ? 'your HTE Supervisor' : 'your OJT Coordinator';
     setSuccess(`${describeReportType(selectedType).label} submitted. It was sent to ${routedTo} for review.`);
     setAttachedFile(null); setRemarks(''); setSelectedType(WEEKLY_JOURNAL_TYPE);

@@ -33,7 +33,7 @@ import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, isBundleType, isWithinGeofenc
 import NetworkToast from '../../components/NetworkToast';
 import ScheduleProposalModal from '../../components/ScheduleProposalModal';
 import { fetchStudentScheduleProposal } from '../../services/schedule';
-import { refreshAttendanceReminders } from '../../lib/attendanceReminders';
+import { refreshAttendanceReminders, refreshWeeklyJournalReminder } from '../../lib/attendanceReminders';
 import { punctuality } from '../../lib/punctuality';
 import type { DbAttendance, DbPracticumSchedule } from '@ojt/shared';
 import type { StudentStackParamList, StudentTabParamList } from '../../navigation/types';
@@ -248,7 +248,10 @@ export default function AttendanceScreen() {
     const record = await getTodayAttendance();
     setTodayRecord(record);
     // Only with a known schedule: a failed fetch must not wipe reminders that are already set.
-    if (reminderSchedule) void refreshAttendanceReminders(reminderSchedule, record, online);
+    if (reminderSchedule) {
+      void refreshAttendanceReminders(reminderSchedule, record, online);
+      void refreshWeeklyJournalReminder(); // journals only matter once the practicum schedule is known
+    }
     const queue = await getOfflineQueue();
     const queueIdentity = await getCachedAttendanceIdentity();
     applyQueue(queue, queueIdentity?.student_id);

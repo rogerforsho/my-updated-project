@@ -14,6 +14,7 @@ export * from './schedulePolicy';
 export * from './courses';
 export * from './expectedEnd';
 export * from './attendanceReminders';
+export * from './journalReminder';
 export * from './advisorDashboard';
 export * from './videoCall';
 export * from './profilePhoto';
