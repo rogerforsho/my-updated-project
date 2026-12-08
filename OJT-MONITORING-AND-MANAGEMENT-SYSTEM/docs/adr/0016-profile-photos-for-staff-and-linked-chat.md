@@ -12,7 +12,8 @@ Students already have a Profile Photo: one private JPEG per user at `profile-pho
 - One SQL function, `profile_photo_visible_to(owner, viewer)`, decides who may read a photo. The storage read policy and every screen use it, so web and mobile cannot disagree. A viewer may read the owner's photo when they are the owner, or are linked to them by: an Eligible Coordinator–Supervisor Pair or an existing Conversation; an active Advisor–advisee link; an active Student placement with that Supervisor or Coordinator; or membership of the same department group chat. When the Advisor–Supervisor chat ships, that pair is added to the function.
 - Screens fetch short-lived signed URLs for the people shown, in one batch, and fall back to the initial when there is no photo or no link.
 - Writes go through a rate-limited server route (existing `avatar_upload` limit); direct writes stay blocked.
-- A user can remove their own photo. The Super Admin can remove any photo but has no routine way to browse them.
+- A user can remove their own photo. The Super Admin can remove any photo (a server action that deletes the file and writes an audit entry) but has no routine way to browse them.
+- The function answers only for the signed-in caller (`auth.uid()` must equal the viewer), so it cannot be used to probe who is linked to whom.
 - No automatic image moderation.
 
 ## Consequences

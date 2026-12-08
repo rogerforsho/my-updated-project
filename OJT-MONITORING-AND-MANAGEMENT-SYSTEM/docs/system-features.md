@@ -13,6 +13,7 @@ There are five roles: OJT Student, OJT Advisor, Supervisor, OJT Coordinator, Sup
 - Admin actions require an active Admin account and MFA level `aal2` (`AdminMfaGate`); MFA enrollment is explicit and resumable.
 - An Advisor with active advisees cannot be deactivated.
 - No access to chat content or routine academic records (matches `AGENTS.md`; chat RLS allows only the two participants).
+- Can remove an inappropriate Profile Photo of any account (audited); has no way to browse photos.
 
 ## 2. OJT Coordinator (web, limited to granted ICS/IBE departments)
 
@@ -65,6 +66,7 @@ There are five roles: OJT Student, OJT Advisor, Supervisor, OJT Coordinator, Sup
 - Private storage with signed URLs; reports and selfies are not public.
 - Offline mode is limited to mobile attendance (per `AGENTS.md`).
 - Health and readiness endpoints.
+- **Profile Photo (ADR 0016):** Coordinators, Supervisors and OJT Advisors set, change or remove their photo on the web Settings page (square 512 px JPEG, rate limited); students set theirs in the mobile app. A photo shows next to the name in the Coordinator–Supervisor chat, department group chat, advisor chat, the incoming-call banner and the Video Call window, and only to linked people (`profile_photo_visible_to`; everyone else sees the initial).
 
 ## Described earlier but NOT in the system
 
