@@ -32,7 +32,9 @@ export async function requestPasswordReset(
   const redirectTo = expectedRole === 'Student'
     ? 'cdm-ojt-monitoring://auth/reset-password'
     : `${siteUrl!.replace(/\/$/, '')}/auth/callback/finish?next=${encodeURIComponent('/auth/set-password')}`;
-  const supabase = await createClient();
+  // The phone cannot receive the server's PKCE verifier cookie, so students need the cookie-less implicit-flow client
+  // (the link then carries tokens, which authRecoveryLink.ts parses). Web users keep PKCE via the cookie client.
+  const supabase = expectedRole === 'Student' ? service : await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, { redirectTo });
   if (error) {
     console.error('[requestPasswordReset] Supabase recovery link request failed');

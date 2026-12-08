@@ -2028,7 +2028,8 @@ test('password recovery sends scoped one-time links without revealing unknown or
   let profile = { user_id: 'student-1', role: 'Student', account_status: 'active' };
   const sent = [];
   const audited = [];
-  const service = { from(table) {
+  const studentSent = [];
+  const service = { auth: { async resetPasswordForEmail(email, options) { studentSent.push({ email, options }); return { error: null }; } }, from(table) {
     assert.equal(table, 'users');
     return { select() { return this; }, eq(column, email) { assert.equal(column, 'email'); assert.equal(email, 'student@example.test'); return this; },
       async maybeSingle() { return { data: profile, error: null }; } };
@@ -2045,18 +2046,21 @@ test('password recovery sends scoped one-time links without revealing unknown or
   assert.match(webWrongRole.data.message, /If an eligible account/);
 
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Student')).error, null);
-  assert.equal(sent[0].options.redirectTo, 'cdm-ojt-monitoring://auth/reset-password');
-  assert.equal(sent[0].email, 'student@example.test');
+  // The phone never receives the server's PKCE cookie, so a student link must use the cookie-less implicit-flow client.
+  assert.equal(sent.length, 0);
+  assert.equal(studentSent[0].options.redirectTo, 'cdm-ojt-monitoring://auth/reset-password');
+  assert.equal(studentSent[0].email, 'student@example.test');
 
   profile = { user_id: 'coordinator-1', role: 'Coordinator', account_status: 'active' };
   profile.account_status = 'active';
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Web')).error, null);
-  assert.equal(sent[1].options.redirectTo, 'https://portal.example.test/auth/callback/finish?next=%2Fauth%2Fset-password');
+  assert.equal(sent[0].options.redirectTo, 'https://portal.example.test/auth/callback/finish?next=%2Fauth%2Fset-password');
   assert.equal(audited.length, 2);
 
   profile = null;
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Student')).data.message, webWrongRole.data.message);
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
+  assert.equal(studentSent.length, 1);
 });
 
 test('mobile recovery accepts only its exact recovery deep link and supports PKCE and token callbacks', () => {
