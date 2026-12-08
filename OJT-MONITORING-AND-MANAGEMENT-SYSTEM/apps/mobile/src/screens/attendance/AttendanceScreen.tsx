@@ -1,3 +1,4 @@
+import TopBar from '../../components/TopBar';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { getCachedAttendanceIdentity } from '../../lib/attendanceCache';
@@ -18,10 +19,12 @@ import {
   getTodayAttendance,
   fetchOwnAttendance,
   getActiveAssignment,
+  hasCompletedAssignment,
   type LocationPayload,
   type CachedCompanyAssignment,
 } from '../../services/attendance';
 import { listStudentReports } from '../../services/reports';
+import { getUnreadReopenedNotice, markNotificationRead } from '../../services/notifications';
 import { getCurrentCoordinates } from '../../services/location';
 import { syncPendingOfflineAttendance, isNetworkAvailable } from '../../lib/syncEngine';
 import { getOfflineQueue } from '../../lib/offlineQueue';
@@ -30,10 +33,12 @@ import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, isBundleType, isWithinGeofenc
 import NetworkToast from '../../components/NetworkToast';
 import ScheduleProposalModal from '../../components/ScheduleProposalModal';
 import { fetchStudentScheduleProposal } from '../../services/schedule';
-import { refreshAttendanceReminders } from '../../lib/attendanceReminders';
+import { refreshAttendanceReminders, refreshWeeklyJournalReminder } from '../../lib/attendanceReminders';
 import { punctuality } from '../../lib/punctuality';
 import type { DbAttendance, DbPracticumSchedule } from '@ojt/shared';
 import type { StudentStackParamList, StudentTabParamList } from '../../navigation/types';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 type Step = 'idle' | 'selfie' | 'submitting';
 type SubTab = 'check_in' | 'history';
@@ -68,6 +73,8 @@ const FACE_HINTS: Record<string, string> = {
 };
 
 export default function AttendanceScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<CompositeNavigationProp<
     BottomTabNavigationProp<StudentTabParamList>,
@@ -92,6 +99,8 @@ export default function AttendanceScreen() {
   const [success, setSuccess] = useState('');
   const [mode, setMode] = useState<'time_in' | 'time_out'>('time_in');
   const [activeAssignment, setActiveAssignment] = useState<CachedCompanyAssignment | null>(null);
+  const [placementCompleted, setPlacementCompleted] = useState(false);
+  const [reopenedNotice, setReopenedNotice] = useState<{ id: string; message: string } | null>(null);
   const [gatewayDocs, setGatewayDocs] = useState<{ id: string; title: string; submitted: boolean; status?: string }[]>([]);
   const [isGatewayCleared, setIsGatewayCleared] = useState(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -168,6 +177,9 @@ export default function AttendanceScreen() {
   async function readState() {
     const assign = await getActiveAssignment();
     setActiveAssignment(assign);
+    setPlacementCompleted(assign ? false : await hasCompletedAssignment());
+    // Only when the placement is active: the notice explains why check-in is open again.
+    setReopenedNotice(assign && await isNetworkAvailable() ? await getUnreadReopenedNotice() : null);
 
     const identity = await getCachedAttendanceIdentity();
     const eligibilityKey = identity ? `cdm_ojt_attendance_eligibility_${identity.user.user_id}` : null;
@@ -236,7 +248,10 @@ export default function AttendanceScreen() {
     const record = await getTodayAttendance();
     setTodayRecord(record);
     // Only with a known schedule: a failed fetch must not wipe reminders that are already set.
-    if (reminderSchedule) void refreshAttendanceReminders(reminderSchedule, record, online);
+    if (reminderSchedule) {
+      void refreshAttendanceReminders(reminderSchedule, record, online);
+      void refreshWeeklyJournalReminder(); // journals only matter once the practicum schedule is known
+    }
     const queue = await getOfflineQueue();
     const queueIdentity = await getCachedAttendanceIdentity();
     applyQueue(queue, queueIdentity?.student_id);
@@ -468,7 +483,7 @@ export default function AttendanceScreen() {
   if (step === 'selfie' && !permission?.granted) {
     return (
       <View style={[s.permissionContainer, { paddingTop: insets.top }]}>
-        <Ionicons name="camera" size={48} color="#0A3824" style={{ marginBottom: 14 }} />
+        <Ionicons name="camera" size={48} color={t.accent} style={{ marginBottom: 14 }} />
         <Text style={s.permissionTitle}>Camera Access Required</Text>
         <Text style={s.permissionText}>
           Colegio de Montalban OJT policies require real front-camera selfie evidence for daily attendance verification.
@@ -558,7 +573,7 @@ export default function AttendanceScreen() {
   if (step === 'submitting') {
     return (
       <View style={[s.center, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color="#0A3824" />
+        <ActivityIndicator size="large" color={t.accent} />
         <Text style={s.submittingText}>
           {mode === 'time_in' ? 'Recording Time In...' : 'Recording Time Out...'}
         </Text>
@@ -574,7 +589,7 @@ export default function AttendanceScreen() {
   if (loading) {
     return (
       <View style={[s.center, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color="#0A3824" />
+        <ActivityIndicator size="large" color={t.accent} />
       </View>
     );
   }
@@ -587,25 +602,15 @@ export default function AttendanceScreen() {
   });
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <View style={s.root}>
+      <TopBar />
       {/* Header */}
       <View style={s.header}>
         <View style={s.headerTopRow}>
           <View style={s.headerTextCol}>
-            <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
-            <Text style={s.headerTitle}>Attendance Portal</Text>
+            <Text style={s.headerTitle}>Attendance</Text>
             <Text style={s.headerDate}>{todayFormatted}</Text>
           </View>
-          <TouchableOpacity
-            style={s.settingsBtn}
-            onPress={() => navigation.navigate('Profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open settings and profile"
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="settings-outline" size={20} color="#0A3824" />
-          </TouchableOpacity>
         </View>
 
         {/* Segmented Top Tab Switcher */}
@@ -621,7 +626,7 @@ export default function AttendanceScreen() {
             <Ionicons
               name={activeTab === 'check_in' ? 'camera' : 'camera-outline'}
               size={15}
-              color={activeTab === 'check_in' ? '#0A3824' : '#37483C'}
+              color={activeTab === 'check_in' ? t.accent : t.muted}
             />
             <Text style={[s.segmentText, activeTab === 'check_in' && s.segmentTextActive]}>
               Live Check-In
@@ -639,7 +644,7 @@ export default function AttendanceScreen() {
             <Ionicons
               name={activeTab === 'history' ? 'time' : 'time-outline'}
               size={15}
-              color={activeTab === 'history' ? '#0A3824' : '#37483C'}
+              color={activeTab === 'history' ? t.accent : t.muted}
             />
             <Text style={[s.segmentText, activeTab === 'history' && s.segmentTextActive]}>
               History Logs
@@ -653,7 +658,7 @@ export default function AttendanceScreen() {
         <ScrollView
           contentContainerStyle={s.content}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0A3824']} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[t.accent]} />}
         >
           {blocked.count > 0 && (
             <View style={s.blockedBanner}>
@@ -682,7 +687,7 @@ export default function AttendanceScreen() {
               {!isOffline && (
                 <TouchableOpacity onPress={handleSync} disabled={syncing} style={s.syncBtn} activeOpacity={0.85}>
                   {syncing ? (
-                    <ActivityIndicator size="small" color="#092E1D" />
+                    <ActivityIndicator size="small" color={t.accent} />
                   ) : (
                     <Text style={s.syncBtnText}>Sync Now</Text>
                   )}
@@ -691,10 +696,26 @@ export default function AttendanceScreen() {
             </View>
           )}
 
+          {/* Why check-in is open again after a coordinator reopened the placement; dismissing marks the notice read. */}
+          {reopenedNotice && (
+            <View style={s.alertSuccess}>
+              <Ionicons name="refresh-circle" size={18} color={t.accent} />
+              <Text style={s.alertSuccessText}>{reopenedNotice.message}</Text>
+              <TouchableOpacity
+                onPress={() => { const { id } = reopenedNotice; setReopenedNotice(null); void markNotificationRead(id); }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss placement reopened notice"
+              >
+                <Ionicons name="close" size={16} color={t.accent} />
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* Success / Error Alerts */}
           {!!success && (
             <View style={s.alertSuccess}>
-              <Ionicons name="checkmark-circle" size={18} color="#0A3824" />
+              <Ionicons name="checkmark-circle" size={18} color={t.accent} />
               <Text style={s.alertSuccessText}>{success}</Text>
               <TouchableOpacity
                 onPress={() => setSuccess('')}
@@ -702,13 +723,13 @@ export default function AttendanceScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Dismiss success message"
               >
-                <Ionicons name="close" size={16} color="#0A3824" />
+                <Ionicons name="close" size={16} color={t.accent} />
               </TouchableOpacity>
             </View>
           )}
           {!!error && (
             <View style={s.alertError}>
-              <Ionicons name="alert-circle" size={18} color="#991b1b" />
+              <Ionicons name="alert-circle" size={18} color={t.danger} />
               <Text style={s.alertErrorText}>{error}</Text>
               <TouchableOpacity
                 onPress={() => setError('')}
@@ -716,15 +737,15 @@ export default function AttendanceScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Dismiss error message"
               >
-                <Ionicons name="close" size={16} color="#7f1d1d" />
+                <Ionicons name="close" size={16} color={t.danger} />
               </TouchableOpacity>
             </View>
           )}
 
           {/* shortcut: a failed assignment lookup also reads as "none", so pull-to-refresh corrects it; split the error case if students report false notices */}
-          {!isOffline && isGatewayCleared && !activeAssignment && (
+          {!isOffline && isGatewayCleared && !activeAssignment && !placementCompleted && (
             <View style={s.alertSuccess}>
-              <Ionicons name="information-circle" size={18} color="#0A3824" />
+              <Ionicons name="information-circle" size={18} color={t.accent} />
               <Text style={s.alertSuccessText}>
                 No company assigned yet. Time In with selfie unlocks once your coordinator assigns you to a company and supervisor.
               </Text>
@@ -732,11 +753,23 @@ export default function AttendanceScreen() {
           )}
 
           {/* Pre-Deployment Gateway Notice or Normal Today Status */}
-          {(!activeAssignment || !isGatewayCleared) ? (
+          {!activeAssignment && placementCompleted ? (
             <View style={s.gatewayCard}>
               <View style={s.gatewayHeaderRow}>
                 <View style={s.gatewayLockIcon}>
-                  <Ionicons name="lock-closed" size={20} color="#b45309" />
+                  <Ionicons name="checkmark-circle" size={20} color={t.accent} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.gatewayTitle}>OJT Placement Completed</Text>
+                  <Text style={s.gatewaySubtitle}>Attendance is closed. Your records are read-only.</Text>
+                </View>
+              </View>
+            </View>
+          ) : (!activeAssignment || !isGatewayCleared) ? (
+            <View style={s.gatewayCard}>
+              <View style={s.gatewayHeaderRow}>
+                <View style={s.gatewayLockIcon}>
+                  <Ionicons name="lock-closed" size={20} color={t.warnFg} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.gatewayTitle}>Attendance Locked</Text>
@@ -752,7 +785,7 @@ export default function AttendanceScreen() {
 
               <Text style={s.gatewayDesc}>
                 {!isGatewayCleared
-                  ? 'Under Colegio de Montalban practicum rules, daily check-in is unlocked only after your Pre-deployment Requirements are verified by your OJT Coordinator. Submit ONE PDF or DOCX file that contains all four: consent waiver, medical certificate, orientation certificate and endorsement letter.'
+                  ? 'Under Colegio de Montalban practicum rules, daily check-in is unlocked only after your Pre-deployment Requirements are verified by your OJT Coordinator. Finish the four steps in order: resume, placement form, endorsement letter and consent and waiver.'
                   : 'All mandatory credentials have been verified! Please submit your proposed Practicum Work Schedule so your OJT Coordinator can deploy you.'}
               </Text>
 
@@ -771,7 +804,7 @@ export default function AttendanceScreen() {
                     <Ionicons
                       name={doc.submitted ? "checkmark-circle" : "ellipse-outline"}
                       size={17}
-                      color={doc.submitted ? "#0A3824" : "#879687"}
+                      color={doc.submitted ? t.accent : t.muted}
                     />
                     <Text style={[s.gatewayItemText, doc.submitted && s.gatewayItemTextDone]}>
                       {doc.title}
@@ -788,17 +821,25 @@ export default function AttendanceScreen() {
                 ))}
               </View>
 
-              {isGatewayCleared ? (
-                <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#F4F6F2' }}>
+              {!isGatewayCleared && !isOffline && (
+                <TouchableOpacity onPress={() => navigation.navigate('Requirements')} activeOpacity={0.85} accessibilityRole="button"
+                  accessibilityLabel="Open your pre-deployment requirements"
+                  style={{ marginTop: 14, minHeight: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 14 }}>Open requirements</Text>
+                </TouchableOpacity>
+              )}
+
+              {isGatewayCleared && (
+                <View style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: t.line }}>
                   {scheduleProposal ? (
                     <View style={[s.scheduleStatusBox, scheduleProposal.status === 'rejected' && s.scheduleStatusBoxAlert]}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Ionicons
                           name={scheduleProposal.status === 'rejected' ? 'alert-circle' : 'time'}
                           size={18}
-                          color={scheduleProposal.status === 'rejected' ? '#B42318' : '#0A3824'}
+                          color={scheduleProposal.status === 'rejected' ? t.danger : t.accent}
                         />
-                        <Text style={[s.scheduleStatusTitle, scheduleProposal.status === 'rejected' && { color: '#B42318' }]}>
+                        <Text style={[s.scheduleStatusTitle, scheduleProposal.status === 'rejected' && { color: t.danger }]}>
                           {scheduleProposal.status === 'approved' ? 'Practicum Schedule Approved'
                             : scheduleProposal.status === 'rejected' ? 'Schedule Rejected: Action Needed'
                             : scheduleProposal.status === 'modified' ? 'Coordinator Requested Changes'
@@ -821,7 +862,7 @@ export default function AttendanceScreen() {
                         onPress={() => setScheduleModalOpen(true)}
                         activeOpacity={0.85}
                       >
-                        <Ionicons name="create-outline" size={16} color={scheduleProposal.status === 'rejected' ? '#FFFFFF' : '#0A3824'} />
+                        <Ionicons name="create-outline" size={16} color={scheduleProposal.status === 'rejected' ? '#FFFFFF' : t.accent} />
                         <Text style={[s.scheduleModifyBtnText, scheduleProposal.status === 'rejected' && { color: '#FFFFFF' }]}>
                           {scheduleProposal.status === 'rejected' || scheduleProposal.status === 'modified'
                             ? 'Revise & Resubmit Schedule'
@@ -835,20 +876,11 @@ export default function AttendanceScreen() {
                       onPress={() => setScheduleModalOpen(true)}
                       activeOpacity={0.85}
                     >
-                      <Ionicons name="calendar" size={18} color="#E4DBC4" />
+                      <Ionicons name="calendar" size={18} color={t.onAccent} />
                       <Text style={s.scheduleActionBtnText}>Set Up Practicum Work Schedule</Text>
                     </TouchableOpacity>
                   )}
                 </View>
-              ) : (
-                <TouchableOpacity
-                  style={s.gatewayActionBtn}
-                  onPress={() => navigation.navigate('Reports')}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="document-attach" size={17} color="#092E1D" />
-                  <Text style={s.gatewayActionBtnText}>Go to Document Submissions</Text>
-                </TouchableOpacity>
               )}
             </View>
           ) : (
@@ -857,7 +889,7 @@ export default function AttendanceScreen() {
               <View style={s.card}>
                 <View style={s.cardHeaderRow}>
                   <Text style={s.cardHeading}>TODAY&apos;S ATTENDANCE STATUS</Text>
-                  {(todayRecord as any)?.offline_created && (
+                  {todayRecord?.sync_status === 'pending_sync' && (
                     <View style={s.offlineTag}>
                       <Text style={s.offlineTagText}>Offline Log</Text>
                     </View>
@@ -891,8 +923,8 @@ export default function AttendanceScreen() {
                       <Text style={[
                         s.statusValue,
                         todayRecord.time_in_location_status === 'flagged_out_of_bounds'
-                          ? { color: '#b45309' }
-                          : { color: '#0A3824' }
+                          ? { color: t.warnFg }
+                          : { color: t.ink }
                       ]}>
                         {todayRecord.time_in_location_status === 'not_applicable'
                           ? '💻 Remote Work'
@@ -922,7 +954,7 @@ export default function AttendanceScreen() {
                   </View>
                 ) : (
                   <View style={s.emptyBox}>
-                    <Ionicons name="time-outline" size={36} color="#879687" style={{ marginBottom: 6 }} />
+                    <Ionicons name="time-outline" size={36} color={t.muted} style={{ marginBottom: 6 }} />
                     <Text style={s.emptyText}>No attendance recorded yet today.</Text>
                   </View>
                 )}
@@ -980,13 +1012,13 @@ export default function AttendanceScreen() {
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       {checkingLocation && mode === 'time_out' ? (
-                        <ActivityIndicator size="small" color="#0A3824" />
+                        <ActivityIndicator size="small" color={t.accent} />
                       ) : error ? (
-                        <Ionicons name="alert-circle-outline" size={22} color="#526257" />
+                        <Ionicons name="alert-circle-outline" size={22} color={t.muted} />
                       ) : (
-                        <Ionicons name="log-out-outline" size={22} color="#0A3824" />
+                        <Ionicons name="log-out-outline" size={22} color={t.accent} />
                       )}
-                      <Text style={[s.btnTimeOutText, error ? { color: '#526257' } : null]}>
+                      <Text style={[s.btnTimeOutText, error ? { color: t.muted } : null]}>
                         {checkingLocation && mode === 'time_out'
                           ? 'Acquiring GPS Fix...'
                           : error
@@ -1008,7 +1040,7 @@ export default function AttendanceScreen() {
 
                 {todayRecord?.time_out && (
                   <View style={s.completeCard}>
-                    <Ionicons name="checkmark-done-circle" size={28} color="#0A3824" style={{ marginBottom: 4 }} />
+                    <Ionicons name="checkmark-done-circle" size={28} color={t.accent} style={{ marginBottom: 4 }} />
                     <Text style={s.completeTitle}>Attendance Complete for Today</Text>
                     <Text style={s.completeSub}>Both Time In and Time Out have been securely recorded.</Text>
                   </View>
@@ -1025,15 +1057,15 @@ export default function AttendanceScreen() {
           data={historyRecords}
           keyExtractor={(item) => item.attendance_id}
           contentContainerStyle={s.historyListContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0A3824']} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[t.accent]} />}
           ListEmptyComponent={
             historyLoading ? (
               <View style={s.center}>
-                <ActivityIndicator size="large" color="#0A3824" />
+                <ActivityIndicator size="large" color={t.accent} />
               </View>
             ) : (
               <View style={s.emptyContainer}>
-                <Ionicons name="calendar-outline" size={40} color="#879687" style={{ marginBottom: 8 }} />
+                <Ionicons name="calendar-outline" size={40} color={t.muted} style={{ marginBottom: 8 }} />
                 <Text style={s.emptyTitle}>No attendance records found</Text>
                 <Text style={s.emptySub}>Your verified time in and out records will appear here.</Text>
               </View>
@@ -1047,12 +1079,12 @@ export default function AttendanceScreen() {
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   {item.time_in_location_status === 'flagged_out_of_bounds' ? (
-                    <View style={[s.badge, { backgroundColor: '#fef3c7' }]}>
-                      <Text style={[s.badgeText, { color: '#b45309', fontSize: 10 }]}>⚠️ Out-of-Bounds</Text>
+                    <View style={[s.badge, { backgroundColor: t.warnBg }]}>
+                      <Text style={[s.badgeText, { color: t.warnFg, fontSize: 10 }]}>⚠️ Out-of-Bounds</Text>
                     </View>
                   ) : item.time_in_distance_meters != null ? (
-                    <View style={[s.badge, { backgroundColor: '#ecfdf5' }]}>
-                      <Text style={[s.badgeText, { color: '#047857', fontSize: 10 }]}>📍 {item.time_in_distance_meters}m</Text>
+                    <View style={[s.badge, { backgroundColor: t.tint }]}>
+                      <Text style={[s.badgeText, { color: t.okFg, fontSize: 10 }]}>📍 {item.time_in_distance_meters}m</Text>
                     </View>
                   ) : null}
                   <View style={[
@@ -1111,7 +1143,7 @@ export default function AttendanceScreen() {
               <Ionicons
                 name={tempLocationData?.coords.latitude === 0 ? "location-outline" : "navigate-outline"}
                 size={26}
-                color={tempLocationData?.coords.latitude === 0 ? "#0284c7" : "#0A3824"}
+                color={tempLocationData?.coords.latitude === 0 ? "#0284c7" : t.accent}
               />
               <Text style={s.modalTitle}>
                 {tempLocationData?.coords.latitude === 0 ? 'Location Notice' : 'Off-Site / Field Work Notice'}
@@ -1121,7 +1153,7 @@ export default function AttendanceScreen() {
               {tempLocationData?.coords.latitude === 0 ? (
                 'Could not obtain an active satellite GPS lock. This is common indoors, inside concrete structures, or in basement facilities.'
               ) : (
-                <>Your current location is approx. <Text style={{ fontWeight: 'bold', color: '#092E1D' }}>{tempLocationData?.distanceMeters}m</Text> from {tempLocationData?.companyName}.</>
+                <>Your current location is approx. <Text style={{ fontWeight: 'bold', color: t.ink }}>{tempLocationData?.distanceMeters}m</Text> from {tempLocationData?.companyName}.</>
               )}
             </Text>
             <Text style={s.modalPrompt}>
@@ -1134,7 +1166,7 @@ export default function AttendanceScreen() {
             <TextInput
               style={s.modalInput}
               placeholder={tempLocationData?.coords.latitude === 0 ? "e.g. Inside basement / Office 3rd floor" : "e.g. Client visit / IT site deployment / Errand / WFH"}
-              placeholderTextColor="#879687"
+              placeholderTextColor={t.muted}
               value={flagReasonInput}
               onChangeText={setFlagReasonInput}
               multiline
@@ -1170,10 +1202,10 @@ export default function AttendanceScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
   content: { padding: 20, paddingBottom: 40 },
-  center: { flex: 1, backgroundColor: '#F4F6F2', alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 40 },
+  center: { flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 40 },
   header: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10 },
   headerTopRow: {
     flexDirection: 'row',
@@ -1182,18 +1214,18 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   headerTextCol: { flex: 1, paddingRight: 12 },
-  headerKicker: { fontSize: 11, fontWeight: '800', color: '#0A3824', textTransform: 'uppercase', letterSpacing: 0.5 },
-  headerTitle: { fontSize: 24, fontWeight: '900', color: '#092E1D' },
-  headerDate: { fontSize: 12, color: '#526257', marginTop: 2 },
+  headerKicker: { fontSize: 11, fontWeight: '800', color: t.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
+  headerTitle: { fontSize: 24, fontWeight: '900', color: t.ink },
+  headerDate: { fontSize: 12, color: t.muted, marginTop: 2 },
   settingsBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -1202,7 +1234,7 @@ const s = StyleSheet.create({
   },
   segmentedContainer: {
     flexDirection: 'row',
-    backgroundColor: '#DCE5DB',
+    backgroundColor: t.line,
     padding: 4,
     borderRadius: 14,
     marginTop: 4,
@@ -1218,9 +1250,9 @@ const s = StyleSheet.create({
     gap: 6,
   },
   segmentBtnActive: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderWidth: 1,
-    borderColor: '#C7D2C7',
+    borderColor: t.line,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -1235,16 +1267,16 @@ const s = StyleSheet.create({
   segmentText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#37483C',
+    color: t.text,
   },
   segmentTextActive: {
-    color: '#0A3824',
+    color: t.ink,
     fontWeight: '800',
   },
   offlineBanner: {
-    backgroundColor: '#fffbeb',
+    backgroundColor: t.warnBg,
     borderWidth: 1,
-    borderColor: '#fef3c7',
+    borderColor: t.warnFg,
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
@@ -1254,18 +1286,18 @@ const s = StyleSheet.create({
     gap: 10,
   },
   blockedBanner: {
-    backgroundColor: '#fef2f2',
+    backgroundColor: t.dangerBg,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: t.danger,
     borderRadius: 16,
     padding: 14,
     marginBottom: 16,
   },
-  blockedBannerTitle: { fontSize: 13, fontWeight: '800', color: '#991b1b' },
-  blockedBannerSub: { fontSize: 11, color: '#b91c1c', marginTop: 2 },
+  blockedBannerTitle: { fontSize: 13, fontWeight: '800', color: t.danger },
+  blockedBannerSub: { fontSize: 11, color: t.danger, marginTop: 2 },
   offlineBannerTextCol: { flex: 1 },
-  offlineBannerTitle: { fontSize: 13, fontWeight: '800', color: '#92400e' },
-  offlineBannerSub: { fontSize: 11, color: '#b45309', marginTop: 2 },
+  offlineBannerTitle: { fontSize: 13, fontWeight: '800', color: t.warnFg },
+  offlineBannerSub: { fontSize: 11, color: t.warnFg, marginTop: 2 },
   syncBtn: {
     backgroundColor: '#E4DBC4',
     paddingHorizontal: 12,
@@ -1276,18 +1308,18 @@ const s = StyleSheet.create({
   },
   syncBtnText: { color: '#092E1D', fontSize: 12, fontWeight: '800' },
   offlineTag: {
-    backgroundColor: '#fef3c7',
+    backgroundColor: t.warnBg,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#fde68a',
+    borderColor: t.warnFg,
   },
-  offlineTagText: { fontSize: 10, fontWeight: '800', color: '#b45309' },
+  offlineTagText: { fontSize: 10, fontWeight: '800', color: t.warnFg },
   alertSuccess: {
-    backgroundColor: 'rgba(10,56,36,0.08)',
+    backgroundColor: t.tint,
     borderWidth: 1,
-    borderColor: '#0A3824',
+    borderColor: t.accent,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -1295,11 +1327,11 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  alertSuccessText: { color: '#0A3824', fontSize: 13, fontWeight: '700', flex: 1 },
+  alertSuccessText: { color: t.ink, fontSize: 13, fontWeight: '700', flex: 1 },
   alertError: {
-    backgroundColor: '#fbf2f2',
+    backgroundColor: t.dangerBg,
     borderWidth: 1,
-    borderColor: '#f1cdcd',
+    borderColor: t.danger,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -1307,12 +1339,12 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  alertErrorText: { color: '#7f1d1d', fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
+  alertErrorText: { color: t.danger, fontSize: 13, fontWeight: '600', flex: 1, lineHeight: 18 },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     padding: 20,
     marginBottom: 20,
     shadowColor: '#000',
@@ -1322,41 +1354,39 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  cardHeading: { fontSize: 11, fontWeight: '800', color: '#0A3824', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardHeading: { fontSize: 11, fontWeight: '800', color: t.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
   statusList: { gap: 12 },
   statusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  statusLabel: { fontSize: 13, color: '#37483C', fontWeight: '500' },
-  statusValue: { fontSize: 14, fontWeight: '700', color: '#18271D' },
-  textMuted: { color: '#f59e0b', fontWeight: '600' },
+  statusLabel: { fontSize: 13, color: t.text, fontWeight: '500' },
+  statusValue: { fontSize: 14, fontWeight: '700', color: t.text },
+  textMuted: { color: t.warnFg, fontWeight: '600' },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
-  badgeGreen: { backgroundColor: 'rgba(10,56,36,0.1)' },
-  badgeTextGreen: { color: '#0A3824', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
-  badgeRed: { backgroundColor: '#fee2e2' },
-  badgeTextRed: { color: '#dc2626', fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
-  badgeAmber: { backgroundColor: '#fef3c7' },
-  badgeTextAmber: { color: '#d97706', fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
+  badgeGreen: { backgroundColor: t.tint },
+  badgeTextGreen: { color: t.ink, fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  badgeRed: { backgroundColor: t.dangerBg },
+  badgeTextRed: { color: t.danger, fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
+  badgeAmber: { backgroundColor: t.warnBg },
+  badgeTextAmber: { color: t.warnFg, fontSize: 12, fontWeight: '700', textTransform: 'capitalize' },
   badgeText: { fontSize: 12, fontWeight: '600' },
   emptyBox: { alignItems: 'center', paddingVertical: 16 },
-  emptyText: { fontSize: 13, color: '#879687', fontWeight: '500' },
+  emptyText: { fontSize: 13, color: t.muted, fontWeight: '500' },
   actionSection: { gap: 12 },
   btnTimeIn: {
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     borderRadius: 20,
     paddingVertical: 18,
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#166534',
-    shadowColor: '#0A3824',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowColor: t.accent,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
   },
   btnTimeInText: { color: '#ffffff', fontSize: 18, fontWeight: '900', letterSpacing: 0.5 },
   btnSubtext: { color: '#ffffff', fontSize: 11, fontWeight: '600', marginTop: 4 },
   btnDisabled: {
-    backgroundColor: '#879687',
-    borderColor: '#C7D2C7',
+    backgroundColor: t.muted,
+    borderColor: t.line,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -1367,38 +1397,38 @@ const s = StyleSheet.create({
     color: 'rgba(255,255,255,0.9)',
   },
   btnTimeOut: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderRadius: 20,
     paddingVertical: 18,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#0A3824',
+    borderColor: t.accent,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
     elevation: 2,
   },
-  btnTimeOutText: { color: '#0A3824', fontSize: 18, fontWeight: '900', letterSpacing: 0.5 },
-  btnSubtextMuted: { color: '#526257', fontSize: 11, fontWeight: '600', marginTop: 4 },
+  btnTimeOutText: { color: t.ink, fontSize: 18, fontWeight: '900', letterSpacing: 0.5 },
+  btnSubtextMuted: { color: t.muted, fontSize: 11, fontWeight: '600', marginTop: 4 },
   completeCard: {
-    backgroundColor: 'rgba(10,56,36,0.06)',
+    backgroundColor: t.tint,
     borderRadius: 20,
     padding: 18,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#0A3824',
+    borderColor: t.accent,
   },
-  completeTitle: { fontSize: 15, fontWeight: '800', color: '#0A3824' },
-  completeSub: { fontSize: 12, color: '#37483C', marginTop: 3 },
-  submittingText: { fontSize: 13, fontWeight: '700', color: '#0A3824', marginTop: 8 },
-  permissionContainer: { flex: 1, backgroundColor: '#F4F6F2', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  permissionTitle: { fontSize: 20, fontWeight: '900', color: '#092E1D', marginBottom: 8, textAlign: 'center' },
-  permissionText: { fontSize: 13, color: '#526257', textAlign: 'center', lineHeight: 20, marginBottom: 24 },
-  btnPrimary: { backgroundColor: '#0A3824', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 24, width: '100%', alignItems: 'center', marginBottom: 10 },
-  btnPrimaryText: { color: '#E4DBC4', fontSize: 14, fontWeight: '800' },
+  completeTitle: { fontSize: 15, fontWeight: '800', color: t.ink },
+  completeSub: { fontSize: 12, color: t.text, marginTop: 3 },
+  submittingText: { fontSize: 13, fontWeight: '700', color: t.ink, marginTop: 8 },
+  permissionContainer: { flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 28 },
+  permissionTitle: { fontSize: 20, fontWeight: '900', color: t.ink, marginBottom: 8, textAlign: 'center' },
+  permissionText: { fontSize: 13, color: t.muted, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  btnPrimary: { backgroundColor: t.accent, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 24, width: '100%', alignItems: 'center', marginBottom: 10 },
+  btnPrimaryText: { color: t.onAccent, fontSize: 14, fontWeight: '800' },
   btnCancel: { paddingVertical: 10, alignItems: 'center' },
-  btnCancelText: { color: '#526257', fontSize: 13, fontWeight: '600' },
+  btnCancelText: { color: t.muted, fontSize: 13, fontWeight: '600' },
   cameraContainer: { flex: 1, backgroundColor: '#000000' },
   cameraTopBar: {
     position: 'absolute',
@@ -1427,7 +1457,7 @@ const s = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
   },
-  cameraTagText: { color: '#E4DBC4', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
+  cameraTagText: { color: t.onAccent, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   faceGuideWrapper: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -1473,19 +1503,19 @@ const s = StyleSheet.create({
   locationBannerWarn: { backgroundColor: 'rgba(180,83,9,0.94)' },
   locationBannerText: { flex: 1, color: '#ffffff', fontSize: 12, fontWeight: '600' },
   cameraOverlay: { position: 'absolute', bottom: 40, left: 0, right: 0, alignItems: 'center', gap: 20 },
-  shutterOuter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  shutterOuter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: t.line, alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#E4DBC4' },
   historyListContent: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
-  historyCard: { backgroundColor: '#ffffff', borderRadius: 18, borderWidth: 1, borderColor: '#DCE5DB', padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
+  historyCard: { backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  dateText: { fontSize: 14, fontWeight: '800', color: '#092E1D' },
-  timeGrid: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F7F9F5', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#F4F6F2' },
+  dateText: { fontSize: 14, fontWeight: '800', color: t.ink },
+  timeGrid: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: t.bg, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: t.line },
   timeCol: { alignItems: 'flex-start' },
-  timeLabel: { fontSize: 11, color: '#526257', marginBottom: 2, fontWeight: '500' },
-  timeValue: { fontSize: 13, fontWeight: '800', color: '#18271D', textTransform: 'capitalize' },
+  timeLabel: { fontSize: 11, color: t.muted, marginBottom: 2, fontWeight: '500' },
+  timeValue: { fontSize: 13, fontWeight: '800', color: t.text, textTransform: 'capitalize' },
   emptyContainer: { alignItems: 'center', paddingVertical: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#37483C' },
-  emptySub: { fontSize: 13, color: '#879687', textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: t.text },
+  emptySub: { fontSize: 13, color: t.muted, textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -1494,7 +1524,7 @@ const s = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderRadius: 22,
     padding: 22,
     width: '100%',
@@ -1514,28 +1544,28 @@ const s = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#092E1D',
+    color: t.ink,
   },
   modalDesc: {
     fontSize: 14,
-    color: '#37483C',
+    color: t.text,
     lineHeight: 20,
     marginBottom: 8,
   },
   modalPrompt: {
     fontSize: 12,
-    color: '#526257',
+    color: t.muted,
     lineHeight: 17,
     marginBottom: 12,
   },
   modalInput: {
-    backgroundColor: '#F7F9F5',
+    backgroundColor: t.bg,
     borderWidth: 1,
-    borderColor: '#C7D2C7',
+    borderColor: t.line,
     borderRadius: 12,
     padding: 12,
     fontSize: 13,
-    color: '#18271D',
+    color: t.text,
     minHeight: 70,
     textAlignVertical: 'top',
     marginBottom: 16,
@@ -1548,34 +1578,34 @@ const s = StyleSheet.create({
     flex: 1,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: '#F4F6F2',
+    backgroundColor: t.bg,
     alignItems: 'center',
   },
   modalCancelText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#37483C',
+    color: t.text,
   },
   modalConfirmBtn: {
     flex: 1.5,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     alignItems: 'center',
   },
   modalConfirmText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#E4DBC4',
+    color: t.onAccent,
   },
   // â”€â”€â”€ Pre-Deployment Gateway Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   gatewayCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderRadius: 16,
     padding: 18,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#fde68a',
+    borderColor: t.warnFg,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -1592,24 +1622,24 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#fef3c7',
+    backgroundColor: t.warnBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   gatewayTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#92400e',
+    color: t.warnFg,
   },
   gatewaySubtitle: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#b45309',
+    color: t.warnFg,
     marginTop: 1,
   },
   gatewayDesc: {
     fontSize: 12,
-    color: '#37483C',
+    color: t.text,
     lineHeight: 18,
     marginBottom: 14,
   },
@@ -1620,18 +1650,18 @@ const s = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#F4F6F2',
+    borderColor: t.line,
     marginBottom: 12,
   },
   gatewayProgressLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#092E1D',
+    color: t.ink,
   },
   gatewayProgressCount: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0A3824',
+    color: t.ink,
   },
   gatewayList: {
     gap: 8,
@@ -1646,11 +1676,11 @@ const s = StyleSheet.create({
   gatewayItemText: {
     flex: 1,
     fontSize: 12,
-    color: '#37483C',
+    color: t.text,
     fontWeight: '500',
   },
   gatewayItemTextDone: {
-    color: '#0A3824',
+    color: t.ink,
     fontWeight: '700',
   },
   gatewayStatusBadge: {
@@ -1663,50 +1693,36 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   badgeGray: {
-    backgroundColor: '#F4F6F2',
-  },
-  gatewayActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#E4DBC4',
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  gatewayActionBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#092E1D',
+    backgroundColor: t.bg,
   },
   scheduleStatusBox: {
-    backgroundColor: '#F7F9F5',
+    backgroundColor: t.bg,
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     borderRadius: 12,
     padding: 12,
     gap: 4,
   },
   scheduleStatusBoxAlert: {
-    backgroundColor: '#FEF3F2',
-    borderColor: '#F04438',
+    backgroundColor: t.dangerBg,
+    borderColor: t.danger,
   },
   scheduleModifyBtnAlert: {
-    backgroundColor: '#B42318',
+    backgroundColor: t.danger,
   },
   scheduleStatusTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0A3824',
+    color: t.ink,
   },
   scheduleStatusSub: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#37483C',
+    color: t.text,
   },
   scheduleStatusNote: {
     fontSize: 10,
-    color: '#526257',
+    color: t.muted,
     fontStyle: 'italic',
   },
   scheduleModifyBtn: {
@@ -1716,20 +1732,20 @@ const s = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: 'rgba(10,56,36,0.08)',
+    backgroundColor: t.tint,
     marginTop: 6,
   },
   scheduleModifyBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0A3824',
+    color: t.ink,
   },
   scheduleActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     paddingVertical: 12,
     borderRadius: 12,
     shadowColor: '#000',
@@ -1741,6 +1757,6 @@ const s = StyleSheet.create({
   scheduleActionBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#E4DBC4',
+    color: t.onAccent,
   },
 });

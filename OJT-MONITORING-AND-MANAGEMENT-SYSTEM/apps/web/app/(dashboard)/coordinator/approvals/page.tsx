@@ -5,9 +5,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from '@/src/components/ui/Alert';
 import Button from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
+import { AdvisorSelect } from '@/src/components/coordinator/AdvisorSelect';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
+import { outOfRangePage } from '@/src/lib/paging';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
+import { listAdvisorOptions, type AdvisorOption } from '@/src/services/advisors';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
 import { FileText, GraduationCap } from '@/src/components/ui/Icons';
 
@@ -34,6 +38,7 @@ type PendingStudent = {
 
 
 export default function CoordinatorApprovalsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [students, setStudents] = useState<PendingStudent[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -44,6 +49,9 @@ export default function CoordinatorApprovalsPage() {
   const [actionLoading, setActionLoading] = useState('');
   const [batchLoading, setBatchLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [advisors, setAdvisors] = useState<AdvisorOption[]>([]);
+  const [approveAdvisorId, setApproveAdvisorId] = useState('');
+  useEffect(() => { listAdvisorOptions().then(r => { if (r.data) setAdvisors(r.data); }); }, []);
   const [courseFilter, setCourseFilter] = useState('All');
   const [programs, setPrograms] = useState<string[]>([]);
   const requestRef = useRef(0);
@@ -64,6 +72,9 @@ export default function CoordinatorApprovalsPage() {
       const result = await listPendingStudents(pageNumber, pageSize, courseFilter);
       if (requestId !== requestRef.current) return;
       if (result.error) { setError(result.error.message); return; }
+      // Acting on the last row of the last page leaves it empty: step back and let the page effect reload.
+      const back = outOfRangePage(pageNumber, pageSize, result.data?.total ?? 0);
+      if (back) { setPage(back); return; }
       setStudents(result.data?.students ?? []);
       setTotal(result.data?.total ?? 0);
       setPrograms(result.data?.programs ?? []);
@@ -74,15 +85,7 @@ export default function CoordinatorApprovalsPage() {
     }
   }, [courseFilter, pageSize]);
 
-  useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
-      if (!active) return;
-      await load(page);
-    };
-    fetchData();
-    return () => { active = false; };
-  }, [page, load]);
+  useEffect(() => { load(page); }, [page, load]);
 
   async function handleAction(user_id: string, status: 'active' | 'rejected') {
     setError('');
@@ -98,8 +101,10 @@ export default function CoordinatorApprovalsPage() {
       return;
     }
 
+    const name = students.find(s => s.user_id === user_id)?.full_name ?? 'this student';
+    if (!await confirm({ title: `Approve ${name}?`, message: 'The registration is approved and an approval email is sent.', confirmLabel: 'Approve' })) return;
     setActionLoading(user_id);
-    const result = await updateStudentAccountStatus(user_id, status);
+    const result = await updateStudentAccountStatus(user_id, status, undefined, approveAdvisorId || undefined);
     setActionLoading('');
 
     if (result.error) {
@@ -107,6 +112,7 @@ export default function CoordinatorApprovalsPage() {
       return;
     }
 
+    if (result.data?.advisorError) setError(result.data.advisorError);
     setSuccess('Student registration approved; the notification was saved and the email was queued for delivery.');
     load(page);
   }
@@ -140,7 +146,7 @@ export default function CoordinatorApprovalsPage() {
     const targetIds = selectedIds.filter(id => visibleIds.includes(id));
     if (targetIds.length === 0) return;
 
-    if (!confirm(`Are you sure you want to approve ${targetIds.length} pending student(s)?`)) return;
+    if (!await confirm({ title: `Approve ${targetIds.length} pending student(s)?`, message: 'Each registration is approved and an approval email is sent.', confirmLabel: 'Approve all' })) return;
 
     setBatchLoading(true);
     setError('');
@@ -149,15 +155,18 @@ export default function CoordinatorApprovalsPage() {
     try {
       const chunkSize = 5;
       let approvedCount = 0;
+      let advisorFailures = 0;
       for (let i = 0; i < targetIds.length; i += chunkSize) {
         const chunk = targetIds.slice(i, i + chunkSize);
-        const results = await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active')));
+        const results = await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active', undefined, approveAdvisorId || undefined)));
         approvedCount += results.filter(r => r.status === 'fulfilled' && !r.value.error).length;
+        advisorFailures += results.filter(r => r.status === 'fulfilled' && !r.value.error && r.value.data?.advisorError).length;
       }
       setSelectedIds([]);
       await load(page);
       setSuccess(`Approved ${approvedCount} of ${targetIds.length} registrations. Notifications were saved and emails queued for delivery.`);
       if (approvedCount < targetIds.length) setError('Some registrations could not be approved. Review the refreshed list before retrying.');
+      else if (advisorFailures) setError(`${advisorFailures} approved student(s) have no advisor yet. Assign them from the Advisors page.`);
     } finally { setBatchLoading(false); }
   }
 
@@ -182,6 +191,7 @@ export default function CoordinatorApprovalsPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto page-fade-in">
+      {confirmDialog}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Student Registration Approvals</h1>
@@ -189,12 +199,18 @@ export default function CoordinatorApprovalsPage() {
         </div>
         {students.length > 0 && (
           <div className="flex items-center gap-3">
+            {advisors.length > 0 && (
+              <div className="w-56">
+                <AdvisorSelect aria-label="Assign an advisor when approving" placeholder="No advisor yet" clearable
+                  advisors={advisors} value={approveAdvisorId} onChange={setApproveAdvisorId} />
+              </div>
+            )}
             <Button
               onClick={handleBatchApprove}
               loading={batchLoading}
               disabled={loading || !!actionLoading || rejectSubmitting || !!error || selectedIds.length === 0}
               title={selectedIds.length === 0 ? 'Tick the registrations you have verified first' : undefined}
-              className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-white shadow-sm font-medium text-xs sm:text-sm px-4 py-2"
+              className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white shadow-sm font-medium text-xs sm:text-sm px-4 py-2"
             >
               Approve Selected ({selectedIds.length})
             </Button>
@@ -214,7 +230,7 @@ export default function CoordinatorApprovalsPage() {
             onClick={() => { requestRef.current++; setSelectedIds([]); setPage(1); setCourseFilter(c); }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
               courseFilter === c
-                ? 'bg-[#092E1D] text-white shadow-sm'
+                ? 'bg-[var(--cdm-green)] text-white shadow-sm'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -255,7 +271,7 @@ export default function CoordinatorApprovalsPage() {
                       type="checkbox"
                       checked={selectedIds.length === filteredStudents.length && filteredStudents.length > 0}
                       onChange={toggleSelectAll}
-                      className="rounded border-slate-300 text-[#0A3824] focus:ring-[#0A3824]"
+                      className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)]"
                     />
                   </th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Student</th>
@@ -271,13 +287,13 @@ export default function CoordinatorApprovalsPage() {
                 {filteredStudents.map(student => {
                   const isSelected = selectedIds.includes(student.user_id);
                   return (
-                    <tr key={student.user_id} className={`hover:bg-slate-50/60 transition-colors ${isSelected ? 'bg-emerald-50/30' : ''}`}>
+                    <tr key={student.user_id} className={`hover:bg-slate-50/60 transition-colors ${isSelected ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)]' : ''}`}>
                       <td className="px-4 py-4">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => toggleSelectOne(student.user_id)}
-                          className="rounded border-slate-300 text-[#0A3824] focus:ring-[#0A3824]"
+                          className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)]"
                         />
                       </td>
                       <td className="px-5 py-4">
@@ -303,7 +319,7 @@ export default function CoordinatorApprovalsPage() {
                               course: student.course,
                               yearLevel: student.year_level,
                             })}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] hover:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] transition-colors cursor-pointer"
                           >
                             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" /> Inspect ID
                           </button>
@@ -325,7 +341,7 @@ export default function CoordinatorApprovalsPage() {
                           <Button
                             onClick={() => handleAction(student.user_id, 'active')}
                             loading={actionLoading === student.user_id}
-                            className="bg-[var(--cdm-green)] hover:bg-[#092E1D] text-white text-xs px-3 py-1.5"
+                            className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white text-xs px-3 py-1.5"
                           >
                             Approve
                           </Button>
@@ -349,7 +365,7 @@ export default function CoordinatorApprovalsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-slate-600 pb-2 border-b border-slate-100">
               <span className="font-mono font-semibold">Student No: {viewingId.number}</span>
-              <span className="font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">{viewingId.course} • {yearLabel(viewingId.yearLevel)}</span>
+              <span className="font-semibold px-2 py-0.5 rounded bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{viewingId.course} • {yearLabel(viewingId.yearLevel)}</span>
             </div>
 
             <div className="w-full max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
@@ -372,8 +388,8 @@ export default function CoordinatorApprovalsPage() {
 
             <div className="flex justify-between items-center pt-2 text-xs text-slate-500">
               <div className="flex gap-3">
-                <a href={viewingId.frontUrl} target="_blank" rel="noreferrer" className="text-[#0A3824] font-semibold hover:underline">Open front</a>
-                {viewingId.backUrl && <a href={viewingId.backUrl} target="_blank" rel="noreferrer" className="text-[#0A3824] font-semibold hover:underline">Open back</a>}
+                <a href={viewingId.frontUrl} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] font-semibold hover:underline">Open front</a>
+                {viewingId.backUrl && <a href={viewingId.backUrl} target="_blank" rel="noreferrer" className="text-[var(--cdm-green)] font-semibold hover:underline">Open back</a>}
               </div>
               <Button variant="ghost" onClick={() => setViewingId(null)}>
                 Close Preview
@@ -413,7 +429,7 @@ export default function CoordinatorApprovalsPage() {
                 onChange={e => setRejectionReason(e.target.value)}
                 placeholder="e.g., Unclear student ID photo, student number mismatch, or unverified enrollment. Please re-register with a clear copy of your CdM ID."
                 rows={3}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
                 required
               />
               <p className="text-xs text-slate-500">At least {MIN_REJECTION_REASON} characters. The student receives this so they know what to fix.</p>

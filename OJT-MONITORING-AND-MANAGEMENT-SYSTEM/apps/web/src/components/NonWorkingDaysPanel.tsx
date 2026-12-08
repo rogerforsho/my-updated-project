@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
 import { addNonWorkingDay, deleteNonWorkingDay, listNonWorkingDays, type NonWorkingDay } from '@/src/services/nonWorkingDays';
 
@@ -9,6 +10,7 @@ type Scope = 'global' | 'department' | 'company';
 
 /** Admin enters national holidays; coordinators enter department or company suspensions for their granted departments. */
 export function NonWorkingDaysPanel({ mode, departments = [] }: { mode: 'admin' | 'coordinator'; departments?: ('ICS' | 'IBE')[] }) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [days, setDays] = useState<NonWorkingDay[]>([]);
   const [date, setDate] = useState('');
   const [label, setLabel] = useState('');
@@ -40,6 +42,12 @@ export function NonWorkingDaysPanel({ mode, departments = [] }: { mode: 'admin' 
     await load();
   }
   async function remove(id: string) {
+    const day = days.find(d => d.day_id === id);
+    if (!await confirm({
+      title: 'Remove this non-working day?',
+      message: `${day?.label ?? 'This date'}${day ? ` (${day.day_date})` : ''} will count as a working day again, which can move students' projected end dates.`,
+      confirmLabel: 'Remove', destructive: true,
+    })) return;
     const res = await deleteNonWorkingDay(id);
     if (res.error) setMsg(res.error.message); else await load();
   }
@@ -47,6 +55,7 @@ export function NonWorkingDaysPanel({ mode, departments = [] }: { mode: 'admin' 
   const input = 'rounded-lg border border-slate-300 px-3 py-2 text-sm';
   return (
     <section className="space-y-4">
+      {confirmDialog}
       <p className="text-sm text-slate-600">
         Hours students render are always counted. These dates only move the projected end date, because no work is expected on them.
       </p>
@@ -73,7 +82,7 @@ export function NonWorkingDaysPanel({ mode, departments = [] }: { mode: 'admin' 
             {scope === 'company' && <div className="w-64"><CompanyPicker value={companyId} onChange={(id) => setCompanyId(id)} /></div>}
           </>
         )}
-        <button type="submit" disabled={busy || (scope === 'company' && !companyId)} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add date</button>
+        <button type="submit" disabled={busy || (scope === 'company' && !companyId)} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add date</button>
       </form>
       {msg && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
 

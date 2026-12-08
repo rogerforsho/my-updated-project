@@ -159,7 +159,7 @@ export default function CoordinatorStudentsPage() {
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Trainee Directory
             </h1>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] dark:bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] dark:text-[var(--cdm-green-light)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] dark:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
               {total} Total
             </span>
           </div>
@@ -178,7 +178,7 @@ export default function CoordinatorStudentsPage() {
             placeholder="Search name, email, ID, or course..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A3824]/20 dark:focus:ring-emerald-500/20 focus:border-[#0A3824] dark:focus:border-emerald-600 transition-all shadow-2xs"
+            className="w-full pl-9 pr-4 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)]/20 dark:focus:ring-[var(--cdm-green)] focus:border-[var(--cdm-green)] dark:focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] transition-all shadow-2xs"
           />
           </div>
         </div>

@@ -1,20 +1,28 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { AuthUser } from '@ojt/shared';
 import Sidebar from '@/src/components/layout/Sidebar';
 import Navbar from '@/src/components/layout/Navbar';
 import MiniWidgetView from '@/src/components/desktop/MiniWidgetView';
+import IncomingVideoCallBanner from '@/src/components/chat/IncomingVideoCallBanner';
 
 interface Props {
   user: AuthUser;
   children: React.ReactNode;
   /** Coordinator's granted departments; empty for other roles. */
   departments?: ('ICS' | 'IBE')[];
+  /** Video calls are switched on (VIDEO_CALLS_ENABLED); only Coordinators and Supervisors ever see the banner. */
+  videoCalls?: boolean;
 }
 
-export default function DashboardShell({ user, children, departments = [] }: Props) {
+export default function DashboardShell({ user, children, departments = [], videoCalls = false }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
+  // <main> is the scrolling box and sits in this shared layout, so it survives every tab change: send the next tab back to the top.
+  useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [pathname]);
   const [dept, setDept] = useState<'ICS' | 'IBE' | undefined>(departments[0]);
 
   // Remember a coordinator's last chosen department on this device.
@@ -57,10 +65,13 @@ export default function DashboardShell({ user, children, departments = [] }: Pro
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} className="campus-workspace flex-1 overflow-y-auto page-fade-in">
-          {children}
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="campus-workspace flex-1 overflow-y-auto">
+          {/* Keyed by route so the short fade replays on every tab change, not only on the first load. */}
+          <div key={pathname} className="page-enter">{children}</div>
         </main>
       </div>
+
+      {videoCalls && (user.role === 'Coordinator' || user.role === 'Supervisor') && <IncomingVideoCallBanner userId={user.user_id} role={user.role} />}
 
       {/* Floating WFH Mini-Widget Mode (if active) */}
       <MiniWidgetView user={user} />

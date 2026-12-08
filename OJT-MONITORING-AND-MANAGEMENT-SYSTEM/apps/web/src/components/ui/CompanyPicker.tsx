@@ -48,7 +48,7 @@ export function CompanyPicker({ label = 'Company', value, valueLabel = '', onCha
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onChange={(e) => { setText(e.target.value); setOpen(true); if (value) onChange('', ''); }}
-        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)] focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]"
       />
       {open && (
         <ul id={`${id}-list`} role="listbox" className="absolute top-full z-30 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">

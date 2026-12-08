@@ -7,11 +7,14 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import type { AuthUser } from '@ojt/shared';
 import SignOutButton from '@/src/components/layout/SignOutButton';
 import { useDesktop } from '@/src/hooks/useDesktop';
+import { activeHref } from '@/src/lib/nav-active';
 import {
   LayoutDashboard,
   Clock,
+  Hourglass,
+  CalendarCheck,
+  GraduationCap,
   FileText,
-  Bell,
   UserCheck,
   Users,
   Building2,
@@ -42,20 +45,19 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Approvals', href: '/coordinator/approvals', icon: UserCheck, section: 'Students' },
     { label: 'Students', href: '/coordinator/students', icon: Users, section: 'Students' },
+    { label: 'Advisors', href: '/coordinator/advisors', icon: GraduationCap, section: 'Partners' },
     { label: 'Companies', href: '/coordinator/companies', icon: Building2, section: 'Partners' },
     { label: 'Supervisors', href: '/coordinator/supervisors', icon: User, section: 'Partners' },
     { label: 'Assignments', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
     { label: 'Submissions', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
     { label: 'Attendance', href: '/coordinator/attendance', icon: Clock, section: 'Monitoring' },
     { label: 'Progress & Reports', href: '/coordinator/progress', icon: TrendingUp, section: 'Monitoring' },
-    { label: 'Target Hours', href: '/coordinator/target-hours', icon: Clock, section: 'Monitoring' },
-    { label: 'Holidays & Days Off', href: '/coordinator/non-working-days', icon: Clock, section: 'Monitoring' },
+    { label: 'Target Hours', href: '/coordinator/target-hours', icon: Hourglass, section: 'Monitoring' },
+    { label: 'Holidays & Days Off', href: '/coordinator/non-working-days', icon: CalendarCheck, section: 'Monitoring' },
     { label: 'Incident Reports', href: '/coordinator/incident-reports', icon: ShieldAlert, section: 'Monitoring' },
     { label: 'Evaluations', href: '/coordinator/supervisor-evaluations', icon: Star, section: 'Evaluation' },
-    { label: 'Messages', href: '/coordinator/messages', icon: MessagesSquare, section: 'Inbox' },
-    { label: 'Group Chat', href: '/coordinator/group-chat', icon: Users, section: 'Inbox' },
+    { label: 'Chat', href: '/coordinator/chat', icon: MessagesSquare, section: 'Inbox' },
     { label: 'Documents', href: '/coordinator/documents', icon: FileText, section: 'Inbox' },
-    { label: 'Notifications', href: '/coordinator/notifications', icon: Bell, section: 'Inbox' },
   ],
   Supervisor: [
     { label: 'My Students', href: '/supervisor/students', icon: Users },
@@ -63,7 +65,10 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText },
     { label: 'Evaluations', href: '/supervisor/evaluations', icon: Star },
     { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare },
-    { label: 'Notifications', href: '/supervisor/notifications', icon: Bell },
+  ],
+  Advisor: [
+    { label: 'My Advisees', href: '/advisor', icon: Users, section: 'Advisees' },
+    { label: 'Messages', href: '/advisor/messages', icon: MessagesSquare, section: 'Advisees' },
   ],
   Admin: [
     { label: 'Administration', href: '/admin', icon: ShieldCheck },
@@ -189,7 +194,7 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
         </div>
 
         {/* Navigation Items */}
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        <nav aria-label="Main navigation" className="flex-1 min-h-0 px-3 py-4 space-y-0.5 overflow-y-auto">
           {user.role === 'Admin' ? (
             <div>
               <button
@@ -226,9 +231,10 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
                 </ul>
               )}
             </div>
-          ) : items.map((item, index) => {
+          ) : items.map((item, index, all) => {
+            const current = activeHref(pathname, all.map((i) => i.href));
             const IconComponent = item.icon;
-            const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+            const active = item.href === current;
             const startsSection = item.section && item.section !== items[index - 1]?.section;
             return (
               <React.Fragment key={item.href}>
@@ -265,7 +271,7 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
         {isDesktop && (
           <div className="px-3 py-2 mx-3 mb-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--cdm-green-light)]" />
               <span className="text-xs font-semibold text-[var(--text-muted)]">
                 Desktop mode
               </span>

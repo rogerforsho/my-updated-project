@@ -221,6 +221,9 @@ export interface DbEvaluation {
   evaluation_date: string;
   evaluation_type?: EvaluationType;
   rubric_scores?: Record<string, number> | null;
+  /** Practicum Trainee form Part I; null on legacy evaluations. */
+  division_assigned?: string | null;
+  field_of_training?: string | null;
   created_at: string;
 }
 

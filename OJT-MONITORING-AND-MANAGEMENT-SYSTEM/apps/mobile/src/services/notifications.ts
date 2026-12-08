@@ -73,6 +73,26 @@ export async function listStudentFeed(page = 0): Promise<AppResult<{ items: Mobi
   return { data: { items, hasMore: (notifications ?? []).length === FEED_PAGE_SIZE }, error: null };
 }
 
+/** The newest unread "placement reopened" notice, for the Attendance banner. Null when none or on any error. */
+export async function getUnreadReopenedNotice(): Promise<{ id: string; message: string } | null> {
+  const me = await requireUser();
+  if (!me.data) return null;
+  const { data } = await supabase.from('notifications').select('notification_id, message')
+    .eq('receiver_user_id', me.data.user_id).eq('status', 'unread').is('archived_at', null)
+    .ilike('message', '%reopened your placement%')
+    .order('notification_date', { ascending: false }).limit(1).maybeSingle();
+  return data ? { id: data.notification_id, message: data.message } : null;
+}
+
+/** Unread personal notifications for the bell badge. 0 on any error so a failed count never blocks a screen. */
+export async function getUnreadCount(): Promise<number> {
+  const me = await requireUser();
+  if (!me.data) return 0;
+  const { count } = await supabase.from('notifications').select('notification_id', { count: 'exact', head: true })
+    .eq('receiver_user_id', me.data.user_id).eq('status', 'unread').is('archived_at', null);
+  return count ?? 0;
+}
+
 export async function markNotificationRead(notification_id: string): Promise<AppResult<null>> {
   return postWebBff<null>('/api/mobile/notifications', { notification_id });
 }

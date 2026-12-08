@@ -9,6 +9,7 @@ import { Badge } from '@/src/components/ui/Badge';
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import {
   Users,
   Shield,
@@ -31,6 +32,7 @@ import {
 import {
   updateUserAccountStatus,
   createSystemUser,
+  createAdvisor,
   deactivateSystemUser,
   updateCoordinatorDepartments,
   resendStaffInvite,
@@ -38,6 +40,7 @@ import {
   type UserManagementItem,
   type CreateSystemUserInput,
 } from '@/src/services/admin';
+import { adminRemoveProfilePhoto } from '@/src/services/profilePhoto';
 import { createAnnouncement, listAnnouncements, deleteAnnouncement } from '@/src/services/announcements';
 import type { DbAnnouncement } from '@ojt/shared';
 import { usePageSize } from '@/src/components/ui/ListControls';
@@ -64,6 +67,7 @@ const ROLE_TABS = [
   { id: 'OJT Student', label: 'OJT Students' },
   { id: 'Supervisor', label: 'Supervisors' },
   { id: 'OJT Coordinator', label: 'OJT Coordinators' },
+  { id: 'OJT Advisor', label: 'OJT Advisors' },
   { id: 'Super Admin', label: 'Super Admins' },
 ] as const;
 
@@ -94,6 +98,7 @@ const ROLE_BADGE: Record<string, string> = {
   'OJT Student': 'bg-emerald-50 text-emerald-800 border-emerald-200',
   'OJT Coordinator': 'bg-blue-50 text-blue-800 border-blue-200',
   Supervisor: 'bg-orange-50 text-orange-800 border-orange-200',
+  'OJT Advisor': 'bg-violet-50 text-violet-800 border-violet-200',
   'Super Admin': 'bg-red-50 text-red-800 border-red-200',
 };
 
@@ -150,6 +155,7 @@ function ProgramAccessFields({ value, onChange }: { value: string[]; onChange: (
 }
 
 export default function AdminClient({ initialUsers, totalUsers: initialTotal, overview }: Props) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [users, setUsers] = useState<UserManagementItem[]>(initialUsers);
   const [totalCount, setTotalCount] = useState(initialTotal);
   const [page, setPage] = useState(1);
@@ -186,6 +192,8 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
     role: 'OJT Coordinator',
     programs: [...DEPARTMENT_PROGRAMS.ICS],
   });
+  const [inviteRole, setInviteRole] = useState<'OJT Coordinator' | 'OJT Advisor'>('OJT Coordinator');
+  const [advisorDept, setAdvisorDept] = useState<'ICS' | 'IBE'>('ICS');
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -335,6 +343,13 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
   };
 
   const handleStatusChange = async (userId: string, newStatus: AccountStatus) => {
+    const target = users.find(u => u.user_id === userId);
+    const reactivating = target?.account_status === 'inactive';
+    if (!await confirm({
+      title: `${reactivating ? 'Reactivate' : 'Approve'} ${target?.full_name ?? 'this account'}?`,
+      message: reactivating ? 'The user can sign in again.' : 'The account becomes active and the user can sign in.',
+      confirmLabel: reactivating ? 'Reactivate' : 'Approve',
+    })) return;
     setLoadingId(userId);
     setMsg(null);
     const result = await updateUserAccountStatus(userId, newStatus);
@@ -406,12 +421,24 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
     if (!res.error) loadAudit();
   };
 
+  const handleRemovePhoto = async (u: UserManagementItem) => {
+    if (!await confirm({ title: `Remove the profile photo of ${u.full_name}?`, message: 'They go back to the initial and can upload a new photo.', confirmLabel: 'Remove' })) return;
+    setLoadingId(u.user_id);
+    setMsg(null);
+    const res = await adminRemoveProfilePhoto(u.user_id);
+    setLoadingId(null);
+    setMsg(res.error ? { type: 'error', text: res.error.message } : { type: 'success', text: `Profile photo of ${u.full_name} removed.` });
+    if (!res.error) loadAudit();
+  };
+
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreateLoading(true);
     setCreateError('');
 
-    const res = await createSystemUser(staffForm);
+    const res = inviteRole === 'OJT Advisor'
+      ? await createAdvisor({ full_name: staffForm.full_name, email: staffForm.email, department: advisorDept })
+      : await createSystemUser(staffForm);
     setCreateLoading(false);
 
     if (res.error) {
@@ -512,6 +539,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
 
   return (
     <div className="space-y-4 max-w-[1200px] mx-auto p-4 sm:p-6 lg:p-9 page-fade-in">
+      {confirmDialog}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
@@ -527,7 +555,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
           onClick={() => { setCreateError(''); setCreateModalOpen(true); }}
           className="shrink-0"
         >
-          + Invite OJT Coordinator
+          + Invite Staff Account
         </Button>
       </div>
 
@@ -691,7 +719,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                     ) : (
                       users.map((u) => {
                         const canApprove = u.account_status === 'pending' && u.role !== 'Student';
-                        const isStaff = u.role === 'Coordinator' || u.role === 'Supervisor';
+                        const isStaff = u.role === 'Coordinator' || u.role === 'Supervisor' || u.role === 'Advisor';
                         const hasActions = canApprove || u.account_status === 'active' || u.account_status === 'inactive';
                         return (
                           <tr key={u.user_id} className="h-[52px] hover:bg-[#F7FAF6] dark:hover:bg-slate-800/50 transition-colors">
@@ -756,6 +784,11 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                                         {u.account_status === 'active' && isStaff && (
                                           <button type="button" role="menuitem" onClick={() => { setMenuUserId(null); handleResendInvite(u); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
                                             <Mail className="w-4 h-4" /> Resend setup link
+                                          </button>
+                                        )}
+                                        {u.account_status === 'active' && u.role !== 'Admin' && (
+                                          <button type="button" role="menuitem" onClick={() => { setMenuUserId(null); handleRemovePhoto(u); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                                            <X className="w-4 h-4" /> Remove profile photo
                                           </button>
                                         )}
                                         {u.account_status === 'active' && (
@@ -1184,8 +1217,22 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
       </Modal>
 
       {/* Modal: Create Staff Account */}
-      <Modal title="Invite OJT Coordinator" open={createModalOpen} onClose={() => setCreateModalOpen(false)}>
+      <Modal title={`Invite ${inviteRole}`} open={createModalOpen} onClose={() => setCreateModalOpen(false)}>
         <form onSubmit={handleCreateStaff} className="space-y-4">
+          <div role="radiogroup" aria-label="Account type" className="grid grid-cols-2 gap-2">
+            {(['OJT Coordinator', 'OJT Advisor'] as const).map(r => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={inviteRole === r}
+                onClick={() => setInviteRole(r)}
+                className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${inviteRole === r ? 'border-[#0A3824] bg-[#EEF5EF] text-[#0A3824]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
           <Input
             label="Full Name"
             placeholder="e.g. Prof. Maria Santos"
@@ -1203,7 +1250,21 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
             required
           />
 
-          <ProgramAccessFields value={staffForm.programs} onChange={programs => setStaffForm({ ...staffForm, programs })} />
+          {inviteRole === 'OJT Coordinator' ? (
+            <ProgramAccessFields value={staffForm.programs} onChange={programs => setStaffForm({ ...staffForm, programs })} />
+          ) : (
+            <label className="block text-xs font-semibold text-slate-700">
+              Department
+              <select
+                value={advisorDept}
+                onChange={(e) => setAdvisorDept(e.target.value as 'ICS' | 'IBE')}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+              >
+                <option value="ICS">Institute of Computing Studies (ICS)</option>
+                <option value="IBE">Institute of Business and Entrepreneurship (IBE)</option>
+              </select>
+            </label>
+          )}
 
           {createError && (
             <div className="p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200">

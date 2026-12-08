@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { listProgramTargetHours, setProgramTargetHours, type ProgramTargetHours } from '@/src/services/programTargetHours';
 
 /** One row per program the Coordinator is granted. The hours come from the school / CHED / curriculum, so they are set here once. */
 export function TargetHoursPanel() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [rows, setRows] = useState<ProgramTargetHours[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
@@ -23,7 +25,11 @@ export function TargetHoursPanel() {
     setMsg(''); setOk('');
     if (!Number.isInteger(hours) || hours < 1 || hours > 840) { setMsg('Enter whole hours from 1 to 840.'); return; }
     const changes = hours !== row.required_hours && row.following_students > 0;
-    if (changes && !window.confirm(`Set ${row.course} to ${hours} hours? This changes the Target Hours of ${row.following_students} student(s) still on ${row.required_hours}. Students with a different value or a certificate are not changed.`)) return;
+    if (changes && !await confirm({
+      title: `Set ${row.course} to ${hours} hours?`,
+      message: `This changes the Target Hours of ${row.following_students} student(s) still on ${row.required_hours}. Students with a different value or a certificate are not changed.`,
+      confirmLabel: 'Change hours', destructive: true,
+    })) return;
     setBusy(row.course);
     const res = await setProgramTargetHours(row.course, hours);
     setBusy('');
@@ -35,6 +41,7 @@ export function TargetHoursPanel() {
   const input = 'w-28 rounded-lg border border-slate-300 px-3 py-2 text-sm';
   return (
     <section className="space-y-4">
+      {confirmDialog}
       {msg && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
       {ok && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{ok}</p>}
       <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
@@ -49,7 +56,7 @@ export function TargetHoursPanel() {
             <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Target Hours
               <input type="number" min={1} max={840} step={1} value={draft[r.course] ?? ''} onChange={(e) => setDraft({ ...draft, [r.course]: e.target.value })} className={input} />
             </label>
-            <button type="button" disabled={busy === r.course} onClick={() => save(r)} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" disabled={busy === r.course} onClick={() => save(r)} className="rounded-lg bg-[var(--cdm-green)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               {r.confirmed_at ? 'Save' : 'Confirm'}
             </button>
           </li>

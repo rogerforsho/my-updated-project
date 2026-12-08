@@ -166,7 +166,7 @@ function workflowFixture(role = 'Admin', options = {}) {
     async createUser(input) {
       // The real BEFORE INSERT trigger only lets staff through when the server registered their email first.
       const invite = (tables.pending_staff_invites || []).find(row => row.email === input.email);
-      const staffOk = invite && ['Coordinator', 'Supervisor'].includes(input.app_metadata?.role) && !Object.hasOwn(input, 'password') && input.email_confirm === true;
+      const staffOk = invite && ['Coordinator', 'Supervisor', 'Advisor'].includes(input.app_metadata?.role) && !Object.hasOwn(input, 'password') && input.email_confirm === true;
       // student_import invites skip only the ID-card check; year 4 and an approved course are still required.
       const importOk = invite?.kind === 'student_import' && input.app_metadata?.role === 'Student' && typeof input.password === 'string' &&
         input.email_confirm === true && input.user_metadata?.year_level === 4 && ['BSIT', 'BS-CPE', 'BSBA-HRM', 'BSENTREP'].includes(input.user_metadata?.course);
@@ -221,6 +221,7 @@ function workflowFixture(role = 'Admin', options = {}) {
         ...load('shared/courses.ts'),
         ...load('shared/gateway.ts'),
         ...load('shared/schedulePolicy.ts'),
+        ...load('shared/traineeEvaluation.ts'),
       },
       'server-only': {},
       'next/headers': { async headers() { return new Headers(); } },
@@ -606,6 +607,49 @@ test('OJT Coordinator sets only DROPPED, INC, or TERMINATED on an unfinalized de
   assert.equal(fixture.events.length, 3);
 });
 
+test('OJT Coordinator cannot complete a placement below clearance without an override reason, which is audited', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: {
+    students: [{ student_id: 'own', user_id: 'student-user', course: 'BSIT', required_hours: 486 }],
+    internship_progress: [{ student_id: 'own', completed_hours: 40 }],
+    student_assignments: [{ assignment_id: 'assignment', student_id: 'own', assignment_status: 'active' }],
+  } });
+  const assignments = fixture.module('assignments');
+  const blocked = await assignments.updateAssignmentStatus('assignment', 'completed');
+  assert.equal(blocked.error.code, 'VALIDATION_FAILURE');
+  assert.match(blocked.error.message, /Completion requirements not met.*Credited Hours 40\/486/);
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'completed', 'too short')).error.code, 'VALIDATION_FAILURE');
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'active');
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'completed', 'Student withdrew early, dean waived hours')).error, null);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'completed');
+  assert.match(fixture.events.at(-1).details.override_reason, /dean waived/);
+  // Terminating never needs clearance.
+  fixture.tables.student_assignments[0].assignment_status = 'active';
+  assert.equal((await assignments.updateAssignmentStatus('assignment', 'terminated')).error, null);
+});
+
+test('OJT Coordinator can reopen a completed placement with a reason, but not an active one or after a certificate', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: {
+    students: [{ student_id: 'own', user_id: 'student-user', course: 'BSIT' }, { student_id: 'certified', user_id: 'cert-user', course: 'BSIT' }],
+    student_assignments: [
+      { assignment_id: 'done', student_id: 'own', assignment_status: 'completed' },
+      { assignment_id: 'live', student_id: 'own', assignment_status: 'active' },
+      { assignment_id: 'issued', student_id: 'certified', assignment_status: 'completed' },
+    ],
+    certificates: [{ certificate_id: 'c1', student_id: 'certified' }],
+  } });
+  const assignments = fixture.module('assignments');
+  assert.equal((await assignments.reopenAssignment('done', 'short')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await assignments.reopenAssignment('live', 'Reopened by mistake test')).error.code, 'VALIDATION_FAILURE');
+  assert.match((await assignments.reopenAssignment('issued', 'Certificate already out')).error.message, /certificate/i);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'completed');
+  assert.equal((await assignments.reopenAssignment('done', 'Completed too early, hours not rendered')).error, null);
+  assert.equal(fixture.tables.student_assignments[0].assignment_status, 'active');
+  assert.equal(fixture.events.at(-1).action, 'ASSIGNMENT_REOPENED');
+  assert.match(fixture.events.at(-1).details.reason, /too early/);
+  assert.match(fixture.tables.notifications?.at(-1)?.message ?? '', /reopened your placement.*too early/);
+  assert.equal(fixture.tables.notifications.at(-1).receiver_user_id, 'student-user');
+});
+
 test('web schedule insert persists the policy-normalized lunch interval', async () => {
   const fixture = workflowFixture('Student', { tables: {
     students: [{ student_id: 'student', user_id: 'actor' }],
@@ -705,15 +749,23 @@ test('clearance details require authentication and students can read only their 
   assert.equal(own.data.student_name, 'Self');
 });
 
+// The 15 criteria of the Evaluation Form for Practicum Trainees, all rated 4 unless overridden.
+const traineeForm = (ratings = {}, extra = {}) => ({
+  division_assigned: 'IT Department', field_of_training: 'Web development', certified: true,
+  ratings: { ...Object.fromEntries(['A1', 'A2', 'A3', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10'].map(id => [id, 4])), ...ratings },
+  ...extra,
+});
+
 test('evaluation rejects invalid numeric scores and out-of-range rubric entries before saving', async () => {
   const fixture = workflowFixture('Supervisor');
   for (const performance_score of [NaN, Infinity, -1, 101, '75']) {
     const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', performance_score });
     assert.equal(result.error.code, 'VALIDATION_FAILURE');
   }
-  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', performance_score: null,
-    criteria: { technical_competence: 26, productivity_dependability: 20, attendance_punctuality: 20, communication_skills: 15, work_ethics_professionalism: 19 } });
+  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', ...traineeForm({ A1: 6 }) });
   assert.equal(result.error.code, 'VALIDATION_FAILURE');
+  for (const bad of [{ division_assigned: '  ' }, { field_of_training: '' }, { certified: false }])
+    assert.equal((await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Feedback', ...traineeForm({}, bad) })).error.code, 'VALIDATION_FAILURE');
   assert.equal(fixture.writes.length, 0);
 });
 
@@ -723,25 +775,27 @@ test('evaluation uses a 5-point rating per criterion and requires a comment for 
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 486, required_hours: 486 }] });
   const evaluations = fixture.module('evaluations');
-  const ratings = { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 3, work_ethics_professionalism: 5 };
   for (const bad of [0, 6, 2.5, '4', NaN])
-    assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Fine', criteria: { ...ratings, communication_skills: bad } })).error.code, 'VALIDATION_FAILURE');
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: 99, feedback: 'No rubric' })).error.code, 'VALIDATION_FAILURE');
-  const low = { ...ratings, attendance_punctuality: 2 };
-  const missing = await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: '   ', criteria: low });
+    assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'Fine', ...traineeForm({ B3: bad }) })).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'No rubric', division_assigned: 'IT', field_of_training: 'Web', certified: true })).error.code, 'VALIDATION_FAILURE');
+  const missing = await evaluations.createEvaluation({ student_id: 'student', feedback: '   ', ...traineeForm({ A4: 2 }) });
   assert.equal(missing.error.code, 'VALIDATION_FAILURE');
   assert.match(missing.error.message, /below 3/);
   assert.equal(fixture.writes.length, 0);
 
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: '', criteria: ratings })).error, null);
-  assert.equal((await evaluations.createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Often late in week 3.', criteria: low })).error, null);
-  const [midterm, final] = fixture.tables.evaluations;
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: '', ...traineeForm() })).error, null);
+  assert.equal((await evaluations.createEvaluation({ student_id: 'student', feedback: 'Often late in week 3.', ...traineeForm({ A4: 2 }) })).error, null);
+  const [first, second] = fixture.tables.evaluations;
   assert.deepEqual(fixture.tables.evaluations.map(e => e.evaluation_type), ['final', 'final']);
-  // stored as weighted points (25/20/20/15/20) so summaries, grades and appeals keep the 100-point scale
-  assert.deepEqual({ ...midterm.rubric_scores }, { technical_competence: 25, productivity_dependability: 16, attendance_punctuality: 16, communication_skills: 9, work_ethics_professionalism: 20 });
-  assert.equal(midterm.performance_score, 86);
-  assert.equal(midterm.feedback, '');
-  assert.equal(final.performance_score, 78);
+  // stored as weighted points per criterion (10 max for A1-A5, 5 max for B1-B10) so grades and appeals keep the 100-point scale
+  assert.equal(Object.keys(first.rubric_scores).length, 15);
+  assert.equal(first.rubric_scores.A1, 8);
+  assert.equal(first.rubric_scores.B10, 4);
+  assert.equal(first.performance_score, 80);
+  assert.equal(first.feedback, '');
+  assert.equal(first.division_assigned, 'IT Department');
+  assert.equal(first.field_of_training, 'Web development');
+  assert.equal(second.performance_score, 76);
 });
 
 test('a trainee who has not finished the required hours cannot be evaluated', async () => {
@@ -749,8 +803,7 @@ test('a trainee who has not finished the required hours cannot be evaluated', as
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 312, required_hours: 486 }] });
-  const ratings = { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 3, work_ethics_professionalism: 5 };
-  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', performance_score: null, feedback: '', criteria: ratings });
+  const result = await fixture.module('evaluations').createEvaluation({ student_id: 'student', feedback: '', ...traineeForm() });
   assert.equal(result.error.code, 'VALIDATION_FAILURE');
   assert.match(result.error.message, /312 of 486 hours \(174 left\)/);
   assert.equal(fixture.writes.length, 0);
@@ -759,7 +812,8 @@ test('a trainee who has not finished the required hours cannot be evaluated', as
 test('modal traps keyboard focus, closes on Escape, and restores focus and scroll state', () => {
   const refs = [], effects = [];
   let onKey, closed = 0;
-  const doc = { body: { style: { overflow: 'auto' } },
+  let stacked = [];
+  const doc = { body: { style: { overflow: 'auto' } }, querySelectorAll: () => [dialog, ...stacked],
     addEventListener(_type, handler) { onKey = handler; }, removeEventListener() { onKey = null; } };
   const element = () => ({ isConnected: true, getClientRects: () => [1], focus() { doc.activeElement = this; } });
   const trigger = element(), first = element(), last = element();
@@ -781,6 +835,11 @@ test('modal traps keyboard focus, closes on Escape, and restores focus and scrol
   assert.equal(doc.activeElement, first);
   onKey({ key: 'Tab', shiftKey: true, preventDefault() {} });
   assert.equal(doc.activeElement, last);
+  // A dialog stacked on top (a confirm over this form) owns the keyboard.
+  stacked = [{}];
+  onKey({ key: 'Escape', preventDefault() {} });
+  assert.equal(closed, 0);
+  stacked = [];
   onKey({ key: 'Escape', preventDefault() {} });
   assert.equal(closed, 1);
   cleanups.forEach(cleanup => cleanup());
@@ -1037,6 +1096,148 @@ test('import commit removes every account it created when a later row fails', as
   assert.equal((fixture.tables.pending_staff_invites || []).length, 0);
   assert.equal(fixture.events.at(-1).action, 'STUDENT_IMPORT_FAILED');
   assert.equal(fixture.events.at(-1).details.rolled_back, 2);
+});
+
+const advisorTables = () => ({
+  users: [
+    { user_id: 'actor', role: 'Coordinator', account_status: 'active' },
+    { user_id: 'adv-ics', email: 'santos@example.test', role: 'Advisor', account_status: 'active' },
+    { user_id: 'adv-ibe', email: 'reyes@example.test', role: 'Advisor', account_status: 'active' },
+  ],
+  advisors: [{ user_id: 'adv-ics', department: 'ICS' }, { user_id: 'adv-ibe', department: 'IBE' }],
+});
+
+test('import accepts the optional section and advisor_email columns and flags bad advisors', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: advisorTables() });
+  const service = fixture.module('studentImport');
+  const header = importHeader.trim() + ',section,advisor_email\n';
+  const result = await service.previewStudentImport(header + [
+    'Ana Cruz,ana@example.test,2021-0001,BSIT,4A,Santos@example.test',
+    'Ben Lee,ben@example.test,2021-0002,BSIT,4A,nobody@example.test',
+    'Cy Dee,cy@example.test,2021-0003,BSIT,4A,reyes@example.test',
+    'Di Eve,di@example.test,2021-0004,BSIT,,',
+    `Ed Fox,ed@example.test,2021-0005,BSIT,${'x'.repeat(41)},`,
+  ].join('\n'));
+  assert.equal(result.error, null);
+  const [ana, ben, cy, di, ed] = result.data.rows;
+  assert.equal(ana.errors.length, 0);
+  assert.equal(ana.advisor_user_id, 'adv-ics');
+  assert.match(ben.errors.join(' '), /No active advisor/);
+  assert.match(cy.errors.join(' '), /different department/);
+  assert.equal(di.errors.length, 0);
+  assert.equal(di.advisor_user_id, null);
+  assert.match(ed.errors.join(' '), /Section is 40 characters/);
+  // The original four columns, or any prefix of the optional ones, still work; a gap or a stray column does not.
+  assert.equal((await service.previewStudentImport(importHeader + 'Ana,a@example.test,1,BSIT')).error, null);
+  assert.equal((await service.previewStudentImport(importHeader.trim() + ',section\nAna,a@example.test,1,BSIT,4A')).error, null);
+  assert.equal((await service.previewStudentImport(importHeader.trim() + ',advisor_email\nAna,a@example.test,1,BSIT,x@y.test')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await service.previewStudentImport(header.trim() + ',extra\nAna,a@example.test,1,BSIT,,,')).error.code, 'VALIDATION_FAILURE');
+});
+
+test('import commit stores the section and the active advisor link with the new student', async () => {
+  const fixture = workflowFixture('Coordinator', { tables: advisorTables() });
+  const csv = importHeader.trim() + ',section,advisor_email\nAna Cruz,ana@example.test,2021-0001,BSIT,4A,santos@example.test\nBen Lee,ben@example.test,2021-0002,BSIT,,\n';
+  const result = await fixture.module('studentImport').commitStudentImport(csv);
+  assert.equal(result.error, null);
+  const [ana, ben] = fixture.tables.students;
+  assert.equal(ana.section, '4A');
+  assert.equal(ben.section, undefined, 'a row without a section is left alone');
+  assert.deepEqual(fixture.tables.advisor_students.map(link => [link.student_id, link.advisor_user_id, link.assigned_by]), [[ana.student_id, 'adv-ics', 'actor']]);
+});
+
+test('Super Admin invites an Advisor with a department; nobody else can', async () => {
+  const input = { full_name: 'Prof Santos', email: 'santos@example.invalid', department: 'ICS' };
+  const fixture = workflowFixture('Admin');
+  const result = await fixture.module('admin').createAdvisor(input);
+  assert.equal(result.error, null);
+  assert.equal(fixture.tables.users.find(row => row.user_id === 'new-user').role, 'Advisor');
+  assert.deepEqual(fixture.tables.advisors.map(row => [row.user_id, row.department, row.created_by]), [['new-user', 'ICS', 'actor']]);
+  assert.deepEqual(fixture.invites, ['santos@example.invalid']);
+  assert.equal(fixture.events[0].action, 'OJT_ADVISOR_INVITED');
+  assert.equal((await workflowFixture('Admin').module('admin').createAdvisor({ ...input, department: 'LAW' })).error.code, 'VALIDATION_FAILURE');
+  for (const role of ['Coordinator', 'Supervisor', 'Student', 'Advisor']) {
+    assert.equal((await workflowFixture(role).module('admin').createAdvisor(input)).error.code, 'FORBIDDEN', role);
+  }
+  const failing = workflowFixture('Admin', { fail: (table, op) => table === 'advisors' && op === 'insert' ? 'write failed' : null });
+  assert.equal((await failing.module('admin').createAdvisor(input)).error.code, 'SERVER_FAILURE');
+  assert.equal(failing.deleted, 1, 'a half-created Advisor account is removed');
+});
+
+test('an Advisor with active advisees cannot be deactivated by the Super Admin', async () => {
+  const fixture = workflowFixture('Admin', { tables: { users: [
+    { user_id: 'actor', role: 'Admin', account_status: 'active' },
+    { user_id: 'adv-1', role: 'Advisor', account_status: 'active' },
+  ], advisor_students: [{ student_id: 's1', advisor_user_id: 'adv-1', ended_at: null }] } });
+  const result = await fixture.module('admin').updateUserAccountStatus('adv-1', 'inactive');
+  assert.equal(result.error.code, 'FORBIDDEN');
+  assert.match(result.error.message, /active advisee/);
+  assert.equal(fixture.tables.users.find(row => row.user_id === 'adv-1').account_status, 'active');
+});
+
+test('advisor assignment is Coordinator-only, validated, and surfaces database refusals', async () => {
+  const a = '11111111-1111-4111-8111-111111111111', b = '22222222-2222-4222-8222-222222222222';
+  const calls = [];
+  const rpc = async (name, args) => {
+    if (!/advisor/.test(name)) return undefined;
+    calls.push([name, args]);
+    return args.p_advisor === b ? { data: null, error: { code: '42501', message: 'Student is outside your department scope' } } : { data: 2, error: null };
+  };
+  const coordinator = workflowFixture('Coordinator', { rpc }).module('advisors');
+  assert.equal((await coordinator.assignAdvisor([a, a], a)).data.assigned, 2);
+  assert.equal((await coordinator.assignAdvisor([a], b)).error.message, 'Student is outside your department scope');
+  assert.equal((await coordinator.assignAdvisorBySection('BSIT', '4A', a)).data.assigned, 2);
+  assert.equal(calls.at(-1)[1].p_only_unassigned, true);
+  for (const bad of [() => coordinator.assignAdvisor([], a), () => coordinator.assignAdvisor(['x'], a), () => coordinator.assignAdvisor([a], 'nope'),
+    () => coordinator.assignAdvisorBySection('BSIT', '  ', a), () => coordinator.setStudentSection(a, 'x'.repeat(41)), () => coordinator.unassignAdvisor('1')]) {
+    assert.equal((await bad()).error.code, 'VALIDATION_FAILURE');
+  }
+  const before = calls.length;
+  for (const role of ['Advisor', 'Supervisor', 'Student', 'Admin']) {
+    const other = workflowFixture(role, { rpc }).module('advisors');
+    assert.equal((await other.assignAdvisor([a], a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.assignAdvisorBySection('BSIT', '4A', a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.unassignAdvisor(a)).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.setStudentSection(a, '4A')).error.code, 'FORBIDDEN', role);
+    assert.equal((await other.listAdvisorOptions()).error.code, 'FORBIDDEN', role);
+  }
+  assert.equal(calls.length, before, 'no database call is made for a refused actor');
+});
+
+test('Advisor dashboard and chat services refuse every other role and any student who is not an active advisee', async () => {
+  const s1 = '11111111-1111-4111-8111-111111111111', s2 = '22222222-2222-4222-8222-222222222222';
+  const links = [
+    { student_id: s1, advisor_user_id: 'actor', ended_at: null },
+    { student_id: s2, advisor_user_id: 'actor', ended_at: '2026-12-01' }, // reassigned away
+  ];
+  const mine = workflowFixture('Advisor', { tables: { advisor_students: links } });
+  const chat = mine.module('advisorChat');
+  const dash = mine.module('advisorDashboard');
+  // Not an advisee (ended link or unknown id): refused before any database write or message.
+  for (const id of [s2, '33333333-3333-4333-8333-333333333333']) {
+    assert.equal((await chat.sendAdvisorMessage(id, 'hello')).error.code, 'FORBIDDEN');
+    assert.equal((await chat.listAdvisorThread(id)).error.code, 'FORBIDDEN');
+    assert.equal((await dash.getAdviseeDetail(id)).error.code, 'FORBIDDEN');
+  }
+  assert.equal(mine.writes.length, 0);
+  // Input checks come before anything is sent.
+  assert.equal((await chat.sendAdvisorMessage('not-a-uuid', 'hello')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, '   ')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'x'.repeat(4001))).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'hi', 'broadcast')).error.code, 'VALIDATION_FAILURE', 'a broadcast goes through broadcastToAdvisees');
+  assert.equal((await chat.sendAdvisorMessage(s1, 'hi', 'message', 'not-a-uuid')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await chat.broadcastToAdvisees('')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback('nope', 'text')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback(s1, ' ')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await dash.addDocumentFeedback(s1, 'x'.repeat(2001))).error.code, 'VALIDATION_FAILURE');
+  for (const role of ['Coordinator', 'Supervisor', 'Student', 'Admin']) {
+    const other = workflowFixture(role, { tables: { advisor_students: links } });
+    const c = other.module('advisorChat'), d = other.module('advisorDashboard');
+    for (const result of [
+      await c.sendAdvisorMessage(s1, 'hello'), await c.listAdvisorThread(s1), await c.broadcastToAdvisees('hello'), await c.listAdvisorConversations(),
+      await d.getAdvisorDashboard(), await d.getAdviseeDetail(s1), await d.addDocumentFeedback(s1, 'feedback'),
+    ]) assert.equal(result.error.code, 'FORBIDDEN', role);
+    assert.equal(other.writes.length, 0, role);
+  }
 });
 
 const chatFileId = '11111111-1111-4111-8111-111111111111';
@@ -1574,8 +1775,8 @@ test('core student, OJT Coordinator, and supervisor service paths return useful 
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ student_id: 'student', supervisor_id: 'supervisor', assignment_id: 'assignment', assignment_status: 'active' }],
   }, trainees: [{ student_id: 'student', completed_hours: 486, required_hours: 486 }] });
-  assert.equal((await supervisor.module('evaluations').createEvaluation({ student_id: 'student', performance_score: null, feedback: 'Good progress.', criteria: { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 4, work_ethics_professionalism: 4 } })).error, null);
-  assert.equal(supervisor.tables.evaluations[0].performance_score, 85);
+  assert.equal((await supervisor.module('evaluations').createEvaluation({ student_id: 'student', feedback: 'Good progress.', ...traineeForm({ A1: 5 }) })).error, null);
+  assert.equal(supervisor.tables.evaluations[0].performance_score, 82);
 
   const head = workflowFixture('Coordinator', { tables: { students: [{ student_id: 'student', course: 'BSIT', users: { account_status: 'active' }, internship_progress: { completed_hours: 120, progress_status: 'in_progress' } }] } });
   const summary = await head.module('progress').getDepartmentSummary();
@@ -1757,10 +1958,11 @@ test('changing a password keeps the MFA-verified (aal2) session instead of downg
   assert.equal(wrong.main.aal, 'aal2');
 });
 
-test('approved web workflows share trusted identity resolution while retaining their own authorization', () => {
+// Which actor helper a service imports is not asserted here: 'role boundaries reject other roles...' above
+// proves behaviour for every one of these services, so moving them to getCoordinator/getAdvisor stays allowed.
+test('web services keep no private identity lookup, and the auth facade keeps its exports', () => {
   for (const service of ['announcements', 'attendance', 'certificates', 'evaluations', 'progress', 'reports', 'schedule']) {
     const source = fs.readFileSync(path.join(root, `apps/web/src/services/${service}.ts`), 'utf8');
-    assert.match(source, /import \{ getTrustedActor \} from '@\/src\/lib\/trusted-actor';/);
     assert.doesNotMatch(source, /function getAuthUserWithRole/);
   }
   const facade = fs.readFileSync(path.join(root, 'apps/web/src/services/auth.ts'), 'utf8');
@@ -1826,7 +2028,8 @@ test('password recovery sends scoped one-time links without revealing unknown or
   let profile = { user_id: 'student-1', role: 'Student', account_status: 'active' };
   const sent = [];
   const audited = [];
-  const service = { from(table) {
+  const studentSent = [];
+  const service = { auth: { async resetPasswordForEmail(email, options) { studentSent.push({ email, options }); return { error: null }; } }, from(table) {
     assert.equal(table, 'users');
     return { select() { return this; }, eq(column, email) { assert.equal(column, 'email'); assert.equal(email, 'student@example.test'); return this; },
       async maybeSingle() { return { data: profile, error: null }; } };
@@ -1843,18 +2046,21 @@ test('password recovery sends scoped one-time links without revealing unknown or
   assert.match(webWrongRole.data.message, /If an eligible account/);
 
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Student')).error, null);
-  assert.equal(sent[0].options.redirectTo, 'cdm-ojt-monitoring://auth/reset-password');
-  assert.equal(sent[0].email, 'student@example.test');
+  // The phone never receives the server's PKCE cookie, so a student link must use the cookie-less implicit-flow client.
+  assert.equal(sent.length, 0);
+  assert.equal(studentSent[0].options.redirectTo, 'cdm-ojt-monitoring://auth/reset-password');
+  assert.equal(studentSent[0].email, 'student@example.test');
 
   profile = { user_id: 'coordinator-1', role: 'Coordinator', account_status: 'active' };
   profile.account_status = 'active';
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Web')).error, null);
-  assert.equal(sent[1].options.redirectTo, 'https://portal.example.test/auth/callback/finish?next=%2Fauth%2Fset-password');
+  assert.equal(sent[0].options.redirectTo, 'https://portal.example.test/auth/callback/finish?next=%2Fauth%2Fset-password');
   assert.equal(audited.length, 2);
 
   profile = null;
   assert.equal((await recovery.requestPasswordReset('student@example.test', 'Student')).data.message, webWrongRole.data.message);
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
+  assert.equal(studentSent.length, 1);
 });
 
 test('mobile recovery accepts only its exact recovery deep link and supports PKCE and token callbacks', () => {
@@ -1982,7 +2188,7 @@ test('former supervisors cannot verify attendance or submit evaluations through 
   attendance:[{attendance_id:attendanceId(1),student_id:'student',verification_status:'pending'}],
  }});
  assert.equal((await fixture.module('attendance').verifyAttendance(attendanceId(1),'verified')).error.code,'FORBIDDEN');
- assert.equal((await fixture.module('evaluations').createEvaluation({student_id:'student',performance_score:null,feedback:'Test',evaluation_type:'final',criteria: { technical_competence: 5, productivity_dependability: 4, attendance_punctuality: 4, communication_skills: 4, work_ethics_professionalism: 4 }})).error.code,'FORBIDDEN');
+ assert.equal((await fixture.module('evaluations').createEvaluation({student_id:'student',feedback:'Test',...traineeForm()})).error.code,'FORBIDDEN');
  assert.equal(fixture.writes.length,0);
 });
 

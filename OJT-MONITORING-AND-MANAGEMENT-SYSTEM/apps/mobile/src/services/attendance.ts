@@ -43,6 +43,17 @@ export async function getActiveAssignment(): Promise<CachedCompanyAssignment | n
   return identity ? loadActiveAssignment(identity, online) : null;
 }
 
+/** True when the student has a finished placement; offline or on error it reads false so the usual lock notice shows. */
+export async function hasCompletedAssignment(): Promise<boolean> {
+  if (!await isNetworkAvailable()) return false;
+  const identity = await getAttendanceIdentity(true);
+  if (!identity) return false;
+  const { count } = await supabase.from('student_assignments')
+    .select('assignment_id', { count: 'exact', head: true })
+    .eq('student_id', identity.student_id).eq('assignment_status', 'completed');
+  return (count ?? 0) > 0;
+}
+
 async function loadActiveAssignment(
   identity: AttendanceIdentity,
   online: boolean

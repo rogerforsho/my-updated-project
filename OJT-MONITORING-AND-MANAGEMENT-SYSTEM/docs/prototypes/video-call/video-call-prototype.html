@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE - Video Call UI (ADR 0014) - throwaway</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+PROTOTYPE, throwaway. Question: what should the Coordinator / Supervisor Video Call UI look like?
+Three structurally different variants, switch with the bottom bar, the arrow keys, or ?variant=A|B|C.
+All state is in memory. Nothing here is wired to Supabase, WebRTC or a real clock.
+-->
+<style>
+:root{--g:#0A3824;--gl:#174E32;--gold:#8C6B2C;--sand:#F4F0E3;--s50:#f8fafc;--s100:#f1f5f9;--s200:#e2e8f0;--s400:#94a3b8;--s500:#64748b;--s700:#334155;--s800:#1e293b;--red:#b91c1c;--amb:#b45309}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;color:var(--s800);background:var(--s100);padding-bottom:84px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--s200);background:#fff;padding:7px 12px;color:var(--s700)}
+button:hover{background:var(--s50)}button.pri{background:var(--g);color:#fff;border-color:var(--g)}button.pri:hover{background:var(--gl)}
+button.dng{background:var(--red);color:#fff;border-color:var(--red)}button.sm{padding:4px 9px;font-size:12px}
+input,select{font:inherit;border:1px solid var(--s200);border-radius:8px;padding:6px 8px;background:#fff}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 84px)}
+.side{background:var(--g);color:#cfe3d6;padding:16px 10px}.side b{display:block;color:#fff;margin:0 8px 14px;font-size:15px}
+.side a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;color:#cfe3d6;text-decoration:none;margin-bottom:2px}.side a.on{background:rgba(255,255,255,.14);color:#fff}
+.badge{background:var(--gold);color:#fff;border-radius:99px;padding:0 7px;font-size:11px}
+.main{padding:18px 22px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:19px;margin:0}h2{font-size:14px;margin:0 0 8px}.card{background:#fff;border:1px solid var(--s200);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.muted{color:var(--s500);font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sand);color:var(--g);display:grid;place-items:center;font-weight:700;flex:none}
+.pill{border-radius:99px;padding:1px 9px;font-size:11px;font-weight:600;background:var(--s100);color:var(--s700)}
+.pill.ring{background:#fef3c7;color:var(--amb)}.pill.ok{background:#dcfce7;color:#166534}.pill.bad{background:#fee2e2;color:var(--red)}
+.banner{display:flex;align-items:center;gap:12px;background:var(--g);color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(140,107,44,.35)}}
+.banner button{border:0}.thread{background:var(--s50);border-radius:12px;padding:12px;min-height:200px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:70%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid var(--s200)}.msg.me{align-self:flex-end;background:var(--g);color:#fff;border:0}
+.callcard{align-self:center;width:80%;border:1px dashed var(--gold);background:var(--sand);border-radius:14px;padding:10px 12px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.big{font-size:30px;font-weight:700;color:var(--g)}
+.overlay{position:fixed;inset:0;background:rgba(9,46,29,.94);color:#fff;z-index:50;display:flex;flex-direction:column}
+.stage{flex:1;display:grid;place-items:center;position:relative}.remote{width:min(720px,80%);aspect-ratio:16/9;background:#1f3a2c;border-radius:18px;display:grid;place-items:center;font-size:54px}
+.self{position:absolute;right:24px;bottom:18px;width:170px;aspect-ratio:4/3;background:#2c4d3b;border-radius:12px;display:grid;place-items:center;border:2px solid rgba(255,255,255,.2)}
+.ctl{display:flex;gap:10px;justify-content:center;padding:14px}.ctl button{background:rgba(255,255,255,.12);color:#fff;border-color:transparent;padding:10px 16px}.ctl button.on{background:#fff;color:var(--g)}
+.dock{position:fixed;right:18px;bottom:98px;width:330px;background:var(--g);color:#fff;border-radius:16px;z-index:50;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.dock .remote{width:100%;font-size:34px}.dock .ctl{padding:10px 0 0}.dock .ctl button{padding:7px 11px}
+.proto{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#111;color:#fff;border-radius:99px;padding:8px 14px;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.proto button{background:#333;color:#fff;border-color:#555;border-radius:99px}.proto .who button.on{background:#fff;color:#111}
+.sep{width:1px;height:20px;background:#555}.hint{color:#aaa;font-size:11px}
+.weekgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}.slot{border:1px solid var(--s200);border-radius:8px;padding:6px 2px;font-size:12px;background:#fff}.slot:hover{background:var(--sand)}.slot.sel{background:var(--g);color:#fff}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="proto" id="proto"></div>
+<script>
+// ---------- state (in memory only) ----------
+const P={coordinator:{name:'Ms. Reyes',role:'OJT Coordinator · ICS',ini:'R'},supervisor:{name:'Mr. Santos',role:'Supervisor · Acme Corp',ini:'S'}};
+const S={me:'coordinator',call:null,history:[{k:'ended',txt:'Video Call · 14 min',when:'Mon, Dec 1'},{k:'missed',txt:'Missed call from Mr. Santos',when:'Tue, Dec 2'}],
+  inWindow:false,mic:true,cam:true,poor:false,form:{day:'Thu',time:'10:00'},propose:false};
+const other=()=>S.me==='coordinator'?'supervisor':'coordinator';
+const slots=['Wed','Thu','Fri','Mon','Tue'].flatMap(d=>['09:00','10:00','14:00'].map(t=>d+' '+t));
+const A={ // actions
+ start(){S.call={state:'ringing',by:S.me}},
+ schedule(){S.call={state:'requested',by:S.me,when:S.form.day+', '+S.form.time}; S.propose=false},
+ accept(){S.call.state='scheduled'},
+ decline(){S.history.unshift({k:'declined',txt:'Declined request for '+S.call.when,when:'now'});S.call=null},
+ counter(){S.call={state:'requested',by:S.me,when:S.form.day+', '+S.form.time};S.propose=false},
+ cancel(){S.history.unshift({k:'cancelled',txt:'Cancelled '+(S.call.when||'call'),when:'now'});S.call=null},
+ answer(){S.call.state='active'},
+ miss(){S.history.unshift({k:'missed',txt:'Missed call from '+P[S.call.by].name,when:'now'});S.call=null},
+ join(){S.call.state='active'},
+ end(){S.history.unshift({k:'ended',txt:'Video Call · 3 min',when:'now'});S.call=null;S.poor=false},
+ window(){S.inWindow=!S.inWindow},mic(){S.mic=!S.mic},cam(){S.cam=!S.cam},poor(){S.poor=!S.poor},
+ flip(){S.me=other()},propose(){S.propose=!S.propose},
+ pick(el){const[d,t]=el.dataset.v.split(' ');S.form.day=d;S.form.time=t}
+};
+// ---------- shared pieces ----------
+const c=S=>S, esc=s=>s;
+function incoming(){const k=S.call;if(!k)return'';
+ if(k.state==='ringing'&&k.by!==S.me)return`<div class="banner"><div class="av">${P[k.by].ini}</div><div><b>Incoming video call</b><div class="muted" style="color:#cfe3d6">${P[k.by].name} · rings for 60 s</div></div><span class="sp"></span><button class="pri" style="background:var(--gold)" data-a="answer">Answer</button><button data-a="miss">Decline</button></div>`;
+ if(k.state==='requested'&&k.by!==S.me)return`<div class="banner" style="animation:none"><div><b>${P[k.by].name} asked for a video call</b><div class="muted" style="color:#cfe3d6">${k.when} (Manila time)</div></div><span class="sp"></span>${respondBtns()}</div>`;
+ return''}
+function respondBtns(){return S.propose?`${picker()}<button class="pri sm" data-a="counter">Send new time</button><button class="sm" data-a="propose">Back</button>`:`<button class="pri sm" style="background:var(--gold)" data-a="accept">Accept</button><button class="sm" data-a="propose">Propose another time</button><button class="sm" data-a="decline">Decline</button>`}
+function picker(){return`<select data-f="day">${['Wed','Thu','Fri','Mon','Tue'].map(d=>`<option ${d===S.form.day?'selected':''}>${d}</option>`).join('')}</select><select data-f="time">${['09:00','10:00','14:00','15:30'].map(t=>`<option ${t===S.form.time?'selected':''}>${t}</option>`).join('')}</select>`}
+function statePill(){const k=S.call;if(!k)return'<span class="pill">No open call</span>';
+ const m={ringing:['ring','Ringing'],requested:['ring','Requested'],scheduled:['ok','Scheduled'],active:['ok','In call']}[k.state];return`<span class="pill ${m[0]}">${m[1]}</span>`}
+function callCtl(){const k=S.call;if(!k)return`<button class="pri" data-a="start">Start video call now</button><button data-a="propose">Schedule…</button>`;
+ if(k.state==='ringing'&&k.by===S.me)return`<span class="muted">Calling ${P[other()].name}… 60 s</span><button class="sm" data-a="cancel">Cancel</button><button class="sm" data-a="flip">(demo) switch to ${P[other()].name} to answer</button>`;
+ if(k.state==='requested'&&k.by===S.me)return`<span class="muted">Waiting for ${P[other()].name} · ${k.when}</span><button class="sm" data-a="cancel">Cancel request</button>`;
+ if(k.state==='scheduled')return`<b>${k.when}</b><button class="pri sm" ${S.inWindow?'':'disabled style="opacity:.45"'} data-a="join">Join</button><button class="sm" data-a="cancel">Cancel</button><span class="muted">${S.inWindow?'Window open (10 min before to 30 after)':'Join opens 10 min before'}</span><button class="sm" data-a="window">(demo) ${S.inWindow?'close':'open'} window</button>`;
+ return''}
+function scheduleForm(){return S.propose&&!S.call?`<div class="row" style="margin-top:8px">${picker()}<button class="pri sm" data-a="schedule">Send request</button><button class="sm" data-a="propose">Cancel</button><span class="muted">Manila time</span></div>`:''}
+function histList(){return S.history.slice(0,4).map(h=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--s100)"><span class="pill ${h.k==='ended'?'ok':h.k==='missed'||h.k==='declined'?'bad':''}">${h.k}</span><span>${h.txt}</span><span class="sp"></span><span class="muted">${h.when}</span></div>`).join('')}
+function shell(inner,title){const sup=S.me==='supervisor';return`<div class="app"><div class="side"><b>CDM OJT · ${sup?'Supervisor':'Coordinator'}</b><a>Dashboard</a><a>Students</a><a class="on">Messages ${S.call&&S.call.by!==S.me&&['ringing','requested'].includes(S.call.state)?'<span class="badge">1</span>':''}</a><a>Reports</a><a>Notifications</a></div><div class="main"><div class="top"><h1>${title}</h1><div class="row"><span class="muted">Signed in as</span><div class="av" style="width:30px;height:30px">${P[S.me].ini}</div><div><b>${P[S.me].name}</b><div class="muted">${P[S.me].role}</div></div></div></div>${inner}</div></div>`}
+function callWindow(mode){const k=S.call;if(!k||k.state!=='active')return'';
+ const body=`<div class="stage"><div class="remote">${P[other()].ini}</div>${mode==='dock'?'':`<div class="self">${S.cam?'You':'Camera off'}</div>`}${S.poor?`<div style="position:absolute;top:14px;left:14px;background:#fef3c7;color:var(--amb);padding:4px 10px;border-radius:99px;font-size:12px">Connection poor · audio only suggested</div>`:''}</div>
+ <div class="ctl"><button class="${S.mic?'':'on'}" data-a="mic">${S.mic?'Mute':'Unmute'}</button><button class="${S.cam?'':'on'}" data-a="cam">${S.cam?'Camera off':'Camera on'}</button><button data-a="poor">(demo) poor link</button><button class="dng" data-a="end">End call</button></div>`;
+ return mode==='dock'?`<div class="dock"><div class="row"><b>${P[other()].name}</b><span class="sp"></span><span class="muted" style="color:#cfe3d6">03:12</span></div>${body}</div>`:`<div class="overlay"><div class="row" style="padding:14px 20px"><b>${P[other()].name}</b><span class="muted" style="color:#cfe3d6">${P[other()].role} · not recorded</span><span class="sp"></span><span class="muted" style="color:#cfe3d6">03:12</span></div>${body}</div>`}
+// ---------- variants ----------
+const V={
+A:{name:'Thread-first (call inside the Conversation)',render(){
+ const k=S.call;return shell(`${incoming()}<div class="card"><div class="row" style="border-bottom:1px solid var(--s100);padding-bottom:10px;margin-bottom:10px"><div class="av">${P[other()].ini}</div><div><b>${P[other()].name}</b><div class="muted">${P[other()].role} · Active placement</div></div><span class="sp"></span>${statePill()}${k?'':'<button class="pri" data-a="start">📹 Start now</button><button data-a="propose">Schedule</button>'}</div>
+ <div class="thread"><div class="msg">Hi, can we talk about the intern's late timeouts?</div><div class="msg me">Sure. Free later?</div>
+ ${k?`<div class="callcard"><div class="row"><b>📹 Video Call</b>${statePill()}</div><div class="row" style="margin-top:6px">${callCtl()}</div></div>`:''}
+ ${S.history.slice(0,2).map(h=>`<div class="muted" style="align-self:center">— ${h.txt} (${h.when}) —</div>`).join('')}</div>${scheduleForm()}
+ <div class="row" style="margin-top:10px"><input class="sp" placeholder="Write a message"><button class="pri">Send</button></div></div>${callWindow('overlay')}`,'Messages')}},
+B:{name:'Calls hub (dedicated Video Calls page)',render(){
+ const k=S.call;return shell(`${incoming()}<div class="grid2"><div class="card"><h2>Call ${P[other()].name}</h2><div class="row"><div class="av">${P[other()].ini}</div><div><b>${P[other()].name}</b><div class="muted">${P[other()].role}</div></div><span class="sp"></span>${k?statePill():'<button class="pri" data-a="start">Start now</button>'}</div>
+ ${k&&!(k.state==='requested'&&k.by!==S.me)&&k.state!=='ringing'||k&&k.state==='ringing'&&k.by===S.me?`<div class="row" style="margin-top:12px">${callCtl()}</div>`:''}
+ <h2 style="margin-top:16px">Pick a time</h2><div class="weekgrid">${slots.map(s=>`<div class="slot ${s===S.form.day+' '+S.form.time?'sel':''}" data-a="pick" data-v="${s}">${s}</div>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><button class="pri" data-a="${k&&k.state==='requested'&&k.by!==S.me?'counter':'schedule'}" ${k&&!(k.state==='requested'&&k.by!==S.me)?'disabled style="opacity:.45"':''}>${k&&k.state==='requested'&&k.by!==S.me?'Propose this time':'Request '+S.form.day+' '+S.form.time}</button><span class="muted">Manila time · one open call per pair</span></div></div>
+ <div class="card"><h2>Upcoming</h2>${k&&k.state!=='active'&&k.state!=='ringing'?`<div class="row"><b>${k.when}</b>${statePill()}</div><div class="muted">with ${P[k.by===S.me?other():k.by].name}</div>`:'<div class="muted">Nothing scheduled</div>'}<h2 style="margin-top:16px">History</h2>${histList()}</div></div>${callWindow('dock')}`,'Video Calls')}},
+C:{name:'Dashboard widget (Today panel)',render(){
+ const k=S.call;return shell(`${incoming()}<div class="grid3"><div class="card"><div class="muted">Next video call</div>${k&&(k.state==='scheduled'||k.state==='requested')?`<div class="big">${k.when}</div><div class="muted">${P[k.by===S.me?other():k.by].name} · ${k.state}</div><div class="row" style="margin-top:8px">${callCtl()}</div>`:`<div class="big">—</div><div class="muted">No call booked</div><div class="row" style="margin-top:8px"><button class="pri sm" data-a="propose">Schedule one</button></div>${scheduleForm()}`}</div>
+ <div class="card"><div class="muted">Available now</div><div class="row" style="margin-top:8px"><div class="av">${P[other()].ini}</div><div><b>${P[other()].name}</b><div class="muted">Online</div></div></div><div class="row" style="margin-top:10px">${k?statePill():'<button class="pri" data-a="start">📹 Call now</button>'}${k&&k.state==='ringing'&&k.by===S.me?'<button class="sm" data-a="cancel">Cancel</button><button class="sm" data-a="flip">(demo) switch to answer</button>':''}</div></div>
+ <div class="card"><div class="muted">Needs your response</div>${k&&k.state==='requested'&&k.by!==S.me?`<b>${k.when}</b><div class="row" style="margin-top:8px">${respondBtns()}</div>`:'<div class="muted" style="margin-top:8px">Nothing waiting</div>'}</div></div>
+ <div class="card" style="margin-top:14px"><h2>Recent calls</h2>${histList()}</div><div class="card" style="margin-top:14px"><h2>Students needing attention</h2><div class="muted">(rest of the existing dashboard goes here)</div></div>${callWindow('overlay')}`,'Dashboard')}}
+};
+// ---------- switcher, router, events ----------
+const keys=Object.keys(V);let cur=(new URLSearchParams(location.search).get('variant')||location.hash.slice(1)||'A').toUpperCase();if(!V[cur])cur='A';
+function setV(k){cur=k;try{history.replaceState(null,'','?variant='+k)}catch(e){location.hash=k}draw()}
+function draw(){document.getElementById('root').innerHTML=V[cur].render();
+ document.getElementById('proto').innerHTML=`<button data-v="-1">←</button><b>${cur} (${V[cur].name})</b><button data-v="1">→</button><span class="sep"></span><span class="who">Viewing as <button class="${S.me==='coordinator'?'on':''}" data-me="coordinator">Coordinator</button> <button class="${S.me==='supervisor'?'on':''}" data-me="supervisor">Supervisor</button></span><span class="hint">PROTOTYPE · in-memory</span>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-v],[data-me]');if(!t)return;
+ if(t.dataset.me){S.me=t.dataset.me;draw();return}
+ if(t.dataset.a){A[t.dataset.a](t);draw();return}
+ if(t.dataset.v&&t.closest('#proto')){setV(keys[(keys.indexOf(cur)+Number(t.dataset.v)+keys.length)%keys.length])}});
+document.addEventListener('change',e=>{if(e.target.dataset.f){S.form[e.target.dataset.f]=e.target.value}});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+ if(e.key==='ArrowRight')setV(keys[(keys.indexOf(cur)+1)%keys.length]);if(e.key==='ArrowLeft')setV(keys[(keys.indexOf(cur)+keys.length-1)%keys.length])});
+draw();
+</script>
+</body>
+</html>

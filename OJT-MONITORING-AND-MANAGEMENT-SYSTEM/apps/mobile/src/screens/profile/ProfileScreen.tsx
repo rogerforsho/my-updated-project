@@ -18,8 +18,15 @@ import { supabase } from '../../lib/supabase';
 import { signOut, changeUserPassword } from '../../services/auth';
 import { biometricsAvailable, getPin, setBiometrics } from '../../lib/pinAuth';
 import ChangePinModal from './ChangePinModal';
+import Avatar from '../../components/Avatar';
+import { chooseAndUploadAvatar } from '../../lib/avatar';
+import { useMemo } from 'react';
+import { useTheme, useThemeControls, type Theme } from '../../themeContext';
 
 export default function ProfileScreen() {
+  const t = useTheme();
+  const { preference, setPreference } = useThemeControls();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -38,10 +45,26 @@ export default function ProfileScreen() {
   const [pinMessage, setPinMessage] = useState('');
   const [bioEnabled, setBioEnabled] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  function changePhoto() {
+    if (photoBusy) return;
+    const run = async (source: 'library' | 'camera') => {
+      setPhotoBusy(true);
+      const res = await chooseAndUploadAvatar(source);
+      setPhotoBusy(false);
+      if (res?.error) Alert.alert('Profile photo', res.error.message);
+    };
+    Alert.alert('Profile photo', 'Choose where your photo comes from.', [
+      { text: 'Choose from library', onPress: () => { void run('library'); } },
+      { text: 'Take a photo', onPress: () => { void run('camera'); } },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
 
   async function fetchProfile() {
     try {
@@ -148,8 +171,8 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <View style={[s.center, { backgroundColor: '#092E1D' }]}>
-        <ActivityIndicator color="#E4DBC4" size="large" />
+      <View style={[s.center, { backgroundColor: t.bg }]}>
+        <ActivityIndicator color={t.accent} size="large" />
       </View>
     );
   }
@@ -168,17 +191,31 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <View style={s.header}>
-          <View style={s.logoContainer}>
-            <Image
-              source={require('../../../assets/logo.png')}
-              style={s.logo}
-              resizeMode="contain"
-            />
-          </View>
+          <TouchableOpacity onPress={changePhoto} activeOpacity={0.85} style={s.photoWrap}
+            accessibilityRole="button" accessibilityLabel="Change your profile photo">
+            <Avatar size={94} initial={(profile?.student?.users?.full_name || profile?.user?.email || 'S').charAt(0).toUpperCase()} />
+            <View style={s.photoBadge}>
+              {photoBusy ? <ActivityIndicator size="small" color={t.onAccent} /> : <Ionicons name="camera" size={16} color={t.onAccent} />}
+            </View>
+          </TouchableOpacity>
           <Text style={s.name}>{profile?.student?.users?.full_name || profile?.user?.email || 'Student Trainee'}</Text>
           <Text style={s.email}>{profile?.user?.email}</Text>
           <View style={s.badge}>
             <Text style={s.badgeText}>{profile?.student?.course || 'BSIT'} • 4th Year Intern</Text>
+          </View>
+        </View>
+
+        {/* Appearance */}
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Appearance</Text>
+          <View style={s.themeRow}>
+            {(['system', 'light', 'dark'] as const).map(mode => (
+              <TouchableOpacity key={mode} onPress={() => setPreference(mode)} activeOpacity={0.85}
+                accessibilityRole="button" accessibilityState={{ selected: preference === mode }} accessibilityLabel={`${mode} theme`}
+                style={[s.themePill, preference === mode && s.themePillActive]}>
+                <Text style={[s.themePillText, preference === mode && s.themePillTextActive]}>{mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
 
@@ -228,10 +265,10 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Ionicons name="key-outline" size={16} color="#0A3824" />
+              <Ionicons name="key-outline" size={16} color={t.accent} />
               <Text style={s.cardTitleNoMargin}>Account Security & Password</Text>
             </View>
-            <Ionicons name={showSecurity ? 'chevron-up' : 'chevron-down'} size={18} color="#526257" />
+            <Ionicons name={showSecurity ? 'chevron-up' : 'chevron-down'} size={18} color={t.muted} />
           </TouchableOpacity>
 
           {showSecurity && (
@@ -243,11 +280,11 @@ export default function ProfileScreen() {
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   placeholder="Enter current password..."
-                  placeholderTextColor="#879687"
+                  placeholderTextColor={t.muted}
                   secureTextEntry={!showCurrent}
                 />
                 <TouchableOpacity onPress={() => setShowCurrent(!showCurrent)} style={s.eyeButton}>
-                  <Ionicons name={showCurrent ? 'eye-off-outline' : 'eye-outline'} size={16} color="#526257" />
+                  <Ionicons name={showCurrent ? 'eye-off-outline' : 'eye-outline'} size={16} color={t.muted} />
                 </TouchableOpacity>
               </View>
 
@@ -258,23 +295,23 @@ export default function ProfileScreen() {
                   value={newPassword}
                   onChangeText={setNewPassword}
                   placeholder="Min. 8 characters..."
-                  placeholderTextColor="#879687"
+                  placeholderTextColor={t.muted}
                   secureTextEntry={!showNew}
                 />
                 <TouchableOpacity onPress={() => setShowNew(!showNew)} style={s.eyeButton}>
-                  <Ionicons name={showNew ? 'eye-off-outline' : 'eye-outline'} size={16} color="#526257" />
+                  <Ionicons name={showNew ? 'eye-off-outline' : 'eye-outline'} size={16} color={t.muted} />
                 </TouchableOpacity>
               </View>
 
               {newPassword.length > 0 && (
                 <View style={{ marginBottom: 12 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <Text style={{ fontSize: 10, color: '#526257' }}>Strength:</Text>
+                    <Text style={{ fontSize: 10, color: t.muted }}>Strength:</Text>
                     <Text style={{ fontSize: 10, fontWeight: '700', color: strength <= 25 ? '#e11d48' : strength <= 50 ? '#d97706' : strength <= 75 ? '#2563eb' : '#059669' }}>
                       {strength <= 25 ? 'Weak' : strength <= 50 ? 'Fair' : strength <= 75 ? 'Good' : 'Strong'}
                     </Text>
                   </View>
-                  <View style={{ height: 4, backgroundColor: '#F4F6F2', borderRadius: 2, overflow: 'hidden' }}>
+                  <View style={{ height: 4, backgroundColor: t.bg, borderRadius: 2, overflow: 'hidden' }}>
                     <View
                       style={{
                         height: '100%',
@@ -293,11 +330,11 @@ export default function ProfileScreen() {
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   placeholder="Confirm new password..."
-                  placeholderTextColor="#879687"
+                  placeholderTextColor={t.muted}
                   secureTextEntry={!showConfirm}
                 />
                 <TouchableOpacity onPress={() => setShowConfirm(!showConfirm)} style={s.eyeButton}>
-                  <Ionicons name={showConfirm ? 'eye-off-outline' : 'eye-outline'} size={16} color="#526257" />
+                  <Ionicons name={showConfirm ? 'eye-off-outline' : 'eye-outline'} size={16} color={t.muted} />
                 </TouchableOpacity>
               </View>
 
@@ -316,7 +353,7 @@ export default function ProfileScreen() {
                 activeOpacity={0.85}
               >
                 {pwdLoading ? (
-                  <ActivityIndicator color="#E4DBC4" size="small" />
+                  <ActivityIndicator color={t.onAccent} size="small" />
                 ) : (
                   <Text style={s.savePwdBtnText}>Update Password</Text>
                 )}
@@ -328,18 +365,18 @@ export default function ProfileScreen() {
         <View style={s.card}>
           <Text style={s.cardTitle}>Quick-Login PIN</Text>
           <TouchableOpacity style={s.pinRow} onPress={() => { setPinMessage(''); setShowChangePin(true); }} accessibilityRole="button" accessibilityLabel="Change PIN">
-            <Ionicons name="keypad-outline" size={20} color="#0A3824" />
+            <Ionicons name="keypad-outline" size={20} color={t.accent} />
             <Text style={s.pinRowText}>Change PIN</Text>
-            <Ionicons name="chevron-forward" size={18} color="#526257" />
+            <Ionicons name="chevron-forward" size={18} color={t.muted} />
           </TouchableOpacity>
           {bioAvailable && (
             <View style={s.pinRow}>
-              <Ionicons name="finger-print" size={20} color="#0A3824" />
+              <Ionicons name="finger-print" size={20} color={t.accent} />
               <Text style={s.pinRowText}>Fingerprint or face unlock</Text>
               <Switch
                 value={bioEnabled}
                 onValueChange={(value) => void toggleBiometrics(value)}
-                trackColor={{ true: '#0A3824', false: '#C7D2C7' }}
+                trackColor={{ true: t.accent, false: t.line }}
                 thumbColor="#FFFFFF"
                 accessibilityLabel="Fingerprint or face unlock"
               />
@@ -350,7 +387,7 @@ export default function ProfileScreen() {
 
         {/* System Status Notice */}
         <View style={s.infoCard}>
-          <Ionicons name="shield-checkmark-outline" size={16} color="#0A3824" />
+          <Ionicons name="shield-checkmark-outline" size={16} color={t.accent} />
           <Text style={s.infoText}>Colegio de Montalban OJT Practicum Platform</Text>
         </View>
 
@@ -378,52 +415,52 @@ export default function ProfileScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  themeRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  themePill: { flex: 1, minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.line, backgroundColor: t.bg },
+  themePillActive: { backgroundColor: t.accent, borderColor: t.accent },
+  themePillText: { fontSize: 14, fontWeight: '700', color: t.text },
+  themePillTextActive: { color: t.onAccent },
+  photoWrap: { width: 104, height: 104, borderRadius: 52, borderWidth: 2, borderColor: t.accent, padding: 3, marginBottom: 12 },
+  photoBadge: { position: 'absolute', right: -4, bottom: -4, width: 32, height: 32, borderRadius: 16, backgroundColor: t.accent, borderWidth: 2, borderColor: t.surface, alignItems: 'center', justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: t.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scrollContent: { padding: 20, paddingBottom: 40 },
   header: {
-    backgroundColor: '#092E1D',
+    backgroundColor: t.surface,
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.3)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    borderColor: t.line,
   },
   logoContainer: {
     width: 72,
     height: 72,
     borderRadius: 18,
-    backgroundColor: '#FFFEFB',
+    backgroundColor: t.surface,
     padding: 5,
     marginBottom: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logo: { width: '100%', height: '100%' },
-  name: { fontSize: 18, fontWeight: '800', color: '#ffffff', textAlign: 'center', marginBottom: 2 },
-  email: { fontSize: 12, color: '#879687', textAlign: 'center', marginBottom: 12 },
+  name: { fontSize: 20, fontWeight: '800', color: t.ink, textAlign: 'center', marginBottom: 2 },
+  email: { fontSize: 12, color: t.muted, textAlign: 'center', marginBottom: 12 },
   badge: {
-    backgroundColor: 'rgba(228,219,196,0.15)',
+    backgroundColor: t.tint,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(228,219,196,0.4)',
   },
-  badgeText: { fontSize: 11, fontWeight: '800', color: '#E4DBC4', textTransform: 'uppercase', letterSpacing: 0.5 },
+  badgeText: { fontSize: 11, fontWeight: '800', color: t.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
   card: {
-    backgroundColor: '#FFFEFB',
+    backgroundColor: t.surface,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -431,22 +468,22 @@ const s = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
-  cardTitle: { fontSize: 11, fontWeight: '800', color: '#0A3824', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 14 },
-  cardTitleNoMargin: { fontSize: 11, fontWeight: '800', color: '#0A3824', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardTitle: { fontSize: 11, fontWeight: '800', color: t.ink, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 14 },
+  cardTitleNoMargin: { fontSize: 11, fontWeight: '800', color: t.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontSize: 12, color: '#526257', fontWeight: '600', marginBottom: 4 },
-  pinRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: '#EDF2EB' },
-  pinRowText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#26372D' },
-  value: { fontSize: 13, fontWeight: '700', color: '#26372D', flex: 1, textAlign: 'right' },
-  valueBold: { fontSize: 14, fontWeight: '900', color: '#0A3824' },
-  divider: { height: 1, backgroundColor: '#F4F6F2', marginVertical: 10 },
+  label: { fontSize: 12, color: t.muted, fontWeight: '600', marginBottom: 4 },
+  pinRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: t.line },
+  pinRowText: { flex: 1, fontSize: 14, fontWeight: '700', color: t.text },
+  value: { fontSize: 13, fontWeight: '700', color: t.text, flex: 1, textAlign: 'right' },
+  valueBold: { fontSize: 14, fontWeight: '900', color: t.ink },
+  divider: { height: 1, backgroundColor: t.bg, marginVertical: 10 },
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#DCE5DB',
+    borderColor: t.line,
     borderRadius: 12,
-    backgroundColor: '#F7F9F5',
+    backgroundColor: t.bg,
     marginBottom: 12,
     paddingRight: 8,
   },
@@ -455,39 +492,39 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    color: '#18271D',
+    color: t.text,
   },
   eyeButton: { padding: 4 },
   savePwdBtn: {
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     borderRadius: 10,
     paddingVertical: 11,
     alignItems: 'center',
     marginTop: 4,
   },
-  savePwdBtnText: { color: '#E4DBC4', fontWeight: '800', fontSize: 13 },
+  savePwdBtnText: { color: t.onAccent, fontWeight: '800', fontSize: 13 },
   alertError: {
-    backgroundColor: '#fef2f2',
+    backgroundColor: t.dangerBg,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: t.danger,
     borderRadius: 8,
     padding: 10,
     marginBottom: 10,
   },
-  alertErrorText: { fontSize: 11, color: '#dc2626', fontWeight: '600' },
+  alertErrorText: { fontSize: 11, color: t.danger, fontWeight: '600' },
   alertSuccess: {
-    backgroundColor: '#ecfdf5',
+    backgroundColor: t.tint,
     borderWidth: 1,
-    borderColor: '#a7f3d0',
+    borderColor: t.okFg,
     borderRadius: 8,
     padding: 10,
     marginBottom: 10,
   },
-  alertSuccessText: { fontSize: 11, color: '#047857', fontWeight: '700' },
+  alertSuccessText: { fontSize: 11, color: t.okFg, fontWeight: '700' },
   infoCard: {
-    backgroundColor: 'rgba(10,56,36,0.05)',
+    backgroundColor: t.tint,
     borderWidth: 1,
-    borderColor: 'rgba(10,56,36,0.15)',
+    borderColor: t.tint,
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -497,7 +534,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  infoText: { fontSize: 11, color: '#0A3824', fontWeight: '700', textAlign: 'center' },
+  infoText: { fontSize: 11, color: t.ink, fontWeight: '700', textAlign: 'center' },
   signOutBtn: {
     backgroundColor: '#e11d48',
     borderRadius: 14,

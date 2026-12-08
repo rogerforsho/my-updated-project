@@ -1,13 +1,15 @@
 import { clearAttendanceIdentity } from './src/lib/attendanceCache';
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, AppState } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import { ThemeProvider, useTheme } from './src/themeContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { supabase } from './src/lib/supabase';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import StudentNavigator from './src/navigation/StudentNavigator';
 import ForcePasswordChangeScreen from './src/screens/auth/ForcePasswordChangeScreen';
-import { getAuthUser } from './src/services/auth';
+import { getAuthUser, getSignedInUser, getSignedInUserId } from './src/services/auth';
 import { signOut } from './src/services/auth';
 import { getPin, isUnlocked, setUnlocked } from './src/lib/pinAuth';
 import PinScreen from './src/screens/auth/PinScreen';
@@ -16,9 +18,15 @@ import { useFonts } from 'expo-font';
 import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import { PlusJakartaSans_500Medium, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
 
-const LOCK_AFTER_MS = 15_000;
+const LOCK_AFTER_MS = 60_000;
 
 export default function App() {
+  return <ThemeProvider><AppInner /></ThemeProvider>;
+}
+
+function AppInner() {
+  const theme = useTheme();
+  const navTheme = { ...(theme.isDark ? DarkTheme : DefaultTheme), colors: { ...(theme.isDark ? DarkTheme : DefaultTheme).colors, background: theme.bg, card: theme.surface, text: theme.text, border: theme.line, primary: theme.accent } };
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [gate, setGate] = useState<'setup' | 'unlock' | 'open'>('open');
@@ -31,9 +39,7 @@ export default function App() {
     let bootstrapping = true;
     const refreshUser = async (initial = false) => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const profile = session ? await getAuthUser() : null;
-        if (session && profile && session.user.id !== profile.user_id) throw new Error('Stored student does not match the session.');
+        const profile = await getSignedInUser(); // offline with an expired token it uses the cached student; the PIN gate still applies
         if (initial && profile?.role === 'Student' && profile.account_status === 'active' && !profile.must_change_password && !await getPin(profile.user_id)) {
           await signOut();
           if (!cancelled) { setUser(null); setGate('open'); }
@@ -78,8 +84,8 @@ export default function App() {
       leftAt = null;
       if (away < LOCK_AFTER_MS) return;
       void (async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session && await getPin(session.user.id) && !cancelled) { setUnlocked(false); setGate('unlock'); }
+        const userId = await getSignedInUserId();
+        if (userId && await getPin(userId) && !cancelled) { setUnlocked(false); setGate('unlock'); }
       })().catch(() => {});
     });
 
@@ -88,12 +94,13 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       {loading || !(fontsLoaded || fontError) ? (
-        <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#0A3824" />
+        <View style={[styles.loading, { backgroundColor: theme.bg }]}>
+          <ActivityIndicator size="large" color={theme.accent} />
         </View>
       ) : (
-        <NavigationContainer>
+        <NavigationContainer theme={navTheme}>
           {user && user.account_status === 'active' && user.role === 'Student' && !user.must_change_password && gate !== 'open'
             ? <PinScreen userId={user.user_id} mode={gate} name={user.full_name} email={user.email} onExit={async () => { await signOut({ forgetDevice: true }); }} onUnlock={async () => {
               setUnlocked(true);

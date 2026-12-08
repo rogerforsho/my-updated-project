@@ -151,8 +151,10 @@ export async function listActiveStudents(
 export async function updateStudentAccountStatus(
   user_id: string,
   status: 'active' | 'rejected',
-  reason?: string
-): Promise<AppResult<{ notificationCreated: boolean; emailQueued: boolean }>> {
+  reason?: string,
+  /** Optional OJT Advisor to assign while approving (ADR 0013). A refusal never undoes the approval. */
+  advisorId?: string
+): Promise<AppResult<{ notificationCreated: boolean; emailQueued: boolean; advisorError?: string }>> {
   if (!user_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'User ID is required.' } };
   if (!['active', 'rejected'].includes(status))
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Invalid approval status.' } };
@@ -187,7 +189,16 @@ export async function updateStudentAccountStatus(
   // Send right away so delivery does not depend on the pg_cron worker; the cron job stays as the retry path.
   after(() => processTransactionalEmailQueue().catch((error) => console.error('[account-review] email flush failed', error)));
 
-  return { data: { notificationCreated: true, emailQueued: true }, error: null };
+  let advisorError: string | undefined;
+  if (status === 'active' && advisorId) {
+    const { data: student } = await supabase.from('students').select('student_id').eq('user_id', user_id).maybeSingle();
+    const { error: assignError } = student
+      ? await supabase.rpc('assign_advisor', { p_student_ids: [student.student_id], p_advisor: advisorId })
+      : { error: { message: 'Student record not found.' } };
+    if (assignError) advisorError = 'The student was approved, but the advisor could not be assigned. Assign one from the Advisors page.';
+  }
+
+  return { data: { notificationCreated: true, emailQueued: true, ...(advisorError && { advisorError }) }, error: null };
 }
 
 export async function resetStudentPasswordToDefault(

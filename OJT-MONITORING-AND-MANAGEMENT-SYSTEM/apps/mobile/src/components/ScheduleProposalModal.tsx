@@ -5,8 +5,11 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { fetchCompaniesList, fetchStudentScheduleProposal, submitScheduleProposal } from '../services/schedule';
-import { MAX_DAILY_HOURS, MAX_WEEKLY_HOURS, validateSchedulePolicy } from '@ojt/shared';
+import { loadRequirements } from '../services/requirements';
+import { MAX_DAILY_HOURS, MAX_WEEKLY_HOURS, matchCompanies, validateSchedulePolicy } from '@ojt/shared';
 import type { WorkModality, DbPracticumSchedule } from '@ojt/shared';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../themeContext';
 
 interface Props {
   visible: boolean;
@@ -30,6 +33,8 @@ const MODALITIES: { key: WorkModality; label: string; icon: any }[] = [
 ];
 
 export default function ScheduleProposalModal({ visible, onClose, onSubmitted }: Props) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [companies, setCompanies] = useState<Array<{ company_id: string; company_name: string; address: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +46,8 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
   const [timeIn, setTimeIn] = useState('08:00');
   const [timeOut, setTimeOut] = useState('17:00');
   const [lunchMinutes, setLunchMinutes] = useState(60);
-  const [lunchBreakStart, setLunchBreakStart] = useState('');
+  // Editable default; the server still never guesses a lunch start (ADR 0001), the student confirms it by submitting.
+  const [lunchBreakStart, setLunchBreakStart] = useState('12:00');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [existingProposal, setExistingProposal] = useState<DbPracticumSchedule | null>(null);
@@ -74,7 +80,10 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
       if (s.start_date) setStartDate(s.start_date);
       if (s.student_notes) setNotes(s.student_notes);
     } else if (compRes.data && compRes.data.length > 0 && !companyId) {
-      setCompanyId(compRes.data[0].company_id);
+      // Pre-select the company on the student's Placement Form; with no match the student picks one (never a silent first-in-list).
+      const placement = (await loadRequirements()).data?.placement;
+      const fit = placement ? matchCompanies(placement, compRes.data)[0] : undefined;
+      if (fit) setCompanyId(fit);
     }
     setLoading(false);
   }
@@ -114,6 +123,10 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
     setError('');
     if (!isChedCompliant) {
       setError('Please resolve schedule compliance errors before submitting.');
+      return;
+    }
+    if (!companyId) {
+      setError('Select your Host Training Establishment.');
       return;
     }
     if (!startDate) {
@@ -159,14 +172,14 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
               <Text style={s.headerSubtitle}>Propose your weekly commitment (Option A)</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={s.closeBtn}>
-              <Ionicons name="close" size={22} color="#526257" />
+              <Ionicons name="close" size={22} color={t.muted} />
             </TouchableOpacity>
           </View>
 
           {loading ? (
             <View style={{ padding: 40, alignItems: 'center' }}>
-              <ActivityIndicator size="large" color="#0A3824" />
-              <Text style={{ marginTop: 12, fontSize: 13, color: '#526257' }}>Loading schedule details...</Text>
+              <ActivityIndicator size="large" color={t.accent} />
+              <Text style={{ marginTop: 12, fontSize: 13, color: t.muted }}>Loading schedule details...</Text>
             </View>
           ) : (
             <ScrollView style={s.body} contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
@@ -227,7 +240,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                       <Ionicons
                         name={m.icon}
                         size={18}
-                        color={modality === m.key ? '#E4DBC4' : '#37483C'}
+                        color={modality === m.key ? t.onAccent : t.muted}
                       />
                       <Text style={[s.modalityText, modality === m.key && s.modalityTextActive]}>
                         {m.label}
@@ -241,7 +254,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
               <View style={s.section}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={s.sectionTitle}>3. Weekly Work Days</Text>
-                  <Text style={{ fontSize: 11, color: '#0A3824', fontWeight: '700' }}>
+                  <Text style={{ fontSize: 11, color: t.ink, fontWeight: '700' }}>
                     {selectedDays.length} Days Selected
                   </Text>
                 </View>
@@ -274,11 +287,11 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                       value={timeIn}
                       onChangeText={setTimeIn}
                       placeholder="08:00"
-                      placeholderTextColor="#879687"
+                      placeholderTextColor={t.muted}
                       keyboardType="numbers-and-punctuation"
                     />
                   </View>
-                  <Text style={{ alignSelf: 'center', marginTop: 16, fontSize: 16, color: '#879687' }}>➔</Text>
+                  <Text style={{ alignSelf: 'center', marginTop: 16, fontSize: 16, color: t.muted }}>➔</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={s.label}>Time Out</Text>
                     <TextInput
@@ -286,7 +299,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                       value={timeOut}
                       onChangeText={setTimeOut}
                       placeholder="17:00"
-                      placeholderTextColor="#879687"
+                      placeholderTextColor={t.muted}
                       keyboardType="numbers-and-punctuation"
                     />
                   </View>
@@ -297,7 +310,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                       value={lunchMinutes.toString()}
                       onChangeText={v => setLunchMinutes(parseInt(v) || 0)}
                       placeholder="60 mins"
-                      placeholderTextColor="#879687"
+                      placeholderTextColor={t.muted}
                       keyboardType="numeric"
                     />
                   </View>
@@ -310,7 +323,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                     value={lunchBreakStart}
                     onChangeText={setLunchBreakStart}
                     placeholder={lunchMinutes > 0 ? 'e.g. 12:00' : 'Not required when break is 0'}
-                    placeholderTextColor="#879687"
+                    placeholderTextColor={t.muted}
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={s.helperText}>Only the lunch minutes that overlap your recorded shift are deducted.</Text>
@@ -325,9 +338,9 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                     <Ionicons
                       name={isChedCompliant ? "shield-checkmark" : "warning"}
                       size={20}
-                      color={isChedCompliant ? "#0A3824" : "#b91c1c"}
+                      color={isChedCompliant ? t.accent : t.danger}
                     />
-                    <Text style={[s.complianceTitle, { color: isChedCompliant ? '#0A3824' : '#b91c1c' }]}>
+                    <Text style={[s.complianceTitle, { color: isChedCompliant ? t.accent : t.danger }]}>
                       {isChedCompliant ? 'Schedule Meets Practicum Rules' : 'Schedule Needs Changes'}
                     </Text>
                   </View>
@@ -335,7 +348,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                   <View style={s.metricsRow}>
                     <View style={s.metricItem}>
                       <Text style={s.metricLabel}>Daily Rendered</Text>
-                      <Text style={[s.metricValue, isDailyExceeded && { color: '#b91c1c' }]}>
+                      <Text style={[s.metricValue, isDailyExceeded && { color: t.danger }]}>
                         {dailyHours} hrs / day
                       </Text>
                       <Text style={s.metricSub}>Max {MAX_DAILY_HOURS.toFixed(1)} hrs/day</Text>
@@ -345,7 +358,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
 
                     <View style={s.metricItem}>
                       <Text style={s.metricLabel}>Weekly Commitment</Text>
-                      <Text style={[s.metricValue, isWeeklyExceeded && { color: '#b91c1c' }]}>
+                      <Text style={[s.metricValue, isWeeklyExceeded && { color: t.danger }]}>
                         {weeklyHours} hrs / week
                       </Text>
                       <Text style={s.metricSub}>Max {MAX_WEEKLY_HOURS.toFixed(1)} hrs/wk</Text>
@@ -367,7 +380,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                   value={startDate}
                   onChangeText={setStartDate}
                   placeholder="2026-10-01"
-                  placeholderTextColor="#879687"
+                  placeholderTextColor={t.muted}
                 />
                 <Text style={s.hint}>Your end date is projected from your schedule. Hours must fit within 5 months of the start.</Text>
               </View>
@@ -381,7 +394,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                   placeholder="e.g., Assigned to IT Department, special shift request, or orientation date."
                   value={notes}
                   onChangeText={setNotes}
-                  placeholderTextColor="#879687"
+                  placeholderTextColor={t.muted}
                 />
               </View>
 
@@ -398,7 +411,7 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
                 activeOpacity={0.85}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#E4DBC4" />
+                  <ActivityIndicator color={t.onAccent} />
                 ) : (
                   <Text style={s.submitBtnText}>
                     {existingProposal ? 'Update Practicum Schedule' : 'Submit Schedule Proposal'}
@@ -413,14 +426,14 @@ export default function ScheduleProposalModal({ visible, onClose, onSubmitted }:
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: '#ffffff',
+    backgroundColor: t.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '92%',
@@ -433,11 +446,11 @@ const s = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F4F6F2',
+    borderBottomColor: t.line,
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0A3824' },
-  headerSubtitle: { fontSize: 11, color: '#526257', marginTop: 1 },
-  closeBtn: { padding: 6, borderRadius: 20, backgroundColor: '#F4F6F2' },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: t.ink },
+  headerSubtitle: { fontSize: 11, color: t.muted, marginTop: 1 },
+  closeBtn: { padding: 6, borderRadius: 20, backgroundColor: t.bg },
   body: { paddingHorizontal: 20, paddingTop: 14 },
   statusBanner: {
     padding: 12,
@@ -446,46 +459,46 @@ const s = StyleSheet.create({
     borderWidth: 1,
   },
   statusBannerPending: {
-    backgroundColor: '#fefce8',
-    borderColor: '#fef08a',
+    backgroundColor: t.warnBg,
+    borderColor: t.warnFg,
   },
   statusBannerApproved: {
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
+    backgroundColor: t.tint,
+    borderColor: t.okFg,
   },
   statusBannerRejected: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
+    backgroundColor: t.dangerBg,
+    borderColor: t.danger,
   },
-  statusBannerTitle: { fontSize: 12, fontWeight: '700', color: '#18271D' },
-  statusBannerText: { fontSize: 11, color: '#37483C', marginTop: 2 },
+  statusBannerTitle: { fontSize: 12, fontWeight: '700', color: t.text },
+  statusBannerText: { fontSize: 11, color: t.text, marginTop: 2 },
   section: { marginBottom: 16 },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: '#26372D', marginBottom: 8 },
-  label: { fontSize: 11, fontWeight: '600', color: '#37483C', marginBottom: 4 },
+  sectionTitle: { fontSize: 13, fontWeight: '800', color: t.text, marginBottom: 8 },
+  label: { fontSize: 11, fontWeight: '600', color: t.text, marginBottom: 4 },
   input: {
     borderWidth: 1,
-    borderColor: '#C7D2C7',
+    borderColor: t.line,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    color: '#18271D',
-    backgroundColor: '#F7F9F5',
+    color: t.text,
+    backgroundColor: t.bg,
   },
   compPill: {
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#C7D2C7',
-    backgroundColor: '#F7F9F5',
+    borderColor: t.line,
+    backgroundColor: t.bg,
   },
   compPillActive: {
-    borderColor: '#0A3824',
-    backgroundColor: '#0A3824',
+    borderColor: t.accent,
+    backgroundColor: t.accent,
   },
-  compPillText: { fontSize: 12, fontWeight: '600', color: '#37483C' },
-  compPillTextActive: { color: '#E4DBC4' },
+  compPillText: { fontSize: 12, fontWeight: '600', color: t.text },
+  compPillTextActive: { color: t.onAccent },
   modalityRow: { flexDirection: 'row', gap: 8 },
   modalityBtn: {
     flex: 1,
@@ -496,15 +509,15 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#C7D2C7',
-    backgroundColor: '#F7F9F5',
+    borderColor: t.line,
+    backgroundColor: t.bg,
   },
   modalityBtnActive: {
-    borderColor: '#0A3824',
-    backgroundColor: '#0A3824',
+    borderColor: t.accent,
+    backgroundColor: t.accent,
   },
-  modalityText: { fontSize: 11, fontWeight: '700', color: '#37483C' },
-  modalityTextActive: { color: '#E4DBC4' },
+  modalityText: { fontSize: 11, fontWeight: '700', color: t.text },
+  modalityTextActive: { color: t.onAccent },
   daysRow: { flexDirection: 'row', gap: 6, marginBottom: 4 },
   dayBtn: {
     flex: 1,
@@ -512,27 +525,27 @@ const s = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#C7D2C7',
-    backgroundColor: '#F7F9F5',
+    borderColor: t.line,
+    backgroundColor: t.bg,
   },
   dayBtnActive: {
-    borderColor: '#0A3824',
-    backgroundColor: '#0A3824',
+    borderColor: t.accent,
+    backgroundColor: t.accent,
   },
-  dayBtnText: { fontSize: 12, fontWeight: '700', color: '#37483C' },
-  dayBtnTextActive: { color: '#E4DBC4' },
-  helperText: { fontSize: 10, color: '#879687', fontStyle: 'italic', marginTop: 2 },
+  dayBtnText: { fontSize: 12, fontWeight: '700', color: t.text },
+  dayBtnTextActive: { color: t.onAccent },
+  helperText: { fontSize: 10, color: t.muted, fontStyle: 'italic', marginTop: 2 },
   timeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   timeInput: {
     borderWidth: 1,
-    borderColor: '#C7D2C7',
+    borderColor: t.line,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 8,
     fontSize: 13,
     fontWeight: '700',
-    color: '#18271D',
-    backgroundColor: '#F7F9F5',
+    color: t.text,
+    backgroundColor: t.bg,
     textAlign: 'center',
   },
   complianceCard: {
@@ -541,12 +554,12 @@ const s = StyleSheet.create({
     borderWidth: 1,
   },
   complianceCardValid: {
-    backgroundColor: '#f0fdf4',
-    borderColor: '#bbf7d0',
+    backgroundColor: t.tint,
+    borderColor: t.okFg,
   },
   complianceCardInvalid: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
+    backgroundColor: t.dangerBg,
+    borderColor: t.danger,
   },
   complianceTitle: { fontSize: 12, fontWeight: '800' },
   metricsRow: {
@@ -557,23 +570,23 @@ const s = StyleSheet.create({
     borderTopColor: 'rgba(0,0,0,0.06)',
   },
   metricItem: { flex: 1, alignItems: 'center' },
-  metricLabel: { fontSize: 10, color: '#526257', fontWeight: '600' },
-  metricValue: { fontSize: 14, fontWeight: '800', color: '#0A3824', marginTop: 2 },
-  metricSub: { fontSize: 9, color: '#879687' },
-  hint: { fontSize: 11, fontStyle: 'italic', color: '#879687', marginTop: 6 },
+  metricLabel: { fontSize: 10, color: t.muted, fontWeight: '600' },
+  metricValue: { fontSize: 14, fontWeight: '800', color: t.ink, marginTop: 2 },
+  metricSub: { fontSize: 9, color: t.muted },
+  hint: { fontSize: 11, fontStyle: 'italic', color: t.muted, marginTop: 6 },
   metricDivider: { width: 1, backgroundColor: 'rgba(0,0,0,0.08)', marginHorizontal: 8 },
-  complianceWarning: { fontSize: 11, color: '#b91c1c', marginTop: 4, fontWeight: '600' },
+  complianceWarning: { fontSize: 11, color: t.danger, marginTop: 4, fontWeight: '600' },
   errorBox: {
     padding: 10,
-    backgroundColor: '#fef2f2',
+    backgroundColor: t.dangerBg,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: t.danger,
     borderRadius: 10,
     marginBottom: 12,
   },
-  errorText: { fontSize: 11, color: '#b91c1c', textAlign: 'center', fontWeight: '600' },
+  errorText: { fontSize: 11, color: t.danger, textAlign: 'center', fontWeight: '600' },
   submitBtn: {
-    backgroundColor: '#0A3824',
+    backgroundColor: t.accent,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
@@ -585,5 +598,5 @@ const s = StyleSheet.create({
     elevation: 3,
   },
   submitBtnDisabled: { opacity: 0.5 },
-  submitBtnText: { color: '#E4DBC4', fontSize: 14, fontWeight: '800' },
+  submitBtnText: { color: t.onAccent, fontSize: 14, fontWeight: '800' },
 });

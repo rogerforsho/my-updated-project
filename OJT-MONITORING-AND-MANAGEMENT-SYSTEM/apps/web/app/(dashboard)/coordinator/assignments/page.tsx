@@ -5,14 +5,18 @@ import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import Input from '@/src/components/ui/Input';
 import {
-  listAssignments, listAssignmentGroups, createAssignment, updateAssignmentStatus, updateStudentStatus,
+  listAssignments, listAssignmentGroups, createAssignment, updateAssignmentStatus, reopenAssignment, updateStudentStatus,
   listStudentsForAssignment, listSupervisorsForCompany,
   type AssignmentDetail, type StudentAssignmentOption,
 } from '@/src/services/assignments';
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
+import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
+import { TraineePicker } from '@/src/components/coordinator/TraineePicker';
+import PlacementBasisCard from '@/src/components/coordinator/PlacementBasisCard';
 import { listCompanyBranches, getCompanyCapacity } from '@/src/services/companies';
 import {
   listPracticumSchedules, reviewPracticumSchedule,
@@ -25,9 +29,9 @@ import { AlertTriangle, Calendar, ClipboardCheck } from '@/src/components/ui/Ico
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerminate, onStudentStatus }: {
+function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerminate, onReopen, onStudentStatus }: {
   companyId: string; search: string; refreshKey: number;
-  onComplete: (id: string) => void; onTerminate: (id: string) => void;
+  onComplete: (id: string) => void; onTerminate: (id: string) => void; onReopen: (id: string) => void;
   onStudentStatus: (studentId: string, status: StudentStatus) => void;
 }) {
   const { items: assignments, page, setPage, pageSize, loading, error, totalPages, total, setPageSize } = usePagedList<AssignmentDetail>(
@@ -88,6 +92,11 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
                     <Button variant="ghost" onClick={() => onTerminate(a.assignment_id)} className="text-rose-600 hover:bg-rose-50">Terminate</Button>
                   </div>
                 )}
+                {a.assignment_status === 'completed' && (
+                  <div className="flex justify-end">
+                    <Button variant="ghost" onClick={() => onReopen(a.assignment_id)}>Reopen</Button>
+                  </div>
+                )}
               </td>
             </tr>
           ))}
@@ -100,6 +109,7 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
 }
 
 export default function AssignmentsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState<'assignments' | 'proposals'>('assignments');
   const [groups, setGroups] = useState<Array<{ company_id: string; company_name: string; count: number; active: number }>>([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -128,6 +138,10 @@ export default function AssignmentsPage() {
   const [form, setForm] = useState({
     student_id: '', company_id: '', branch_id: '', supervisor_id: '', start_date: '', end_date: '',
   });
+  const [formReason, setFormReason] = useState('');
+  const [reviewReason, setReviewReason] = useState('');
+  const [reviewCompanyLabel, setReviewCompanyLabel] = useState<string | null>(null);
+  const [formCompanyLabel, setFormCompanyLabel] = useState('');
 
   // Review Proposal Modal State
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -172,23 +186,13 @@ export default function AssignmentsPage() {
   }, []);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchData = async () => {
-      if (isMounted) {
-        await loadAssignments();
-        await loadProposals(proposalsFilter);
-      }
-    };
-
-    fetchData();
-    return () => {
-      isMounted = false;
-    };
+    (async () => { await loadAssignments(); await loadProposals(proposalsFilter); })();
   }, [loadAssignments, loadProposals, proposalsFilter]);
 
   async function openCreate() {
     setForm({ student_id: '', company_id: '', branch_id: '', supervisor_id: '', start_date: '', end_date: '' });
+    setFormReason('');
+    setFormCompanyLabel('');
     setFormError('');
     setSupervisors([]);
     setCapacity(null);
@@ -227,6 +231,12 @@ export default function AssignmentsPage() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setFormError('');
+    const trainee = students.find(s => s.student_id === form.student_id)?.full_name ?? 'this trainee';
+    if (!await confirm({
+      title: 'Confirm deployment?',
+      message: `${trainee} will be placed at ${formCompanyLabel || 'the selected company'} starting ${form.start_date}. The student is notified.`,
+      confirmLabel: 'Deploy trainee',
+    })) return;
     setSaving(true);
     const result = await createAssignment({
       student_id: form.student_id,
@@ -235,6 +245,7 @@ export default function AssignmentsPage() {
       supervisor_id: form.supervisor_id,
       start_date: form.start_date,
       end_date: form.end_date || undefined,
+      deviation_reason: formReason,
     });
     setSaving(false);
     if (result.error) { setFormError(result.error.message); return; }
@@ -243,13 +254,39 @@ export default function AssignmentsPage() {
   }
 
   async function handleStatusChange(assignment_id: string, status: AssignmentStatus) {
-    const result = await updateAssignmentStatus(assignment_id, status);
+    const verb = status === 'completed' ? 'Complete' : 'Terminate';
+    if (!await confirm({
+      title: `${verb} this placement?`,
+      message: "The student's attendance closes right away and this cannot be undone from this page.",
+      confirmLabel: verb,
+      destructive: status === 'terminated',
+    })) return;
+    let result = await updateAssignmentStatus(assignment_id, status);
+    // Blocked completion: offer an override with a reason, which the server records in the audit log.
+    if (status === 'completed' && result.error?.message.startsWith('Completion requirements not met')) {
+      const reason = window.prompt(`${result.error.message}\n\nOverride reason:`);
+      if (!reason) { setError(result.error.message); return; }
+      result = await updateAssignmentStatus(assignment_id, status, reason);
+    }
+    if (result.error) { setError(result.error.message); return; }
+    loadAssignments();
+  }
+
+  async function handleReopen(assignment_id: string) {
+    if (!await confirm({
+      title: 'Reopen this placement?',
+      message: 'The student goes back to an active placement and can log attendance again. You will be asked for a reason, which is saved in the audit log.',
+      confirmLabel: 'Reopen',
+    })) return;
+    const reason = window.prompt('Reason for reopening (at least 10 characters):');
+    if (!reason) return;
+    const result = await reopenAssignment(assignment_id, reason);
     if (result.error) { setError(result.error.message); return; }
     loadAssignments();
   }
 
   async function handleStudentStatusChange(student_id: string, status: StudentStatus) {
-    if (!window.confirm(`Set this student's status to ${status.toUpperCase()}?`)) return;
+    if (!await confirm({ title: `Set student status to ${status.toUpperCase()}?`, message: 'This changes the student record and is written to the audit log.', confirmLabel: 'Set status', destructive: true })) return;
     const result = await updateStudentStatus(student_id, status);
     if (result.error) { setError(result.error.message); return; }
     loadAssignments();
@@ -258,6 +295,8 @@ export default function AssignmentsPage() {
   // Handle reviewing a student proposal
   async function openReviewProposal(prop: ScheduleDetail) {
     setSelectedProposal(prop);
+    setReviewReason('');
+    setReviewCompanyLabel(null);
     setReviewError('');
     setReviewSubmitting(false);
 
@@ -337,6 +376,12 @@ export default function AssignmentsPage() {
         setReviewError('Please specify the Placement Start Date.');
         return;
       }
+      const trainee = selectedProposal.students?.users?.full_name ?? 'this trainee';
+      if (!await confirm({
+        title: 'Approve and deploy this trainee?',
+        message: `${trainee} will be placed at ${reviewCompanyLabel ?? selectedProposal.companies?.company_name ?? 'the selected company'} starting ${reviewForm.start_date}. The schedule is approved and the student is notified.`,
+        confirmLabel: 'Approve & deploy',
+      })) return;
     }
 
     setReviewSubmitting(true);
@@ -347,6 +392,7 @@ export default function AssignmentsPage() {
       start_date: reviewForm.start_date,
       end_date: reviewForm.end_date,
       feedback: reviewForm.feedback,
+      deviation_reason: reviewReason,
     });
     setReviewSubmitting(false);
 
@@ -375,6 +421,7 @@ export default function AssignmentsPage() {
         <Button onClick={openCreate}>+ Direct Assignment</Button>
       </div>
 
+      {confirmDialog}
       {error && (
         <div className="mb-4">
           <Alert type="error" message={error} />
@@ -387,7 +434,7 @@ export default function AssignmentsPage() {
           onClick={() => setActiveTab('assignments')}
           className={`pb-3 px-4 text-sm font-semibold transition-colors border-b-2 relative ${
             activeTab === 'assignments'
-              ? 'border-[#0A3824] text-[#0A3824]'
+              ? 'border-[var(--cdm-green)] text-[var(--cdm-green)]'
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -397,7 +444,7 @@ export default function AssignmentsPage() {
           onClick={() => setActiveTab('proposals')}
           className={`pb-3 px-4 text-sm font-semibold transition-colors border-b-2 relative flex items-center gap-2 ${
             activeTab === 'proposals'
-              ? 'border-[#0A3824] text-[#0A3824]'
+              ? 'border-[var(--cdm-green)] text-[var(--cdm-green)]'
               : 'border-transparent text-slate-500 hover:text-slate-700'
           }`}
         >
@@ -433,7 +480,7 @@ export default function AssignmentsPage() {
                   key={g.company_id}
                   title={g.company_name}
                   summary={`${g.count} ${g.count === 1 ? 'assignment' : 'assignments'}`}
-                  badge={g.active > 0 ? <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">{g.active} active</span> : undefined}
+                  badge={g.active > 0 ? <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{g.active} active</span> : undefined}
                   // Companies with active placements start open; a search opens every match without changing what was folded.
                   open={fold.isOpen(g.company_id, g.active > 0)}
                   onToggle={() => fold.toggle(g.company_id, g.active > 0)}
@@ -444,6 +491,7 @@ export default function AssignmentsPage() {
                     refreshKey={refreshKey}
                     onComplete={(id) => handleStatusChange(id, 'completed')}
                     onTerminate={(id) => handleStatusChange(id, 'terminated')}
+                    onReopen={handleReopen}
                     onStudentStatus={handleStudentStatusChange}
                   />
                 </CollapsibleGroup>
@@ -584,8 +632,8 @@ export default function AssignmentsPage() {
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-slate-800 text-sm">{selectedProposal.students?.users?.full_name}</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold border border-emerald-200">
-                  Gateway 2/2 Cleared ✓
+                <span className="px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)] font-bold border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
+                  Requirements Cleared ✓
                 </span>
               </div>
               <p className="text-slate-500">
@@ -594,27 +642,27 @@ export default function AssignmentsPage() {
             </div>
 
             {/* CHED CMO 104 Commitment Snapshot */}
-            <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2">
+            <div className="p-3.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                <span className="text-xs font-bold text-[var(--cdm-green)] uppercase tracking-wider">
                   Schedule Rules Summary
                 </span>
-                <span className="text-xs font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-300">
+                <span className="text-xs font-semibold text-[var(--cdm-green)] bg-white px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   {selectedProposal.work_modality.toUpperCase()}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="bg-white p-2 rounded-lg border border-emerald-100">
+                <div className="bg-white p-2 rounded-lg border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   <span className="text-slate-500 block">Daily Shift:</span>
                   <span className="font-bold text-slate-800">{selectedProposal.time_in} - {selectedProposal.time_out}</span>
-                  <span className="text-xs text-emerald-700 block">({selectedProposal.daily_hours} hrs/day • ≤ 8.0 limit)</span>
+                  <span className="text-xs text-[var(--cdm-green)] block">({selectedProposal.daily_hours} hrs/day • ≤ 8.0 limit)</span>
                 </div>
-                <div className="bg-white p-2 rounded-lg border border-emerald-100">
+                <div className="bg-white p-2 rounded-lg border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                   <span className="text-slate-500 block">Weekly Commitment:</span>
                   <span className="font-bold text-slate-800">
                     {(selectedProposal.work_days || []).map(d => DAY_NAMES[d]).join(', ')}
                   </span>
-                  <span className="text-xs text-emerald-700 block">({selectedProposal.weekly_hours} hrs/wk • ≤ 40.0 limit)</span>
+                  <span className="text-xs text-[var(--cdm-green)] block">({selectedProposal.weekly_hours} hrs/wk • ≤ 40.0 limit)</span>
                 </div>
               </div>
               {selectedProposal.student_notes && (
@@ -634,22 +682,21 @@ export default function AssignmentsPage() {
                   Student indicated custom partner: <strong className="font-bold">{selectedProposal.custom_company_name}</strong>. Please select the matching registered company or register it first.
                 </p>
               )}
-              <CompanyPicker openOnly label="" value={reviewForm.company_id} valueLabel={selectedProposal.companies?.company_name ?? ''} onChange={(id) => handleReviewCompanyChange(id)} />
+              <CompanyPicker openOnly label="" value={reviewForm.company_id} valueLabel={reviewCompanyLabel ?? selectedProposal.companies?.company_name ?? ''} onChange={(id) => handleReviewCompanyChange(id)} />
             </div>
 
             <div className="flex flex-col gap-1">
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Approved HTE Branch</label>
-              <select value={reviewForm.branch_id} onChange={e => setReviewForm(f => ({ ...f, branch_id: e.target.value }))}
-                disabled={!reviewForm.company_id} required className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm disabled:opacity-50">
-                <option value="">Select approved branch</option>
-                {reviewBranches.map(b => <option key={b.branch_id} value={b.branch_id}>{b.branch_name} — {b.address}</option>)}
-              </select>
+              <SearchableSelect aria-label="Approved HTE Branch" required placeholder="Select approved branch" searchPlaceholder="Search branches…"
+                disabled={!reviewForm.company_id} value={reviewForm.branch_id} onChange={id => setReviewForm(f => ({ ...f, branch_id: id }))}
+                emptyText="No approved branches."
+                options={reviewBranches.map(b => ({ value: b.branch_id, label: b.branch_name, sublabel: b.address }))} />
             </div>
 
             {/* Capacity tracker */}
             {reviewCapacity && (
               <div className={`p-2.5 rounded-xl border text-xs flex items-center justify-between ${
-                reviewCapacity.atCapacity ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                reviewCapacity.atCapacity ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]'
               }`}>
                 <span className="font-semibold">Company Intern Capacity:</span>
                 <span className="font-bold px-2 py-0.5 rounded-full bg-white border border-current shadow-xs">
@@ -663,19 +710,16 @@ export default function AssignmentsPage() {
               <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Designated Company Supervisor
               </label>
-              <select
-                value={reviewForm.supervisor_id}
-                onChange={e => setReviewForm(f => ({ ...f, supervisor_id: e.target.value }))}
-                disabled={!reviewForm.company_id}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] disabled:opacity-50"
-                required
-              >
-                <option value="">Select industry supervisor</option>
-                {reviewSupervisors.map(s => (
-                  <option key={s.supervisor_id} value={s.supervisor_id}>{s.full_name} ({s.position})</option>
-                ))}
-              </select>
+              <SearchableSelect aria-label="Designated supervisor" required placeholder="Select industry supervisor" searchPlaceholder="Search supervisors…"
+                disabled={!reviewForm.company_id} value={reviewForm.supervisor_id} onChange={id => setReviewForm(f => ({ ...f, supervisor_id: id }))}
+                emptyText="No supervisors for this company."
+                options={reviewSupervisors.map(s => ({ value: s.supervisor_id, label: s.full_name, sublabel: s.position }))} />
             </div>
+
+            <PlacementBasisCard studentId={selectedProposal.student_id} companyId={reviewForm.company_id} supervisorId={reviewForm.supervisor_id}
+              reason={reviewReason} onReason={setReviewReason}
+              onSuggestCompany={(id, name) => { setReviewCompanyLabel(name); void handleReviewCompanyChange(id); }}
+              onSuggestSupervisor={id => setReviewForm(f => ({ ...f, supervisor_id: id }))} />
 
             {/* Placement Dates */}
             <div className="grid grid-cols-2 gap-3">
@@ -704,7 +748,7 @@ export default function AssignmentsPage() {
                 onChange={e => setReviewForm(f => ({ ...f, feedback: e.target.value }))}
                 placeholder="Optional notes or instructions for the trainee..."
                 rows={2}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
               />
             </div>
 
@@ -755,28 +799,15 @@ export default function AssignmentsPage() {
           {/* Student */}
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Trainee</label>
-            <select
-              value={form.student_id}
-              onChange={e => setForm(f => ({ ...f, student_id: e.target.value }))}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] focus:border-[#0A3824]"
-              required
-            >
-              <option value="">Select trainee</option>
-              {students.map(s => (
-                <option key={s.student_id} value={s.student_id} disabled={s.has_active_assignment}>
-                  {s.is_gateway_cleared ? '✓' : '!'} {s.full_name} ({s.student_number} - {s.course}) {s.is_gateway_cleared ? '[CLEARED]' : `[INCOMPLETE: ${s.gateway_approved_count}/${GATEWAY_DOCUMENT_SPECS.length}]`}{s.has_active_assignment ? ' (Already Deployed)' : ''}
-                </option>
-              ))}
-            </select>
+            <TraineePicker students={students} value={form.student_id} onChange={id => setForm(f => ({ ...f, student_id: id }))} />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Approved HTE Branch</label>
-            <select value={form.branch_id} onChange={e => setForm(f => ({ ...f, branch_id: e.target.value }))}
-              disabled={!form.company_id} required className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm disabled:opacity-50">
-              <option value="">Select approved branch</option>
-              {branches.map(b => <option key={b.branch_id} value={b.branch_id}>{b.branch_name} — {b.address}</option>)}
-            </select>
+            <SearchableSelect aria-label="Approved HTE Branch" required placeholder="Select approved branch" searchPlaceholder="Search branches…"
+                disabled={!form.company_id} value={form.branch_id} onChange={id => setForm(f => ({ ...f, branch_id: id }))}
+                emptyText="No approved branches."
+                options={branches.map(b => ({ value: b.branch_id, label: b.branch_name, sublabel: b.address }))} />
           </div>
 
           {/* Gateway Compliance Warning */}
@@ -802,22 +833,22 @@ export default function AssignmentsPage() {
               );
             }
             return (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center gap-2">
-                <span className="text-emerald-600 font-bold">✓</span>
-                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (2/2).</span>
+              <div className="p-2.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl text-xs text-[var(--cdm-green)] flex items-center gap-2">
+                <span className="text-[var(--cdm-green)] font-bold">✓</span>
+                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (4/4).</span>
               </div>
             );
           })()}
 
           {/* Company */}
           <div className="flex flex-col gap-1">
-            <CompanyPicker openOnly label="Host Training Establishment (HTE)" value={form.company_id} onChange={(id) => handleCompanyChange(id)} />
+            <CompanyPicker openOnly label="Host Training Establishment (HTE)" value={form.company_id} valueLabel={formCompanyLabel} onChange={(id) => handleCompanyChange(id)} />
           </div>
 
           {/* Live Capacity Indicator */}
           {capacity && (
             <div className={`p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
-              capacity.atCapacity ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+              capacity.atCapacity ? 'bg-amber-50/80 border-amber-200 text-amber-900' : 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-[var(--cdm-green)]'
             }`}>
               <span className="font-semibold">Current Active Trainees:</span>
               <span className="font-bold px-2.5 py-0.5 rounded-full bg-white border border-current shadow-xs">
@@ -829,19 +860,16 @@ export default function AssignmentsPage() {
           {/* Supervisor */}
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700">Designated Industry Supervisor</label>
-            <select
-              value={form.supervisor_id}
-              onChange={e => setForm(f => ({ ...f, supervisor_id: e.target.value }))}
-              disabled={!form.company_id}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] focus:border-[#0A3824] disabled:opacity-50"
-              required
-            >
-              <option value="">Select supervisor</option>
-              {supervisors.map(s => (
-                <option key={s.supervisor_id} value={s.supervisor_id}>{s.full_name} ({s.position})</option>
-              ))}
-            </select>
+            <SearchableSelect aria-label="Designated supervisor" required placeholder="Select supervisor" searchPlaceholder="Search supervisors…"
+                disabled={!form.company_id} value={form.supervisor_id} onChange={id => setForm(f => ({ ...f, supervisor_id: id }))}
+                emptyText="No supervisors for this company."
+                options={supervisors.map(s => ({ value: s.supervisor_id, label: s.full_name, sublabel: s.position }))} />
           </div>
+
+          <PlacementBasisCard studentId={form.student_id} companyId={form.company_id} supervisorId={form.supervisor_id}
+            reason={formReason} onReason={setFormReason}
+            onSuggestCompany={(id, name) => { setFormCompanyLabel(name); void handleCompanyChange(id); }}
+            onSuggestSupervisor={id => setForm(f => ({ ...f, supervisor_id: id }))} />
 
           {/* Start Date */}
           <Input
@@ -874,7 +902,7 @@ export default function AssignmentsPage() {
                   disabled={Boolean(isBlocked)}
                   className={isBlocked ? 'opacity-50 cursor-not-allowed bg-slate-400' : ''}
                 >
-                  {isBlocked ? 'Gateway Clearance Required (2/2)' : 'Confirm Deployment'}
+                  {isBlocked ? 'Requirements Clearance Required (4/4)' : 'Confirm Deployment'}
                 </Button>
               </div>
             );

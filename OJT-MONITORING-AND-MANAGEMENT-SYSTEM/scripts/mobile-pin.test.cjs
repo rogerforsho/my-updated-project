@@ -104,9 +104,20 @@ test('the PIN is created once, and a password sign-in does not ask for it again'
   assert.ok(signIn.indexOf('setUnlocked(true)') < signIn.indexOf('await signIn('));
 });
 
+test('an expired token offline still reaches the PIN gate and the PIN lock, through the cached student', () => {
+  const app = read('App.tsx');
+  assert.ok(app.includes('await getSignedInUser()'));
+  assert.ok(app.includes('await getSignedInUserId()'));
+  assert.doesNotMatch(app, /supabase\.auth\.getSession\(\)/);
+  const auth = read('src/services/auth.ts');
+  const body = auth.slice(auth.indexOf('export async function getSignedInUser()'), auth.indexOf('export async function getAuthUser()'));
+  assert.equal((body.match(/AuthRetryableFetchError/g) || []).length, 2);
+  assert.equal((body.match(/getCachedAttendanceIdentity\(\)/g) || []).length, 2);
+});
+
 test('the app asks for the PIN again when the student returns after a short grace period', () => {
   const app = fs.readFileSync(path.join(__dirname, '../apps/mobile/App.tsx'), 'utf8');
-  assert.match(app, /const LOCK_AFTER_MS = 15_000/);
+  assert.match(app, /const LOCK_AFTER_MS = 60_000/);
   assert.match(app, /AppState\.addEventListener\('change'/);
   assert.match(app, /state === 'background'/);
   assert.match(app, /appState\.remove\(\)/);

@@ -162,6 +162,13 @@ function createMainWindow() {
     },
   });
 
+  // Camera and microphone for Video Calls: the portal origin only.
+  const portalSession = mainWindow.webContents.session;
+  portalSession.setPermissionRequestHandler((_contents, permission, callback, details) =>
+    callback(desktopSecurity.allowPermission(permission, details.requestingUrl, details)));
+  portalSession.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) =>
+    desktopSecurity.allowPermission(permission, requestingOrigin, details));
+
   // Load splash screen first
   loadSplashScreen();
 

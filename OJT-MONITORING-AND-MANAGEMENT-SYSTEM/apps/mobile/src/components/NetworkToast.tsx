@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../themeContext';
 
 interface NetworkToastProps {
   isSlow?: boolean;
@@ -7,6 +9,8 @@ interface NetworkToastProps {
 }
 
 export default function NetworkToast({ isSlow = false, isOffline = false }: NetworkToastProps) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [fadeAnim] = useState(new Animated.Value(0));
 
   useEffect(() => {
@@ -41,7 +45,7 @@ export default function NetworkToast({ isSlow = false, isOffline = false }: Netw
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   container: {
     position: 'absolute',
     bottom: 30,
@@ -64,12 +68,12 @@ const s = StyleSheet.create({
     elevation: 8,
   },
   pillSlow: {
-    backgroundColor: '#092E1D',
+    backgroundColor: t.accent,
     borderWidth: 1,
     borderColor: 'rgba(255, 204, 0, 0.4)',
   },
   pillOffline: {
-    backgroundColor: '#7f1d1d',
+    backgroundColor: t.danger,
     borderWidth: 1,
     borderColor: 'rgba(239, 68, 68, 0.4)',
   },

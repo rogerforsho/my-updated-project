@@ -38,7 +38,11 @@
         "zip"
       ],
       "icon": "assets/icon.png",
-      "category": "public.app-category.education"
+      "category": "public.app-category.education",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Video calls between OJT Coordinators and Supervisors use your camera.",
+        "NSMicrophoneUsageDescription": "Video calls between OJT Coordinators and Supervisors use your microphone."
+      }
     },
     "linux": {
       "target": [

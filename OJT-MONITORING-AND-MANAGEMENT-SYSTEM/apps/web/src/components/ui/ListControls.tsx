@@ -89,7 +89,7 @@ export function useSearchPaging<T>(items: T[], textOf: (item: T) => string) {
   const current = Math.min(page, totalPages);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
   return {
-    search, setSearch, page: current, setPage, totalPages, visible, matched: filtered.length,
+    search, setSearch, page: current, setPage, totalPages, visible, filtered, matched: filtered.length,
     pager: { page: current, totalPages, total: filtered.length, setPage, pageSize, setPageSize },
   };
 }
@@ -102,7 +102,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full sm:w-80 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+      className="w-full sm:w-80 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-green)]"
     />
   );
 }
@@ -131,7 +131,7 @@ export function PagerBar({ page, totalPages, total, setPage, pageSize, setPageSi
           {pageItems(page, totalPages).map((p, i) => p === '…'
             ? <span key={`e${i}`} className="px-1">…</span>
             : <button key={p} type="button" aria-current={p === page ? 'page' : undefined} onClick={() => setPage(p)}
-                className={`${btn} tabular-nums ${p === page ? 'bg-teal-600 border-teal-600 text-white' : ''}`}>{p}</button>)}
+                className={`${btn} tabular-nums ${p === page ? 'bg-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-white' : ''}`}>{p}</button>)}
           <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)} className={btn}>Next</button>
         </nav>
       </div>

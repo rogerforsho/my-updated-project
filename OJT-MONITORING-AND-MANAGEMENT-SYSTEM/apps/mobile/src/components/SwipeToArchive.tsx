@@ -1,11 +1,15 @@
 import { useRef, type ReactNode } from 'react';
 import { Animated, Dimensions, PanResponder, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../themeContext';
 
 const THRESHOLD = -80;
 
 /** Swipe the child left past the threshold to archive it; releases short of it spring back. */
 export default function SwipeToArchive({ onArchive, children }: { onArchive: () => void; children: ReactNode }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const x = useRef(new Animated.Value(0)).current;
   const archive = useRef(onArchive);
   archive.current = onArchive;
@@ -37,7 +41,7 @@ export default function SwipeToArchive({ onArchive, children }: { onArchive: () 
   );
 }
 
-const s = StyleSheet.create({
-  action: { ...StyleSheet.absoluteFill, borderRadius: 18, backgroundColor: '#526257', alignItems: 'flex-end', justifyContent: 'center', paddingRight: 22, gap: 2 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  action: { ...StyleSheet.absoluteFill, borderRadius: 18, backgroundColor: t.muted, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 22, gap: 2 },
   actionText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
 });

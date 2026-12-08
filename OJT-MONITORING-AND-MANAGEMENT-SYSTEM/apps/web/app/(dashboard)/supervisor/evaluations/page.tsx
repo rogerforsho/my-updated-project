@@ -8,31 +8,18 @@ import Alert from '@/src/components/ui/Alert';
 import Modal from '@/src/components/ui/Modal';
 import { Badge } from '@/src/components/ui/Badge';
 import { Star } from '@/src/components/ui/Icons';
+import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import {
-  createEvaluation, listAssignedStudentsForEvaluation, listEvaluationsForSupervisor,
-  type EvaluationRubricCriteria, type EvaluationCandidate
+  createEvaluation, listAssignedStudentsForEvaluation, listEvaluationsForSupervisor, type EvaluationCandidate
 } from '@/src/services/evaluations';
+import {
+  TRAINEE_CRITERIA, TRAINEE_EVALUATION_SECTIONS, TRAINEE_DIVISION_MAX, isTraineeFormScores, isValidTraineeRatings,
+  scoreTraineeEvaluation, traineePoints, type TraineeRatings,
+} from '@ojt/shared';
 
-
-const DEFAULT_CRITERIA: EvaluationRubricCriteria = {
-  technical_competence: 4,
-  productivity_dependability: 4,
-  attendance_punctuality: 4,
-  communication_skills: 4,
-  work_ethics_professionalism: 4,
-};
-
-// Each criterion is rated 1-5; the weight turns the rating into points of the 100-point grade.
-const RUBRIC: { key: keyof EvaluationRubricCriteria; label: string; hint: string; weight: number }[] = [
-  { key: 'technical_competence', label: '1. Technical Competence', hint: 'Quality of output, technical skill', weight: 25 },
-  { key: 'productivity_dependability', label: '2. Productivity & Dependability', hint: 'Deadlines, task completion', weight: 20 },
-  { key: 'attendance_punctuality', label: '3. Attendance & Punctuality', hint: 'Time compliance, shift discipline', weight: 20 },
-  { key: 'communication_skills', label: '4. Communication & Teamwork', hint: 'Team collaboration, clarity', weight: 15 },
-  { key: 'work_ethics_professionalism', label: '5. Professionalism, Work Ethics & Initiative', hint: 'Etiquette, proactive problem solving', weight: 20 },
-];
+const defaultRatings = (): TraineeRatings => Object.fromEntries(TRAINEE_CRITERIA.map(c => [c.id, 4]));
 const RATING_LABELS = ['', 'Poor', 'Fair', 'Satisfactory', 'Very Good', 'Excellent'];
-const isValidRatings = (value: unknown): value is EvaluationRubricCriteria =>
-  !!value && RUBRIC.every(({ key }) => [1, 2, 3, 4, 5].includes((value as Record<string, unknown>)[key] as number));
+const longDate = (d: string) => new Date(`${d}T00:00:00+08:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' });
 
 export default function SupervisorEvaluationsPage() {
   const [evaluations, setEvaluations] = useState<any[]>([]);
@@ -46,7 +33,10 @@ export default function SupervisorEvaluationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [studentId, setStudentId] = useState('');
   const [feedback, setFeedback] = useState('');
-  const [criteria, setCriteria] = useState<EvaluationRubricCriteria>(DEFAULT_CRITERIA);
+  const [ratings, setRatings] = useState<TraineeRatings>(defaultRatings);
+  const [division, setDivision] = useState('');
+  const [field, setField] = useState('');
+  const [certified, setCertified] = useState(false);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [students, setStudents] = useState<EvaluationCandidate[]>([]);
@@ -55,8 +45,8 @@ export default function SupervisorEvaluationsPage() {
   const eligibleCount = students.filter(isEligible).length;
   const picked = students.find(s => s.student_id === studentId);
 
-  const computedTotalScore = RUBRIC.reduce((sum, { key, weight }) => sum + (weight * criteria[key]) / 5, 0);
-  const commentRequired = RUBRIC.some(({ key }) => criteria[key] < 3);
+  const computedTotalScore = scoreTraineeEvaluation(ratings);
+  const commentRequired = Object.values(ratings).some(value => value < 3);
 
   const load = useCallback(async (p: number) => {
     setLoading(true);
@@ -97,7 +87,9 @@ export default function SupervisorEvaluationsPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.feedback) setFeedback(parsed.feedback);
-        if (isValidRatings(parsed.criteria)) setCriteria(parsed.criteria);
+        if (isValidTraineeRatings(parsed.ratings)) setRatings(parsed.ratings);
+        if (typeof parsed.division === 'string') setDivision(parsed.division);
+        if (typeof parsed.field === 'string') setField(parsed.field);
         setDraftRestored(true);
       }
     } catch {}
@@ -110,13 +102,19 @@ export default function SupervisorEvaluationsPage() {
       try {
         localStorage.setItem(`ojt_eval_draft_${studentId}`, JSON.stringify({
           feedback,
-          criteria,
+          ratings,
+          division,
+          field,
           timestamp: new Date().toISOString(),
         }));
       } catch {}
     }, 1000);
     return () => clearTimeout(timer);
-  }, [studentId, feedback, criteria, modalOpen]);
+  }, [studentId, feedback, ratings, division, field, modalOpen]);
+
+  function resetForm() {
+    setFeedback(''); setRatings(defaultRatings()); setDivision(''); setField(''); setCertified(false);
+  }
 
   async function handleSave() {
     setFormError('');
@@ -124,17 +122,27 @@ export default function SupervisorEvaluationsPage() {
       setFormError('Please select a student trainee to evaluate.');
       return;
     }
+    if (!division.trim() || !field.trim()) {
+      setFormError('Enter the division assigned and the field of training given.');
+      return;
+    }
     if (commentRequired && !feedback.trim()) {
       setFormError('A comment is required when any rating is below 3.');
+      return;
+    }
+    if (!certified) {
+      setFormError('Confirm that your answers are true and correct.');
       return;
     }
 
     setSaving(true);
     const result = await createEvaluation({
       student_id: studentId,
-      performance_score: computedTotalScore,
+      division_assigned: division.trim(),
+      field_of_training: field.trim(),
       feedback: feedback.trim(),
-      criteria,
+      ratings,
+      certified,
     });
     setSaving(false);
     if (result.error) { setFormError(result.error.message); return; }
@@ -147,7 +155,7 @@ export default function SupervisorEvaluationsPage() {
     setModalOpen(false);
     setStudentId('');
     setFeedback('');
-    setCriteria(DEFAULT_CRITERIA);
+    resetForm();
     setDraftRestored(false);
     load(page);
     const refreshed = await listAssignedStudentsForEvaluation();
@@ -175,7 +183,7 @@ export default function SupervisorEvaluationsPage() {
           onClick={async () => {
             setStudentId('');
             setFeedback('');
-            setCriteria(DEFAULT_CRITERIA);
+            resetForm();
             setFormError('');
             setModalOpen(true);
             const res = await listAssignedStudentsForEvaluation();
@@ -219,6 +227,7 @@ export default function SupervisorEvaluationsPage() {
                 <th className="text-left px-5 py-3.5">Performance Rating</th>
                 <th className="text-left px-5 py-3.5">Supervisor Feedback</th>
                 <th className="text-left px-5 py-3.5">Date Submitted</th>
+                <th className="text-left px-5 py-3.5">Form</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -246,6 +255,11 @@ export default function SupervisorEvaluationsPage() {
                   <td className="px-5 py-4 text-slate-500 text-xs font-medium">
                     {new Date(e.evaluation_date).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </td>
+                  <td className="px-5 py-4 text-xs">
+                    {isTraineeFormScores(e.rubric_scores)
+                      ? <a href={`/api/evaluations/${e.evaluation_id}/pdf?type=trainee`} download className="font-semibold text-emerald-800 underline">Download PDF</a>
+                      : <span className="text-slate-400">Legacy</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -256,9 +270,9 @@ export default function SupervisorEvaluationsPage() {
 
       <div className="mt-4"><PagerBar page={page} totalPages={totalPages} total={total} setPage={setPage} pageSize={pageSize} setPageSize={(n) => { changePageSize(n); setPage(1); }} /></div>
 
-      {/* 5-Dimension Rubric Evaluation Modal */}
+      {/* Evaluation Form for Practicum Trainees */}
       <Modal
-        title="Trainee Performance Evaluation (5-Dimension Rubric)"
+        title="Evaluation Form for Practicum Trainees"
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         size="xl"
@@ -301,19 +315,21 @@ export default function SupervisorEvaluationsPage() {
                 </span>
               </div>
             ) : (
-              <select
+              <SearchableSelect
+                aria-label="Trainee to evaluate"
                 value={studentId}
-                onChange={e => handleStudentSelect(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] shadow-xs"
-              >
-                <option value="">Select trainee ({eligibleCount} ready for final evaluation)</option>
-                {students.map(s => (
-                  <option key={s.student_id} value={s.student_id} disabled={!isEligible(s)}>
-                    {s.full_name} — {s.completed_hours} / {s.required_hours} h
-                    {s.already_evaluated ? ' · Already evaluated' : hoursLeft(s) > 0 ? ` · ${hoursLeft(s)} h left` : ''}
-                  </option>
-                ))}
-              </select>
+                onChange={handleStudentSelect}
+                placeholder={`Select trainee (${eligibleCount} ready for final evaluation)`}
+                searchPlaceholder="Search trainees…"
+                emptyText="No trainees match."
+                options={students.map(s => ({
+                  value: s.student_id,
+                  label: s.full_name,
+                  sublabel: `${s.completed_hours} / ${s.required_hours} h${s.already_evaluated ? ' · Already evaluated' : hoursLeft(s) > 0 ? ` · ${hoursLeft(s)} h left` : ' · Ready'}`,
+                  disabled: !isEligible(s),
+                  disabledReason: s.already_evaluated ? 'Already evaluated.' : `${hoursLeft(s)} h left before the final evaluation.`,
+                }))}
+              />
             )}
             {students.length > 0 && eligibleCount === 0 && (
               <p className="text-xs text-amber-800">
@@ -339,7 +355,7 @@ export default function SupervisorEvaluationsPage() {
                   type="button"
                   onClick={() => {
                     setFeedback('');
-                    setCriteria(DEFAULT_CRITERIA);
+                    resetForm();
                     setDraftRestored(false);
                     try { localStorage.removeItem(`ojt_eval_draft_${studentId}`); } catch {}
                   }}
@@ -351,42 +367,67 @@ export default function SupervisorEvaluationsPage() {
             )}
           </div>
 
-          {/* Rubric Dimension Sliders / Inputs */}
+          {/* Part I: details the system already knows, plus the two the Supervisor fills in */}
+          {picked && (
+            <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
+              <h4 className="text-xs font-black text-slate-900">PART I. Student-Trainee&apos;s information</h4>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                <div><dt className="inline font-bold text-slate-700">Name: </dt><dd className="inline text-slate-700">{picked.full_name}</dd></div>
+                <div><dt className="inline font-bold text-slate-700">Program: </dt><dd className="inline text-slate-700">{picked.course}</dd></div>
+                <div><dt className="inline font-bold text-slate-700">Company: </dt><dd className="inline text-slate-700">{picked.company_name || '-'}</dd></div>
+                <div><dt className="inline font-bold text-slate-700">Total hours rendered: </dt><dd className="inline text-slate-700">{picked.completed_hours}</dd></div>
+                <div className="sm:col-span-2"><dt className="inline font-bold text-slate-700">Inclusive dates of training: </dt><dd className="inline text-slate-700">{longDate(picked.start_date)} - {picked.end_date ? longDate(picked.end_date) : 'present'}</dd></div>
+              </dl>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1 text-xs font-bold text-slate-700">
+                  Division assigned <span className="text-rose-500">*</span>
+                  <input value={division} onChange={e => setDivision(e.target.value)} maxLength={TRAINEE_DIVISION_MAX} placeholder="e.g. IT Department"
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-bold text-slate-700">
+                  Field of training given <span className="text-rose-500">*</span>
+                  <input value={field} onChange={e => setField(e.target.value)} maxLength={TRAINEE_DIVISION_MAX} placeholder="e.g. Web development"
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]" />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Part II: the 15 criteria of the Evaluation Form for Practicum Trainees */}
           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3.5 shadow-inner">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <h4 className="text-xs font-black text-slate-900">
-                CHED Practicum Competency Rubric
-              </h4>
-              <span className="text-xs font-bold text-[#0A3824] bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                5-Point Scale
-              </span>
+              <h4 className="text-xs font-black text-slate-900">PART II. Evaluation by the HTE Representative</h4>
+              <span className="text-xs font-bold text-[#0A3824] bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-300">5-Point Scale</span>
             </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {RUBRIC.map(({ key, label, hint, weight }) => (
-                <div key={key} className="space-y-1 p-3 bg-white rounded-xl border border-slate-200/70 shadow-2xs">
-                  <label htmlFor={`rating-${key}`} className="flex justify-between items-center gap-2 text-xs font-semibold text-slate-800">
-                    <span className="truncate">{label}</span>
-                    <span className="text-xs text-slate-400 shrink-0">{weight}% weight</span>
-                  </label>
-                  <select
-                    id={`rating-${key}`}
-                    value={criteria[key]}
-                    onChange={e => setCriteria(c => ({ ...c, [key]: Number(e.target.value) }))}
-                    className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#0A3824] ${criteria[key] < 3 ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-900'}`}
-                  >
-                    {[5, 4, 3, 2, 1].map(r => <option key={r} value={r}>{r} - {RATING_LABELS[r]}</option>)}
-                  </select>
-                  <p className="text-xs text-slate-400">{hint}</p>
+            {TRAINEE_EVALUATION_SECTIONS.map(section => (
+              <div key={section.id} className="space-y-2">
+                <h5 className="text-xs font-extrabold text-slate-800 uppercase">{section.id}. {section.title}</h5>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {section.criteria.map((criterion, i) => (
+                    <div key={criterion.id} className="space-y-1 p-3 bg-white rounded-xl border border-slate-200/70">
+                      <label htmlFor={`rating-${criterion.id}`} className="flex justify-between items-start gap-2 text-xs font-semibold text-slate-800">
+                        <span>{i + 1}. {criterion.text}</span>
+                        <span className="text-xs text-slate-400 shrink-0">{criterion.weight}%</span>
+                      </label>
+                      <select
+                        id={`rating-${criterion.id}`}
+                        value={ratings[criterion.id]}
+                        onChange={e => setRatings(r => ({ ...r, [criterion.id]: Number(e.target.value) }))}
+                        className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#0A3824] ${ratings[criterion.id] < 3 ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-900'}`}
+                      >
+                        {[5, 4, 3, 2, 1].map(r => <option key={r} value={r}>{r} - {RATING_LABELS[r]} ({traineePoints(criterion.weight, r)} / {criterion.weight})</option>)}
+                      </select>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
 
             {/* Composite Score Card */}
             <div className="p-3.5 rounded-xl bg-white border border-[#0A3824]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
               <div>
-                <span className="text-xs font-bold text-slate-800">Overall Calculated Competency Rating:</span>
-                <p className="text-xs text-slate-500">Auto-aggregated composite across all 5 dimensions</p>
+                <span className="text-xs font-bold text-slate-800">Total Rating:</span>
+                <p className="text-xs text-slate-500">Weighted total of all 15 criteria, out of 100%</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-black font-mono text-[#0A3824]">{computedTotalScore}%</span>
@@ -407,7 +448,7 @@ export default function SupervisorEvaluationsPage() {
           {/* Qualitative Feedback */}
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-slate-700">
-              Qualitative Feedback & Mentor Remarks {commentRequired && <span className="text-rose-500">*</span>}
+              Recommendations for the Trainee&apos;s Further Growth {commentRequired && <span className="text-rose-500">*</span>}
             </label>
             <p className={`text-xs ${commentRequired ? 'text-red-700 font-semibold' : 'text-slate-500'}`}>
               {commentRequired ? 'Required: at least one rating is below 3. Explain the low rating.' : 'Optional when every rating is 3 or higher. Required for any rating below 3.'}
@@ -422,6 +463,11 @@ export default function SupervisorEvaluationsPage() {
               aria-required={commentRequired}
             />
           </div>
+
+          <label className="flex items-start gap-2 text-xs text-slate-700">
+            <input type="checkbox" checked={certified} onChange={e => setCertified(e.target.checked)} className="mt-0.5" />
+            <span>Certified true and correct. This replaces the signature on the paper form; you cannot change the evaluation after you submit it.</span>
+          </label>
 
           {formError && <Alert type="error" message={formError} />}
         </div>

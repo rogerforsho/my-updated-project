@@ -7,10 +7,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { listStudentFeed, markNotificationRead, markAllNotificationsRead, archiveNotification, type MobileFeedItem } from '../../services/notifications';
 import SwipeToArchive from '../../components/SwipeToArchive';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type } from '../../theme';
+import { useNavigation } from '@react-navigation/native';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 export default function NotificationsScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const [feed, setFeed] = useState<MobileFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,7 +105,7 @@ export default function NotificationsScreen() {
   if (loading) {
     return (
       <View style={s.center}>
-        <ActivityIndicator size="large" color="#0A3824" />
+        <ActivityIndicator size="large" color={t.accent} />
       </View>
     );
   }
@@ -110,14 +115,17 @@ export default function NotificationsScreen() {
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + 8 }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <Text style={s.headerKicker}>Colegio de Montalban OJT</Text>
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ width: 44, height: 44, justifyContent: 'center' }}
+            accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={24} color={t.accent} />
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
             <Text style={s.title}>Notifications</Text>
           </View>
           {hasUnread && (
             <TouchableOpacity onPress={handleMarkAllRead} accessibilityRole="button" accessibilityLabel="Mark all as read" style={s.markAllBtn} activeOpacity={0.8}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Ionicons name="checkmark-done" size={14} color="#0A3824" />
+                <Ionicons name="checkmark-done" size={14} color={t.accent} />
                 <Text style={s.markAllText}>Mark all as read</Text>
               </View>
             </TouchableOpacity>
@@ -145,7 +153,7 @@ export default function NotificationsScreen() {
               <Ionicons
                 name="megaphone-outline"
                 size={13}
-                color={filter === 'announcements' ? '#E4DBC4' : '#37483C'}
+                color={filter === 'announcements' ? t.onAccent : t.muted}
               />
               <Text style={[s.filterText, filter === 'announcements' && s.filterTextActive]}>
                 Announcements
@@ -161,7 +169,7 @@ export default function NotificationsScreen() {
               <Ionicons
                 name="notifications-outline"
                 size={13}
-                color={filter === 'alerts' ? '#E4DBC4' : '#37483C'}
+                color={filter === 'alerts' ? t.onAccent : t.muted}
               />
               <Text style={[s.filterText, filter === 'alerts' && s.filterTextActive]}>
                 Alerts {unreadCount > 0 ? `(${unreadCount})` : ''}
@@ -173,7 +181,7 @@ export default function NotificationsScreen() {
 
       {!!error && (
         <View style={s.alertError}>
-          <Ionicons name="alert-circle" size={18} color="#991b1b" />
+          <Ionicons name="alert-circle" size={18} color={t.danger} />
           <Text style={s.alertErrorText}>{error}</Text>
           <TouchableOpacity
             onPress={() => setError('')}
@@ -181,7 +189,7 @@ export default function NotificationsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Dismiss error"
           >
-            <Ionicons name="close" size={16} color="#7f1d1d" />
+            <Ionicons name="close" size={16} color={t.danger} />
           </TouchableOpacity>
         </View>
       )}
@@ -191,13 +199,13 @@ export default function NotificationsScreen() {
         data={filteredFeed}
         keyExtractor={(item) => item.id}
         contentContainerStyle={s.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#0A3824']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[t.accent]} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color="#0A3824" style={{ marginVertical: 12 }} /> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={t.accent} style={{ marginVertical: 12 }} /> : null}
         ListEmptyComponent={
           <View style={s.emptyBox}>
-            <Ionicons name="notifications-off-outline" size={44} color="#879687" style={{ marginBottom: 8 }} />
+            <Ionicons name="notifications-off-outline" size={44} color={t.muted} style={{ marginBottom: 8 }} />
             <Text style={s.emptyTitle}>No notifications yet</Text>
             <Text style={s.emptySub}>
               You are all caught up with your OJT coordinator and supervisor updates.
@@ -221,7 +229,7 @@ export default function NotificationsScreen() {
                   <Ionicons
                     name={isAnnouncement ? 'megaphone' : 'notifications'}
                     size={14}
-                    color="#0A3824"
+                    color={t.accent}
                   />
                   <Text style={s.tagText}>
                     {isAnnouncement ? 'ANNOUNCEMENT' : 'DIRECT NOTICE'}
@@ -240,7 +248,7 @@ export default function NotificationsScreen() {
                       accessibilityLabel="Archive"
                       style={s.archiveBtn}
                     >
-                      <Ionicons name="archive-outline" size={18} color="#526257" />
+                      <Ionicons name="archive-outline" size={18} color={t.muted} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -257,34 +265,34 @@ export default function NotificationsScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
-  center: { flex: 1, backgroundColor: '#F4F6F2', alignItems: 'center', justifyContent: 'center' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
+  center: { flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' },
   header: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 14 },
-  headerKicker: type.kicker,
-  title: type.title,
-  subtitle: { fontSize: 12, color: '#526257', marginTop: 2 },
-  markAllBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(10,56,36,0.08)' },
-  markAllText: { fontSize: 11, fontWeight: '700', color: '#0A3824' },
+  headerKicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: t.muted, textTransform: 'uppercase' },
+  title: { fontSize: 28, fontWeight: '800', color: t.ink },
+  subtitle: { fontSize: 12, color: t.muted, marginTop: 2 },
+  markAllBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: t.tint },
+  markAllText: { fontSize: 11, fontWeight: '700', color: t.ink },
   filterRow: { flexDirection: 'row', gap: 8 },
-  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, backgroundColor: '#FFFEFB', borderWidth: 1.5, borderColor: '#DCE5DB' },
-  filterPillActive: { backgroundColor: '#0A3824', borderColor: '#0A3824' },
-  filterText: { fontSize: 12, fontWeight: '700', color: '#37483C' },
+  filterPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.line },
+  filterPillActive: { backgroundColor: t.accent, borderColor: t.accent },
+  filterText: { fontSize: 12, fontWeight: '700', color: t.text },
   filterTextActive: { color: '#ffffff' },
-  alertError: { marginHorizontal: 20, backgroundColor: '#fbf2f2', borderWidth: 1, borderColor: '#f1cdcd', borderRadius: 12, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  alertErrorText: { color: '#7f1d1d', fontSize: 13, fontWeight: '600', flex: 1 },
+  alertError: { marginHorizontal: 20, backgroundColor: t.dangerBg, borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  alertErrorText: { color: t.danger, fontSize: 13, fontWeight: '600', flex: 1 },
   listContent: { paddingHorizontal: 20, paddingBottom: 32, gap: 12 },
-  feedCard: { backgroundColor: '#FFFEFB', borderRadius: 18, borderWidth: 1, borderColor: '#DCE5DB', padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
-  feedCardUnread: { backgroundColor: '#F5F7F6', borderColor: '#0A3824' }, // opaque: SwipeToArchive's action layer sits behind the card
+  feedCard: { backgroundColor: t.surface, borderRadius: 18, borderWidth: 1, borderColor: t.line, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
+  feedCardUnread: { backgroundColor: t.bg, borderColor: t.accent }, // opaque: SwipeToArchive's action layer sits behind the card
   archiveBtn: { marginLeft: 10 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tagText: { fontSize: 11, fontWeight: '800', color: '#0A3824', letterSpacing: 0.5 },
+  tagText: { fontSize: 11, fontWeight: '800', color: t.ink, letterSpacing: 0.5 },
   unreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E4DBC4' },
-  dateText: { fontSize: 11, color: '#879687' },
-  feedTitle: { fontSize: 15, fontWeight: '800', color: '#092E1D', marginBottom: 4 },
-  feedMessage: { fontSize: 13, color: '#37483C', lineHeight: 18 },
+  dateText: { fontSize: 11, color: t.muted },
+  feedTitle: { fontSize: 15, fontWeight: '800', color: t.ink, marginBottom: 4 },
+  feedMessage: { fontSize: 13, color: t.text, lineHeight: 18 },
   emptyBox: { alignItems: 'center', paddingVertical: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#37483C' },
-  emptySub: { fontSize: 13, color: '#879687', textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: t.text },
+  emptySub: { fontSize: 13, color: t.muted, textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },
 });

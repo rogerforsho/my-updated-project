@@ -3,8 +3,15 @@
 import { getCoordinator } from '@/src/lib/actor';
 import { canManageDepartmentStudent, canManageDepartmentRecord } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
+import { getServiceClient } from '@/src/lib/supabase/service';
+import { enforcePlacementBasis, loadApprovedPlacementForm } from '@/src/lib/placement-basis';
 import { checkStudentGatewayStatus } from './reports';
-import { GATEWAY_DOCUMENT_SPECS, isBundleType, matchesDoc, practicumWindowError } from '@ojt/shared';
+import { checkClearanceStatus } from './certificates';
+
+// 'use server' files may only export async functions, so the page matches this prefix to offer the override prompt.
+const COMPLETION_BLOCKED = 'Completion requirements not met';
+import { GATEWAY_DOCUMENT_SPECS, getGatewayStatus, matchCompanies, matchSupervisors, normalizeCompanyName, placementDifferences, practicumWindowError } from '@ojt/shared';
+import type { PlacementDetails } from '@ojt/shared';
 import type { AppResult, DbStudentAssignment, AssignmentStatus, StudentStatus } from '@ojt/shared';
 
 export interface AssignmentInput {
@@ -14,6 +21,8 @@ export interface AssignmentInput {
   supervisor_id: string;
   start_date: string;
   end_date?: string;
+  /** Required when the company or Supervisor differs from the student's approved Placement Form. */
+  deviation_reason?: string;
 }
 
 export interface AssignmentDetail extends DbStudentAssignment {
@@ -147,6 +156,9 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
     .eq('branch_id', input.branch_id).eq('company_id', input.company_id).eq('status', 'active').maybeSingle();
   if (!branch) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Select an active branch of the selected HTE.' } };
 
+  const basis = await enforcePlacementBasis(supabase, user.id, input.student_id, input.company_id, input.supervisor_id, input.deviation_reason);
+  if (!basis.ok) return { data: null, error: basis.error };
+
   const { data, error } = await supabase
     .from('student_assignments')
     .insert({
@@ -180,7 +192,8 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
 
 export async function updateAssignmentStatus(
   assignment_id: string,
-  assignment_status: AssignmentStatus
+  assignment_status: AssignmentStatus,
+  override_reason?: string
 ): Promise<AppResult<null>> {
   if (!assignment_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Assignment ID is required.' } };
 
@@ -188,6 +201,23 @@ export async function updateAssignmentStatus(
   if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
   if (!await canManageDepartmentRecord(supabase, user.id, role, 'student_assignments', 'assignment_id', assignment_id))
     return { data: null, error: { code: 'FORBIDDEN', message: 'Assignment is outside your department.' } };
+
+  // Completing a placement follows the clearance gateway; a coordinator may override it with a recorded reason.
+  const missing: string[] = [];
+  const reason = override_reason?.trim() ?? '';
+  if (assignment_status === 'completed') {
+    const { data: row } = await supabase.from('student_assignments').select('student_id').eq('assignment_id', assignment_id).maybeSingle();
+    if (!row) return { data: null, error: { code: 'NOT_FOUND', message: 'Assignment not found.' } };
+    const clearance = await checkClearanceStatus(row.student_id);
+    if (clearance.error || !clearance.data) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not check completion requirements.' } };
+    const c = clearance.data;
+    if (!c.hours_met) missing.push(`Credited Hours ${c.completed_hours}/${c.required_hours}`);
+    if (!c.final_report_approved) missing.push('approved final report');
+    if (!c.hte_evaluation_submitted) missing.push('HTE evaluation');
+    if (!c.evaluation_passed) missing.push('passing final evaluation');
+    if (missing.length && reason.length < 10)
+      return { data: null, error: { code: 'VALIDATION_FAILURE', message: `${COMPLETION_BLOCKED}: ${missing.join(', ')}. Give an override reason (at least 10 characters) to complete anyway.` } };
+  }
 
   const { error } = await supabase
     .from('student_assignments')
@@ -201,9 +231,49 @@ export async function updateAssignmentStatus(
     action: `ASSIGNMENT_${assignment_status.toUpperCase()}`,
     entity_type: 'student_assignment',
     entity_id: assignment_id,
-    details: { status: assignment_status },
+    details: missing.length ? { status: assignment_status, override_reason: reason, unmet: missing } : { status: assignment_status },
   });
 
+  return { data: null, error: null };
+}
+
+/** Undo a Complete: the student gets their active placement back. Needs a recorded reason and is refused once a certificate exists. */
+export async function reopenAssignment(assignment_id: string, reason: string): Promise<AppResult<null>> {
+  if (!assignment_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Assignment ID is required.' } };
+  const why = reason?.trim() ?? '';
+  if (why.length < 10) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Give a reason of at least 10 characters.' } };
+
+  const { supabase, user, role, authorized } = await getCoordinator();
+  if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
+  if (!await canManageDepartmentRecord(supabase, user.id, role, 'student_assignments', 'assignment_id', assignment_id))
+    return { data: null, error: { code: 'FORBIDDEN', message: 'Assignment is outside your department.' } };
+
+  const { data: row } = await supabase.from('student_assignments').select('student_id, assignment_status').eq('assignment_id', assignment_id).maybeSingle();
+  if (!row) return { data: null, error: { code: 'NOT_FOUND', message: 'Assignment not found.' } };
+  if (row.assignment_status !== 'completed') return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Only a completed placement can be reopened.' } };
+
+  const { data: cert } = await supabase.from('certificates').select('certificate_id').eq('student_id', row.student_id).maybeSingle();
+  if (cert) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'A certificate was already issued, so this placement cannot be reopened.' } };
+
+  const { error } = await supabase.from('student_assignments').update({ assignment_status: 'active' }).eq('assignment_id', assignment_id);
+  // 23505 is the one-active-placement-per-student unique index.
+  if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: error.code === '23505' ? 'This student already has an active placement.' : 'Failed to reopen the assignment.' } };
+
+  await recordAuditEvent({
+    actor_user_id: user.id, action: 'ASSIGNMENT_REOPENED', entity_type: 'student_assignment', entity_id: assignment_id,
+    details: { status: 'active', reopened_from: 'completed', reason: why },
+  });
+
+  // Tell the student why attendance is open again; a failed notice must not undo the reopen.
+  const { data: student } = await supabase.from('students').select('user_id').eq('student_id', row.student_id).maybeSingle();
+  if (student?.user_id) {
+    await getServiceClient().from('notifications').insert({
+      receiver_user_id: student.user_id,
+      message: `Your OJT Coordinator reopened your placement, so you can log attendance again. Reason: ${why}`,
+      status: 'unread',
+      notification_date: new Date().toISOString(),
+    });
+  }
   return { data: null, error: null };
 }
 
@@ -249,12 +319,17 @@ export async function reassignStudent(
   new_company_id: string,
   new_branch_id: string,
   new_supervisor_id: string,
-  start_date: string
+  start_date: string,
+  deviation_reason?: string
 ): Promise<AppResult<DbStudentAssignment>> {
   const { supabase, user, role, authorized, scope } = await getCoordinator();
   if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
   if (!await canManageDepartmentStudent(supabase, user.id, role, student_id, 'student_id', scope))
     return { data: null, error: { code: 'FORBIDDEN', message: 'Student is outside your department.' } };
+
+  // Checked before the old assignment is closed, so a refusal leaves the student placed where they were.
+  const basis = await enforcePlacementBasis(supabase, user.id, student_id, new_company_id, new_supervisor_id, deviation_reason);
+  if (!basis.ok) return { data: null, error: basis.error };
 
   // 1. Mark current active assignment as 'reassigned'
   await supabase
@@ -336,15 +411,9 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
     .select('student_id, report_type')
     .eq('status', 'approved');
 
-  const studentApprovedSpecsMap = new Map<string, Set<string>>();
+  const approvedByStudent = new Map<string, Array<{ report_type: string }>>();
   (approvedReports ?? []).forEach(r => {
-    const set = studentApprovedSpecsMap.get(r.student_id) || new Set<string>();
-    for (const spec of GATEWAY_DOCUMENT_SPECS) {
-      if (isBundleType(r.report_type) || matchesDoc(r.report_type, spec.name)) {
-        set.add(spec.id);
-      }
-    }
-    studentApprovedSpecsMap.set(r.student_id, set);
+    approvedByStudent.set(r.student_id, [...(approvedByStudent.get(r.student_id) ?? []), r]);
   });
 
   interface AssignmentStudentRow {
@@ -357,9 +426,10 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
 
   const students: StudentAssignmentOption[] = (data ?? []).map((s: AssignmentStudentRow) => {
     const user = Array.isArray(s.users) ? s.users[0] : s.users;
-    const approvedSpecs = studentApprovedSpecsMap.get(s.student_id) || new Set<string>();
-    const isCleared = approvedSpecs.size === GATEWAY_DOCUMENT_SPECS.length;
-    const missing = GATEWAY_DOCUMENT_SPECS.filter(spec => !approvedSpecs.has(spec.id)).map(spec => spec.name);
+    // Same rule as the server-side placement check (getGatewayStatus), so a legacy-cleared student is not shown as incomplete.
+    const gateway = getGatewayStatus(approvedByStudent.get(s.student_id) ?? []);
+    const isCleared = gateway.isCleared;
+    const missing = gateway.missing;
 
     return {
       student_id: s.student_id,
@@ -368,7 +438,7 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
       course: s.course,
       status: s.status,
       is_gateway_cleared: isCleared,
-      gateway_approved_count: approvedSpecs.size,
+      gateway_approved_count: gateway.approvedCount,
       missing_gateway_documents: missing,
       has_active_assignment: assignedStudentIds.has(s.student_id),
     };
@@ -409,4 +479,46 @@ export async function listSupervisorsForCompany(
     }),
     error: null,
   };
+}
+
+export interface PlacementBasisView {
+  details: PlacementDetails | null;
+  /** Registered companies whose name equals the form's company name. */
+  companies: { company_id: string; company_name: string }[];
+  /** Supervisors of the chosen company that fit the form (several means the Coordinator chooses). */
+  supervisors: { supervisor_id: string; full_name: string; position: string; email: string }[];
+  /** Differences between the form and the chosen company and Supervisor; a reason is needed when not empty. */
+  differences: string[];
+}
+
+/** What the student declared on the approved Placement Form, and how the current choice compares. Read only. */
+export async function getPlacementBasis(student_id: string, company_id?: string, supervisor_id?: string): Promise<AppResult<PlacementBasisView>> {
+  const { supabase, user, role, authorized, scope } = await getCoordinator();
+  if (!authorized || !user) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
+  if (!await canManageDepartmentStudent(supabase, user.id, role, student_id, 'student_id', scope))
+    return { data: null, error: { code: 'FORBIDDEN', message: 'Student is outside your department.' } };
+  const { details, error } = await loadApprovedPlacementForm(supabase, student_id);
+  if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not load the Placement Form.' } };
+  const view: PlacementBasisView = { details, companies: [], supervisors: [], differences: [] };
+  if (!details) return { data: view, error: null };
+
+  const firstWord = normalizeCompanyName(details.company_name).split(' ')[0] ?? '';
+  const { data: companies } = firstWord
+    ? await supabase.from('companies').select('company_id, company_name').ilike('company_name', `%${firstWord.replace(/[%_,]/g, '')}%`).limit(50)
+    : { data: [] };
+  const ids = matchCompanies(details, companies ?? []);
+  view.companies = (companies ?? []).filter(c => ids.includes(c.company_id));
+  if (!company_id) return { data: view, error: null };
+
+  const { data: sups } = await supabase.from('supervisors').select('supervisor_id, position, users ( full_name, email )').eq('company_id', company_id);
+  type Row = { supervisor_id: string; position: string; users: { full_name: string; email: string } | { full_name: string; email: string }[] };
+  const rows = ((sups ?? []) as Row[]).map(s => {
+    const u = Array.isArray(s.users) ? s.users[0] : s.users;
+    return { supervisor_id: s.supervisor_id, position: s.position, full_name: u?.full_name ?? '', email: u?.email ?? '' };
+  });
+  view.supervisors = matchSupervisors(details, rows);
+  const { data: company } = await supabase.from('companies').select('company_name').eq('company_id', company_id).maybeSingle();
+  const chosen = rows.find(s => s.supervisor_id === supervisor_id);
+  if (company && chosen) view.differences = placementDifferences(details, { company_name: company.company_name, supervisor: chosen });
+  return { data: view, error: null };
 }

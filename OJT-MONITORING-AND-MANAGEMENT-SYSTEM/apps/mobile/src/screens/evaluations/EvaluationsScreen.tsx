@@ -5,8 +5,12 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { listOwnEvaluations, submitOwnEvaluationAppeal, type StudentEvaluationRecord } from '../../services/evaluations';
+import { useMemo } from 'react';
+import { useTheme, type Theme } from '../../themeContext';
 
 export default function EvaluationsScreen() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [records, setRecords] = useState<StudentEvaluationRecord[]>([]);
   const [completion, setCompletion] = useState<{ final_grade: number; recorded_at: string; finalized_at: string | null; certificate_status: 'active' | 'revoked' | null } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,13 +50,13 @@ export default function EvaluationsScreen() {
     await load();
   }
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#0A3824" /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={t.accent} /></View>;
 
   return (
     <View style={s.root}>
       <ScrollView
         contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={['#0A3824']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[t.accent]} />}
       >
         <Text style={s.kicker}>COLEGIO DE MONTALBAN OJT</Text>
         <Text style={s.title}>Evaluation results</Text>
@@ -67,7 +71,7 @@ export default function EvaluationsScreen() {
           </View>
         )}
         {records.length === 0 ? (
-          <View style={s.empty}><Ionicons name="star-outline" size={28} color="#728176" /><Text style={s.emptyText}>No evaluation has been submitted yet.</Text></View>
+          <View style={s.empty}><Ionicons name="star-outline" size={28} color={t.muted} /><Text style={s.emptyText}>No evaluation has been submitted yet.</Text></View>
         ) : records.map(record => {
           const appeal = record.appeal;
           const isOpen = activeId === record.evaluation_id;
@@ -127,42 +131,42 @@ export default function EvaluationsScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4F6F2' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: t.bg },
   content: { padding: 20, paddingBottom: 36, gap: 14 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F6F2' },
-  kicker: { color: '#65806D', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { color: '#102A1D', fontSize: 25, fontWeight: '800', marginTop: -7 },
-  subtitle: { color: '#66746A', fontSize: 13, lineHeight: 19, marginTop: -8, marginBottom: 3 },
-  error: { color: '#9B2525', backgroundColor: '#FDECEC', borderRadius: 10, padding: 12, fontSize: 13 },
-  success: { color: '#145D38', backgroundColor: '#E8F6EC', borderRadius: 10, padding: 12, fontSize: 13 },
-  completionCard: { backgroundColor: '#EAF4EC', borderWidth: 1, borderColor: '#B8D7C0', borderRadius: 16, padding: 16, gap: 5 },
-  completionTitle: { color: '#173B29', fontSize: 12, fontWeight: '800' },
-  completionGrade: { color: '#0A3824', fontSize: 28, fontWeight: '900' },
-  completionNote: { color: '#56685A', fontSize: 11 },
-  empty: { alignItems: 'center', padding: 30, backgroundColor: '#FFFEFB', borderRadius: 16, gap: 8 },
-  emptyText: { color: '#5E6B61', fontSize: 13 },
-  card: { backgroundColor: '#FFFEFB', borderRadius: 16, borderWidth: 1, borderColor: '#DCE5DB', padding: 16, gap: 11 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg },
+  kicker: { color: t.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { color: t.ink, fontSize: 25, fontWeight: '800', marginTop: -7 },
+  subtitle: { color: t.muted, fontSize: 13, lineHeight: 19, marginTop: -8, marginBottom: 3 },
+  error: { color: t.danger, backgroundColor: t.dangerBg, borderRadius: 10, padding: 12, fontSize: 13 },
+  success: { color: t.okFg, backgroundColor: t.okBg, borderRadius: 10, padding: 12, fontSize: 13 },
+  completionCard: { backgroundColor: t.okBg, borderWidth: 1, borderColor: t.okFg, borderRadius: 16, padding: 16, gap: 5 },
+  completionTitle: { color: t.ink, fontSize: 12, fontWeight: '800' },
+  completionGrade: { color: t.ink, fontSize: 28, fontWeight: '900' },
+  completionNote: { color: t.muted, fontSize: 11 },
+  empty: { alignItems: 'center', padding: 30, backgroundColor: t.surface, borderRadius: 16, gap: 8 },
+  emptyText: { color: t.muted, fontSize: 13 },
+  card: { backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.line, padding: 16, gap: 11 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stage: { color: '#173B29', fontWeight: '800', fontSize: 15 },
-  date: { color: '#7B877E', fontSize: 11, marginTop: 3 },
-  score: { color: '#0A3824', fontWeight: '900', fontSize: 23 },
-  adjusted: { color: '#16603A', fontSize: 12, fontWeight: '700' },
-  feedback: { color: '#435248', fontSize: 13, lineHeight: 19 },
-  appealBox: { backgroundColor: '#EDF2EB', borderRadius: 10, padding: 12, gap: 6 },
-  appealStatus: { color: '#173B29', fontWeight: '800', fontSize: 12 },
-  appealText: { color: '#4D5B51', fontSize: 12, lineHeight: 17 },
-  pending: { color: '#80601B', fontSize: 11, fontWeight: '600' },
-  appealButton: { alignSelf: 'flex-start', borderWidth: 1, borderColor: '#0A3824', borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 },
-  appealButtonText: { color: '#0A3824', fontWeight: '800', fontSize: 12 },
+  stage: { color: t.ink, fontWeight: '800', fontSize: 15 },
+  date: { color: t.muted, fontSize: 11, marginTop: 3 },
+  score: { color: t.ink, fontWeight: '900', fontSize: 23 },
+  adjusted: { color: t.okFg, fontSize: 12, fontWeight: '700' },
+  feedback: { color: t.text, fontSize: 13, lineHeight: 19 },
+  appealBox: { backgroundColor: t.tint, borderRadius: 10, padding: 12, gap: 6 },
+  appealStatus: { color: t.ink, fontWeight: '800', fontSize: 12 },
+  appealText: { color: t.muted, fontSize: 12, lineHeight: 17 },
+  pending: { color: t.warnFg, fontSize: 11, fontWeight: '600' },
+  appealButton: { alignSelf: 'flex-start', borderWidth: 1, borderColor: t.accent, borderRadius: 9, paddingHorizontal: 13, paddingVertical: 9 },
+  appealButtonText: { color: t.ink, fontWeight: '800', fontSize: 12 },
   form: { gap: 9, paddingTop: 5 },
-  label: { color: '#435248', fontSize: 12, fontWeight: '700' },
-  input: { minHeight: 92, borderWidth: 1, borderColor: '#DCE5DB', borderRadius: 10, padding: 11, color: '#18271D', backgroundColor: '#FFFEFB', fontSize: 13 },
+  label: { color: t.text, fontSize: 12, fontWeight: '700' },
+  input: { minHeight: 92, borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 11, color: t.text, backgroundColor: t.surface, fontSize: 13 },
   details: { minHeight: 68 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
   cancelButton: { paddingHorizontal: 12, paddingVertical: 10 },
-  cancelText: { color: '#58675D', fontWeight: '700', fontSize: 12 },
-  submitButton: { minWidth: 112, backgroundColor: '#0A3824', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 9 },
+  cancelText: { color: t.muted, fontWeight: '700', fontSize: 12 },
+  submitButton: { minWidth: 112, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 9 },
   submitText: { color: '#fff', fontWeight: '800', fontSize: 12 },
   disabled: { opacity: 0.6 },
 });

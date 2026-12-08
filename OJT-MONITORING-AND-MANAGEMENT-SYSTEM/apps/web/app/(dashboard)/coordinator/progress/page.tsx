@@ -66,7 +66,7 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
               })}
             </div>
           </details>
-          <Badge variant="outline" className="px-3.5 py-1.5 text-sm font-semibold bg-emerald-50 text-[#0A3824] border-emerald-200">
+          <Badge variant="outline" className="px-3.5 py-1.5 text-sm font-semibold bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
             {total} Total Trainees
           </Badge>
         </div>
@@ -112,7 +112,7 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
               href={href}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
                 isSelected
-                  ? 'bg-[#092E1D] text-[var(--cdm-sand)] font-semibold shadow-sm'
+                  ? 'bg-[var(--cdm-green)] text-[var(--cdm-sand)] font-semibold shadow-sm'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -179,7 +179,7 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${
                                 isDone
-                                  ? 'bg-emerald-500'
+                                  ? 'bg-[var(--cdm-green-light)]'
                                   : s.percentage >= 75
                                   ? 'bg-[var(--cdm-green)]'
                                   : s.percentage >= 25
@@ -196,9 +196,9 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
                           <Badge
                             className={
                               isDone
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold'
+                                ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-xs font-semibold'
                                 : s.percentage >= 75
-                                ? 'bg-emerald-50 text-[#0A3824] border-emerald-200 text-xs font-semibold'
+                                ? 'bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] text-xs font-semibold'
                                 : s.percentage >= 25
                                 ? 'bg-amber-50 text-amber-700 border-amber-200 text-xs font-semibold'
                                 : 'bg-slate-100 text-slate-600 border-slate-200 text-xs font-semibold'

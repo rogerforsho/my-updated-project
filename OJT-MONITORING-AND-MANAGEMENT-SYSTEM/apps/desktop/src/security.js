@@ -26,6 +26,14 @@ function createDesktopSecurity(getWindow, targetUrl, loaderPath, disk = fs) {
       try { const parsed = new URL(url); return parsed.origin === target.origin && ['https:', 'http:'].includes(parsed.protocol); }
       catch { return false; }
     },
+    // Camera and microphone (Video Calls, ADR 0014) only for the portal's own origin. Every other permission keeps
+    // Electron's existing behaviour so nothing else in the portal changes.
+    allowPermission(permission, requestingUrl, details = {}) {
+      if (permission !== 'media') return true;
+      try { if (new URL(requestingUrl).origin !== target.origin) return false; } catch { return false; }
+      const types = details.mediaTypes ?? (details.mediaType ? [details.mediaType] : []);
+      return types.length > 0 && types.every((type) => type === 'audio' || type === 'video');
+    },
     clearFolder() { selectedFolder = null; },
     selectFolder(event, folder) {
       assertTrusted(event);

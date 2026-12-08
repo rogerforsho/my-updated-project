@@ -8,7 +8,9 @@ import Input from '@/src/components/ui/Input';
 import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
+import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
+import { outOfRangePage } from '@/src/lib/paging';
 import { RowMenu } from '@/src/components/ui/RowMenu';
 import { Trash2, AlertTriangle, RotateCcw, Search, Filter, Building2 } from '@/src/components/ui/Icons';
 import {
@@ -42,6 +44,7 @@ const EMPTY_FORM: CompanyInput = {
 };
 
 export default function CoordinatorCompaniesPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [companies, setCompanies] = useState<CompanyWithSupervisors[]>([]);
   const [total, setTotal] = useState(0);
   const [departments, setDepartments] = useState<string[]>([]);
@@ -78,8 +81,11 @@ export default function CoordinatorCompaniesPage() {
     setLoading(true);
     setError('');
     const result = await listCompanies(p, pageSize, { search: debouncedSearch, status: statusFilter });
+    if (result.error) { setLoading(false); setError(result.error.message); return; }
+    // Acting on the last row of the last page leaves it empty: step back and let the page effect reload.
+    const back = outOfRangePage(p, pageSize, result.data!.total);
+    if (back) { setPage(back); return; }
     setLoading(false);
-    if (result.error) { setError(result.error.message); return; }
     setCompanies(result.data!.companies);
     setTotal(result.data!.total);
     setDepartments(result.data!.departments);
@@ -90,20 +96,7 @@ export default function CoordinatorCompaniesPage() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchData = async () => {
-      if (isMounted) {
-        await load(page);
-      }
-    };
-
-    fetchData();
-    return () => {
-      isMounted = false;
-    };
-  }, [page, load]);
+  useEffect(() => { load(page); }, [page, load]);
 
   function openCreate() {
     setEditing(null);
@@ -147,6 +140,11 @@ export default function CoordinatorCompaniesPage() {
   async function handleToggleStatus(company: CompanyWithSupervisors) {
     setSuccessMessage('');
     const next = company.status === 'active' ? 'inactive' : 'active';
+    if (next === 'inactive' && !await confirm({
+      title: `Deactivate ${company.company_name}?`,
+      message: 'It can no longer be chosen for new placements until it is activated again. Existing placements are not changed.',
+      confirmLabel: 'Deactivate', destructive: true,
+    })) return;
     const result = await setCompanyStatus(company.company_id, next);
     if (result.error) { setError(result.error.message); return; }
     setSuccessMessage(`Company status updated to ${next}.`);
@@ -172,10 +170,11 @@ export default function CoordinatorCompaniesPage() {
 
   const filteredCompanies = companies;
 
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
+      {confirmDialog}
       <CoordinatorSectionNav section="partners" />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -227,7 +226,7 @@ export default function CoordinatorCompaniesPage() {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search companies by name, contact, email..."
-              className="w-full pl-9 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-all text-slate-800 placeholder:text-slate-400 shadow-2xs"
+              className="w-full pl-9 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)] focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] transition-all text-slate-800 placeholder:text-slate-400 shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -278,7 +277,7 @@ export default function CoordinatorCompaniesPage() {
               <button
                 type="button"
                 onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
-                className="mt-3 text-xs text-emerald-700 hover:text-emerald-800 font-semibold underline cursor-pointer"
+                className="mt-3 text-xs text-[var(--cdm-green)] hover:text-[var(--cdm-green)] font-semibold underline cursor-pointer"
               >
                 Clear search & filters
               </button>
@@ -315,7 +314,7 @@ export default function CoordinatorCompaniesPage() {
                 {filteredCompanies.map(c => (
                   <tr
                     key={c.company_id}
-                    className="hover:bg-emerald-50/35 transition-colors duration-150"
+                    className="hover:bg-[var(--cdm-green-light)] transition-colors duration-150"
                   >
                     {/* Company Column with generous right padding */}
                     <td className="pl-5 pr-8 py-3.5 max-w-[280px]">
@@ -359,7 +358,7 @@ export default function CoordinatorCompaniesPage() {
                     {/* Workplace GPS with fallback */}
                     <td className="px-3.5 py-3.5 whitespace-nowrap">
                       {c.geofence_enabled && c.latitude != null && c.longitude != null ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                           {c.geofence_radius_meters ?? 50}m
                         </span>
                       ) : (
@@ -370,7 +369,7 @@ export default function CoordinatorCompaniesPage() {
                     {/* Supervisors with explicit count or dash */}
                     <td className="px-3 py-3.5 text-center whitespace-nowrap">
                       {c.supervisors && c.supervisors.length > 0 ? (
-                        <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                        <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-md bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
                           {c.supervisors.length} assigned
                         </span>
                       ) : (
@@ -437,7 +436,7 @@ export default function CoordinatorCompaniesPage() {
                 type="checkbox"
                 checked={form.geofence_enabled || false}
                 onChange={e => setForm(f => ({ ...f, geofence_enabled: e.target.checked }))}
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)] w-4 h-4"
               />
               <span className="text-sm font-semibold text-slate-800">Enable Workplace GPS Verification for Trainee Attendance</span>
             </label>

@@ -5,7 +5,10 @@ import { getTrustedActor } from '@/src/lib/trusted-actor';
 import { canManageDepartmentRecord, canManageDepartmentStudent, departmentScope, restrictDepartment } from '@/src/lib/department-scope';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { listSupervisedTrainees } from '@/src/services/supervisorTrainees';
-import type { AppResult, DbEvaluation, DbEvaluationAppeal, EvaluationAppealStatus } from '@ojt/shared';
+import {
+  isValidTraineeRatings, scoreTraineeEvaluation, traineePoints, TRAINEE_CRITERIA, TRAINEE_DIVISION_MAX,
+  type AppResult, type DbEvaluation, type DbEvaluationAppeal, type EvaluationAppealStatus, type TraineeRatings,
+} from '@ojt/shared';
 
 type EvaluationWithAppeal = DbEvaluation & {
   original_performance_score?: number | null;
@@ -20,25 +23,16 @@ export interface EvaluationWithStudent extends DbEvaluation {
   };
 }
 
-// Supervisor input: each criterion is rated 1-5. Stored as weighted points (out of the weight) so the 100-point grade stays.
-export interface EvaluationRubricCriteria {
-  technical_competence: number; // 1-5, weight 25
-  productivity_dependability: number; // 1-5, weight 20
-  attendance_punctuality: number; // 1-5, weight 20
-  communication_skills: number; // 1-5, weight 15
-  work_ethics_professionalism: number; // 1-5, weight 20
-}
-
-const RUBRIC_WEIGHTS: Record<keyof EvaluationRubricCriteria, number> = {
-  technical_competence: 25, productivity_dependability: 20, attendance_punctuality: 20,
-  communication_skills: 15, work_ethics_professionalism: 20,
-};
-
+// Supervisor input: the 15 criteria of the Evaluation Form for Practicum Trainees (shared/traineeEvaluation.ts),
+// each rated 1-5. Stored as weighted points per criterion so the 100-point grade stays.
 export interface EvaluationInput {
   student_id: string;
-  performance_score: number | null;
+  division_assigned: string;
+  field_of_training: string;
+  /** Recommendations for the Trainee's Further Growth. */
   feedback: string;
-  criteria?: EvaluationRubricCriteria;
+  ratings: TraineeRatings;
+  certified: boolean;
 }
 
 export async function listEvaluationsForSupervisor(
@@ -80,12 +74,18 @@ export async function listEvaluationsForSupervisor(
 
 export async function createEvaluation(input: EvaluationInput): Promise<AppResult<null>> {
   if (!input.student_id) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Student is required.' } };
-  const keys = Object.keys(RUBRIC_WEIGHTS) as (keyof EvaluationRubricCriteria)[];
-  const ratings = keys.map(key => input.criteria?.[key]);
-  if (ratings.some(value => !Number.isInteger(value) || value! < 1 || value! > 5))
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Rate every criterion from 1 to 5.' } };
-  if (ratings.some(value => value! < 3) && !input.feedback?.trim())
+  const division = input.division_assigned?.trim() ?? '';
+  const field = input.field_of_training?.trim() ?? '';
+  if (!division || division.length > TRAINEE_DIVISION_MAX)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: `Enter the division assigned (up to ${TRAINEE_DIVISION_MAX} characters).` } };
+  if (!field || field.length > TRAINEE_DIVISION_MAX)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: `Enter the field of training given (up to ${TRAINEE_DIVISION_MAX} characters).` } };
+  if (!isValidTraineeRatings(input.ratings))
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Rate all 15 criteria from 1 to 5.' } };
+  if (Object.values(input.ratings).some(value => value < 3) && !input.feedback?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'A comment is required when any rating is below 3.' } };
+  if (input.certified !== true)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Confirm that your answers are true and correct.' } };
 
   const { supabase, user, profile } = await getTrustedActor();
   if (!user || profile?.role !== 'Supervisor' || profile?.account_status !== 'active')
@@ -117,8 +117,8 @@ export async function createEvaluation(input: EvaluationInput): Promise<AppResul
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: `This trainee has completed ${trainee.completed_hours} of ${trainee.required_hours} hours (${left} left). Evaluate them once the required hours are finished.` } };
   }
 
-  const points = Object.fromEntries(keys.map(key => [key, (RUBRIC_WEIGHTS[key] * input.criteria![key]) / 5]));
-  const computedScore = Object.values(points).reduce((sum, value) => sum + value, 0);
+  const points = Object.fromEntries(TRAINEE_CRITERIA.map(({ id, weight }) => [id, traineePoints(weight, input.ratings[id])]));
+  const computedScore = scoreTraineeEvaluation(input.ratings);
 
   const { data: evalRecord, error } = await supabase.from('evaluations').insert({
     student_id: input.student_id,
@@ -126,6 +126,8 @@ export async function createEvaluation(input: EvaluationInput): Promise<AppResul
     evaluation_type: evalType,
     performance_score: computedScore,
     rubric_scores: points,
+    division_assigned: division,
+    field_of_training: field,
     feedback: input.feedback?.trim() ?? '',
     evaluation_date: new Date().toISOString().slice(0, 10),
   }).select('evaluation_id').single();
@@ -139,7 +141,7 @@ export async function createEvaluation(input: EvaluationInput): Promise<AppResul
     action: 'EVALUATION_SUBMITTED',
     entity_type: 'evaluation',
     entity_id: evalRecord.evaluation_id,
-    details: { student_id: input.student_id, evaluation_type: evalType, score: computedScore, criteria: input.criteria },
+    details: { student_id: input.student_id, evaluation_type: evalType, score: computedScore, ratings: input.ratings },
   });
 
   return { data: null, error: null };
@@ -293,7 +295,7 @@ export async function listEvaluationAppeals(): Promise<AppResult<EvaluationAppea
   return { data: (data ?? []) as EvaluationAppealForCoordinator[], error: null };
 }
 
-export type SubmittedEvaluationForCoordinator = Pick<DbEvaluation, 'evaluation_id' | 'evaluation_type' | 'performance_score' | 'feedback' | 'evaluation_date'> & {
+export type SubmittedEvaluationForCoordinator = Pick<DbEvaluation, 'evaluation_id' | 'evaluation_type' | 'performance_score' | 'feedback' | 'evaluation_date' | 'rubric_scores'> & {
   students: { student_number: string; course: string; users: { full_name: string } };
   supervisors: { users: { full_name: string } } | null;
 };
@@ -309,7 +311,7 @@ export async function listSubmittedEvaluations(): Promise<AppResult<SubmittedEva
   const ids = (students ?? []).map(row => row.student_id);
   if (!ids.length) return { data: [], error: null };
   const { data, error } = await supabase.from('evaluations')
-    .select('evaluation_id, evaluation_type, performance_score, feedback, evaluation_date, students!inner(student_number, course, users!inner(full_name)), supervisors(users(full_name))')
+    .select('evaluation_id, evaluation_type, performance_score, feedback, evaluation_date, rubric_scores, students!inner(student_number, course, users!inner(full_name)), supervisors(users(full_name))')
     .in('student_id', ids).order('evaluation_date', { ascending: false });
   if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load evaluations.' } };
   return { data: (data ?? []) as unknown as SubmittedEvaluationForCoordinator[], error: null };
@@ -375,6 +377,8 @@ export async function listAssignedStudents(): Promise<AppResult<{ student_id: st
 export interface EvaluationCandidate {
   student_id: string; full_name: string; student_number: string; course: string;
   completed_hours: number; required_hours: number; already_evaluated: boolean;
+  /** Read-only Part I details of the form. */
+  company_name: string; start_date: string; end_date: string | null;
 }
 
 /** Active trainees with their hours, so the form can disable anyone who has not finished or was already evaluated. */
@@ -387,6 +391,7 @@ export async function listAssignedStudentsForEvaluation(): Promise<AppResult<Eva
     data: trainees.data!.filter(t => t.placement.assignment_status === 'active').map(t => ({
       student_id: t.student_id, full_name: t.full_name, student_number: t.student_number, course: t.course,
       completed_hours: t.completed_hours, required_hours: t.required_hours, already_evaluated: done.has(t.student_id),
+      company_name: t.placement.company_name, start_date: t.placement.start_date, end_date: t.placement.end_date,
     })),
     error: null,
   };

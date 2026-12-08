@@ -7,10 +7,10 @@
       "ios",
       "android"
     ],
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ph.edu.cdm.ojtmonitoring",
@@ -64,6 +64,14 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Colegio de Montalban OJT System requires your location to verify workplace presence when clocking in or out."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Colegio de Montalban OJT System lets you choose a profile photo from your library.",
+          "cameraPermission": "Colegio de Montalban OJT System lets you take a profile photo.",
+          "microphonePermission": false
         }
       ],
       [

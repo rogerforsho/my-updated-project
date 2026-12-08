@@ -32,6 +32,10 @@ _Avoid_: Approved user (approval may refer to an individual request or record)
 A school account responsible for academic OJT workflows within its granted department scope.
 _Avoid_: OJT Staff, Program Head
 
+**OJT Advisor**:
+A faculty account in charge of assigned students (advisees). It monitors their pre-deployment documents, Credited Hours and attendance, leaves document feedback, and messages them; it cannot approve documents or attendance (ADR 0013). A student has one active advisor, assigned by an OJT Coordinator.
+_Avoid_: Adviser, Program Head, Supervisor (the Supervisor is the company-side mentor)
+
 **Program Access**:
 What the Super Admin grants an OJT Coordinator inside a department: the whole department (ICS or IBE), or only some of its programs (e.g. BSIT). A program-only Coordinator sees, notifies and sends to those programs' students only; the department group chat and the department's non-working days stay shared by the whole department.
 _Avoid_: Sub-department, track
@@ -65,8 +69,8 @@ A review of a student's registration that determines whether their system accoun
 _Avoid_: OJT requirements review
 
 **Pre-deployment Requirements**:
-The four documents an active student needs approved before proposing a schedule or being placed: Parent/Guardian Consent Waiver (notarized), Medical Certificate, Pre-OJT Orientation Certificate and Endorsement Letter. The student submits them as ONE PDF file (max 25 MB) and the OJT Coordinator makes one decision on it; a student with the four separate documents already approved stays cleared. Students already placed with an active assignment are exempt from documents added later.
-_Avoid_: Student account registration (when referring to pre-deployment submissions); Gateway credentials; MOA (out of scope)
+The four documents an active student needs approved, in order, before proposing a schedule or being placed: Resume, Placement Form, Endorsement Letter, and Consent and Waiver (ADR 0012). The app builds the Resume, and unsigned drafts of the Endorsement Letter and the waiver; the student has the printed forms signed and uploads them as PDF. The OJT Coordinator approves or rejects each one, and a later step unlocks only after the earlier one is approved. A student with an approved combined file or the four legacy documents (consent, medical, orientation, endorsement) stays cleared. Students already placed with an active assignment are exempt.
+_Avoid_: Student account registration (when referring to pre-deployment submissions); Gateway credentials; MOA (out of scope); Medical Certificate and Orientation Certificate as requirements (legacy only)
 
 **Weekly Journal**:
 The only routine journal a student submits, as a PDF (max 3 MB). The HTE Supervisor approves it or returns it with a comment.
@@ -99,6 +103,14 @@ _Avoid_: OJT Staff–Supervisor pair
 **Conversation**:
 The single ongoing private message thread shared by one eligible OJT Coordinator–Supervisor pair. It remains available as read-only history while the pair has no active matching placement.
 _Avoid_: Trainee-specific chat
+
+**Video Call**:
+A live one-to-one audio and video session between the two members of an Eligible OJT Coordinator–Supervisor Pair, started from their Conversation. It is never recorded, and Students, OJT Advisors and Super Admins cannot take part.
+_Avoid_: Meeting, conference, consultation
+
+**Profile Photo**:
+An optional picture a person sets for their own account and that appears next to their name in chats and Video Calls. It is visible only to the people that person is linked to in the system (their Conversation counterpart, advisees and Advisor, linked Supervisor and Coordinator, and members of the same department group chat); to everyone else the person shows as a coloured initial. It is never required.
+_Avoid_: Avatar, display picture, ID photo (the ID card upload for pre-deployment is a different document)
 
 **Collapsed Group**:
 A titled group of related records on an OJT Coordinator screen that can be folded down to its header and expanded again. Folding only hides the records from view; it never removes or changes them.

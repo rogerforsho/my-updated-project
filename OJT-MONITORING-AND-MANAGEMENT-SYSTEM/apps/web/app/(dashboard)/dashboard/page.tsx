@@ -15,6 +15,7 @@ export default async function DashboardPage() {
   const user = await getAuthUser();
   if (!user) redirect('/auth/sign-in');
   if (user.role === 'Admin') redirect('/admin');
+  if (user.role === 'Advisor') redirect('/advisor');
 
   const supabase = await createClient();
 

@@ -1,9 +1,7 @@
 import { redirect } from 'next/navigation';
-import ChatWorkspace from '@/src/components/chat/ChatWorkspace';
-import { getTrustedActor } from '@/src/lib/trusted-actor';
 
-export default async function CoordinatorMessagesPage() {
-  const { user, profile } = await getTrustedActor();
-  if (!user || profile?.role !== 'Coordinator') redirect('/dashboard?reason=unauthorized');
-  return <ChatWorkspace userId={user.id} role="Coordinator" />;
+/** Old Messages URL (also used by notification links): now part of Chat. Keeps ?conversation=. */
+export default async function CoordinatorMessagesPage({ searchParams }: { searchParams: Promise<{ conversation?: string }> }) {
+  const { conversation } = await searchParams;
+  redirect(conversation ? `/coordinator/chat?conversation=${encodeURIComponent(conversation)}` : '/coordinator/chat');
 }

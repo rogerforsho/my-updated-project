@@ -34,10 +34,10 @@ export default function CoordinatorHteEvaluationsPage() {
   }, [rows]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl mx-auto page-fade-in">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto page-fade-in">
       <CoordinatorSectionNav section="evaluations" />
       <div>
-        <p className="text-xs font-black st text-emerald-800">Partner quality</p>
+        <p className="text-xs font-black st text-[var(--cdm-green)]">Partner quality</p>
         <h1 className="text-2xl font-bold text-slate-900">HTE feedback</h1>
         <p className="text-sm text-slate-500 mt-1">
           What students said about their Host Training Establishment after completing OJT. Supervisors cannot see these answers.
@@ -53,7 +53,7 @@ export default function CoordinatorHteEvaluationsPage() {
               <h2 className="font-bold text-slate-900">{company.name}</h2>
               <p className="text-xs text-slate-500">{company.items.length} response{company.items.length === 1 ? '' : 's'}</p>
             </div>
-            <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200">{average(company.items.map(i => Number(i.total_score))).toFixed(1)} / 100</Badge>
+            <Badge className="bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] text-[var(--cdm-green)] border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">{average(company.items.map(i => Number(i.total_score))).toFixed(1)} / 100</Badge>
           </div>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {HTE_EVALUATION_SECTIONS.map(section => (
@@ -64,7 +64,7 @@ export default function CoordinatorHteEvaluationsPage() {
             ))}
           </dl>
           <details className="text-sm">
-            <summary className="cursor-pointer text-xs font-semibold text-emerald-800">Show individual responses</summary>
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--cdm-green)]">Show individual responses</summary>
             <div className="mt-3 space-y-3">
               {company.items.map(item => (
                 <div key={item.hte_evaluation_id} className="rounded-xl border border-slate-200 p-3 space-y-1">
@@ -78,6 +78,7 @@ export default function CoordinatorHteEvaluationsPage() {
                     Ratings (1-{HTE_RATING_MAX}): {HTE_EVALUATION_SECTIONS.flatMap(s => s.criteria).map(c => `${c.id}:${item.ratings[c.id] ?? '-'}`).join('  ')}
                   </p>
                   <p className="rounded-lg bg-slate-50 p-2 text-slate-700">{item.comments || 'No comments.'}</p>
+                  <a href={`/api/evaluations/${item.hte_evaluation_id}/pdf?type=hte`} download className="inline-block text-xs font-semibold text-[var(--cdm-green)] underline">Download form (PDF)</a>
                 </div>
               ))}
             </div>

@@ -4,14 +4,16 @@ This lists what the code actually contains. Sources: `docs/system-overview.md`, 
 
 Clients: Expo mobile app (students only), Next.js web portal (staff), a desktop wrapper that reuses the portal, and Supabase (Postgres, Auth, private Storage, RLS). Scope is 4th-year ICS and IBE students of Colegio de Montalban.
 
-There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. There is no Program Head or OJT Staff role (older `program-head` routes and migrations are historical).
+There are five roles: OJT Student, OJT Advisor, Supervisor, OJT Coordinator, Super Admin (ADR 0013 added Advisor). There is no Program Head or OJT Staff role (older `program-head` routes and migrations are historical).
 
 ## 1. Super Admin (web)
 
 - Admin console: user/account management, OJT Coordinator invitations (one or more department scopes), announcements, audit-log viewer.
-- Coordinator accounts are created by email invite (`inviteUserByEmail`), not a temp password; a failed setup rolls the invited user back.
+- Coordinator and Advisor accounts are created by email invite (`inviteUserByEmail`), not a temp password; a failed setup rolls the invited user back.
 - Admin actions require an active Admin account and MFA level `aal2` (`AdminMfaGate`); MFA enrollment is explicit and resumable.
+- An Advisor with active advisees cannot be deactivated.
 - No access to chat content or routine academic records (matches `AGENTS.md`; chat RLS allows only the two participants).
+- Can remove an inappropriate Profile Photo of any account (audited); has no way to browse photos.
 
 ## 2. OJT Coordinator (web, limited to granted ICS/IBE departments)
 
@@ -32,8 +34,9 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - Registers with program details, privacy consent, and front/back ID images; waits for Coordinator approval; can resubmit; password recovery through the server.
 - Selects an existing company or requests a new one (modal); proposes a schedule.
 - **Attendance:** time-in/time-out with GPS and a selfie (native face detection, needs an Expo development build); out-of-bounds entries are flagged; a note can be added; offline queue with auto-sync, and synced items are marked pending verification; server receipt time is stored separately from device time; future-dated and out-of-assignment credit is blocked; lunch overlap handling; forgotten time-out is closed server-side and held for review.
-- **Reports:** Pre-deployment Requirements, Weekly Journals, Incident Report and Final Report, PDF only (validated), each labelled with its reviewer (HTE Supervisor or OJT Coordinator). After Required Hours are complete, one tap merges all approved Weekly Journals into one PDF for the OJT Coordinator.
-- **HTE Evaluation:** a tab that unlocks after Required Hours; the student rates their Host Training Establishment (ICS form, 11 criteria) once. Only the OJT Coordinator can read it.
+- **Pre-deployment Requirements (ADR 0012, in progress):** four ordered steps (Resume built in the app, Placement Form, Endorsement Letter, Consent and Waiver), each approved by the OJT Coordinator before the next unlocks. Until the build ships, the combined-file flow below still applies.
+- **Reports:** Pre-deployment Requirements (combined file, being replaced), Weekly Journals, Incident Report and Final Report, PDF only (validated), each labelled with its reviewer (HTE Supervisor or OJT Coordinator). After Required Hours are complete, one tap merges all approved Weekly Journals into one PDF for the OJT Coordinator.
+- **HTE Evaluation:** a tab that unlocks after Required Hours; the student rates their Host Training Establishment (ICS form, 11 criteria) once and can download the filled-in form as a PDF. Only the OJT Coordinator can read it.
 - **Report a concern:** confidential incident report readable only by the department OJT Coordinator (not anonymous).
 - Progress and hours, evaluation results, appeals of evaluations (submission path not fully traced), notifications and announcements, profile/settings.
 - Certificate view on the web side after clearance.
@@ -43,9 +46,17 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - Dashboard of assigned students.
 - Attendance review: Verify or mark Disputed (stored as Rejected).
 - Weekly Journals: approve or return with required feedback (retired Daily Journals and Accomplishment Reports stay reviewable).
-- One final evaluation per trainee on a 1–5 scale, allowed only after the required hours are finished; a comment is required for scores below 3.
+- One final **Evaluation Form for Practicum Trainees** per trainee (ICS form: A. Work Experience 5 × 10%, B. Personality Traits 10 × 5%, plus division, field of training and recommendations), each criterion rated 1–5 and weighted to 100; allowed only after the required hours are finished; a comment is required for any rating below 3. Evaluations saved with the older five-dimension rubric stay as legacy records. The filled-in form downloads as a PDF laid out like the paper form (Supervisor, and the department Coordinator).
 - Text chat with the Coordinator, notifications.
 - Off-site/schedule dates are finite (migration `finite_offsite_schedule_dates`); the approval UI is only partly traced.
+
+## 5. OJT Advisor (web/desktop, ADR 0013)
+
+- Faculty member in charge of a set of advisees; each student has at most one active advisor. The Coordinator assigns advisors (on registration approval, CSV import, individually, or in bulk by course and section). Reassignment ends the old link (`ended_at`); the former advisor loses read access and the student keeps the old messages.
+- Read-only monitoring of own advisees: the four pre-deployment documents, credited hours, attendance and last time-in, assigned company and Supervisor. Cannot change document status, attendance, companies, geofences, assignments or final approvals.
+- Written feedback remarks on a document.
+- Messaging: 1-on-1, broadcast, quick templates; in-app threads only (remote push deferred). Students reach the Advisor from the mobile app.
+- Enforced by RLS (`private.advisor_has_student`, SELECT-only), the services layer, route guards and middleware (`/advisor`).
 
 ## System-wide
 
@@ -55,6 +66,7 @@ There are four roles: OJT Student, Supervisor, OJT Coordinator, Super Admin. The
 - Private storage with signed URLs; reports and selfies are not public.
 - Offline mode is limited to mobile attendance (per `AGENTS.md`).
 - Health and readiness endpoints.
+- **Profile Photo (ADR 0016):** Coordinators, Supervisors and OJT Advisors set, change or remove their photo on the web Settings page (square 512 px JPEG, rate limited); students set theirs in the mobile app. A photo shows next to the name in the Coordinator–Supervisor chat, department group chat, advisor chat, the incoming-call banner and the Video Call window, and only to linked people (`profile_photo_visible_to`; everyone else sees the initial).
 
 ## Described earlier but NOT in the system
 

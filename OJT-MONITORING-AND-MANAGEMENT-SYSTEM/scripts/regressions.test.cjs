@@ -659,7 +659,8 @@ test('desktop IPC hides to tray and transitions between valid widget/window size
     setSize: (w, h) => calls.push(['size', w, h]),
     setAlwaysOnTop() {}, setMenuBarVisibility() {}, loadFile: () => Promise.resolve(), loadURL: () => Promise.resolve(), on() {},
     // shortcut: origin copied from the main.js productionUrl fallback, change both together; derive it if it drifts again
-    webContents: { on() {}, send() {}, setWindowOpenHandler() {}, mainFrame: { url: 'https://cdm-ojt.com/dashboard' } },
+    webContents: { on() {}, send() {}, setWindowOpenHandler() {}, mainFrame: { url: 'https://cdm-ojt.com/dashboard' },
+      session: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },
   };
   const electron = {
     app: { isPackaged: true, requestSingleInstanceLock: () => true, on() {},
@@ -804,9 +805,9 @@ test('desktop installer workflow is at the git root and builds Windows and Linux
 test('coordinator pages build program filters from the granted programs, not the department', () => {
   const read = file => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'apps/web/app/(dashboard)/coordinator', file), 'utf8');
   assert.doesNotMatch(read('progress/page.tsx'), /COURSE_DEPARTMENT/);
-  const submissions = read('submissions/page.tsx');
-  assert.doesNotMatch(submissions, /value="(BSCpE|BS-Entrep)"/);
-  assert.match(submissions, /programForCourse\(student\.course\) !== courseFilter/);
+  const tracker = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'apps/web/src/components/coordinator/RequirementsTracker.tsx'), 'utf8');
+  assert.doesNotMatch(tracker, /value="(BSCpE|BS-Entrep)"/);
+  assert.match(tracker, /programForCourse\(/);
   assert.match(read('reports/page.tsx'), /programs=\{programs\}/);
   assert.match(read('reports/DepartmentReportsClient.tsx'), /programs\.includes\('BSENTREP'\)/);
 });

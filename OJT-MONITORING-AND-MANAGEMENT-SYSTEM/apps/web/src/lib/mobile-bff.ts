@@ -137,6 +137,15 @@ export function mobileBffFailure(error: { status: number; code: string; message:
   );
 }
 
+/** Academic records are read-only once the OJT is completed. Use as `beforeLimit`. */
+export async function rejectIfOjtCompleted(actor: MobileActor): Promise<Response | null> {
+  const { data: completion, error } = await actor.supabase.from('certificates')
+    .select('certificate_id').eq('student_id', actor.studentId).maybeSingle();
+  if (error) return mobileBffFailure({ status: 503, code: 'SERVER_FAILURE', message: 'Could not check OJT completion.' });
+  if (completion) return mobileBffFailure({ status: 409, code: 'FORBIDDEN', message: 'Your OJT is completed. Academic records are read-only.' });
+  return null;
+}
+
 export function mobileBffOk<T>(data: T) {
   return Response.json({ data, error: null }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }

@@ -19,6 +19,8 @@ import {
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import { Card, CardContent } from '@/src/components/ui/Card';
+import ProfilePhotoPicker from '@/src/components/ProfilePhotoPicker';
+import { canSetProfilePhoto } from '@/src/lib/profile-photo';
 
 interface Props {
   user: AuthUser;
@@ -143,10 +145,12 @@ export default function SettingsClient({ user, extraDetails }: Props) {
             </div>
 
             <CardContent className="p-5 pt-0 relative">
-              <div className="-mt-8 mb-3 flex items-end justify-between">
-                <div className="w-14 h-14 rounded-2xl bg-[#0A3824] text-amber-300 border-4 border-white dark:border-slate-900 shadow-2xs flex items-center justify-center font-bold text-lg">
-                  {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
-                </div>
+              <div className={`${canSetProfilePhoto(user.role) ? '-mt-12' : '-mt-8'} mb-3 flex items-end justify-between`}>
+                {canSetProfilePhoto(user.role)
+                  ? <ProfilePhotoPicker userId={user.user_id} name={user.full_name} />
+                  : <div className="w-14 h-14 rounded-2xl bg-[#0A3824] text-amber-300 border-4 border-white dark:border-slate-900 shadow-2xs flex items-center justify-center font-bold text-lg">
+                    {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
+                  </div>}
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#0A3824] text-amber-300 border border-amber-400/30 shadow-2xs">
                   {accountRoleLabel(user.role)}
                 </span>

@@ -14,6 +14,8 @@ import type { AppResult } from '@ojt/shared';
 const MAX_ROWS = 500;
 const MAX_CSV_CHARS = 1_000_000;
 const EXPECTED_HEADER = ['full_name', 'email', 'student_number', 'course'];
+// Optional trailing columns (ADR 0013): a file may stop after any of them.
+const OPTIONAL_HEADER = ['section', 'advisor_email'];
 
 export interface ImportPreviewRow {
   line: number;
@@ -21,6 +23,9 @@ export interface ImportPreviewRow {
   email: string;
   student_number: string;
   course: string;
+  section: string;
+  advisor_email: string;
+  advisor_user_id: string | null;
   errors: string[];
 }
 
@@ -43,15 +48,20 @@ async function buildPreview(csvText: string, departments: string[], programs: st
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'The file is too large (1 MB maximum).' } };
 
   const [header, ...body] = parseCsv(csvText);
-  if (!header || header.map(cell => cell.trim().toLowerCase()).join(',') !== EXPECTED_HEADER.join(','))
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: `The first row must be: ${EXPECTED_HEADER.join(',')}` } };
+  const columns = header?.map(cell => cell.trim().toLowerCase()) ?? [];
+  const validHeader = columns.length >= EXPECTED_HEADER.length && columns.length <= EXPECTED_HEADER.length + OPTIONAL_HEADER.length
+    && columns.join(',') === [...EXPECTED_HEADER, ...OPTIONAL_HEADER].slice(0, columns.length).join(',');
+  if (!header || !validHeader)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: `The first row must be: ${EXPECTED_HEADER.join(',')} (optional: ${OPTIONAL_HEADER.join(',')})` } };
   if (!body.length) return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'The file has no student rows.' } };
   if (body.length > MAX_ROWS)
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: `Import at most ${MAX_ROWS} students at a time.` } };
 
   const rows: ImportPreviewRow[] = body.map((cells, index) => {
-    const [full_name = '', email = '', student_number = '', course = ''] = cells.map(cell => cell.trim());
+    const [full_name = '', email = '', student_number = '', course = '', section = '', advisor_email = ''] = cells.map(cell => cell.trim());
     const errors: string[] = [];
+    if (section.length > 40) errors.push('Section is 40 characters at most.');
+    if (advisor_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(advisor_email)) errors.push('Advisor email is not valid.');
     if (!full_name || full_name.length > 150) errors.push('Full name is required (150 characters maximum).');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) errors.push('Email is not valid.');
     if (!student_number || student_number.length > 50) errors.push('Student number is required (50 characters maximum).');
@@ -63,7 +73,7 @@ async function buildPreview(csvText: string, departments: string[], programs: st
       else if (!departments.includes(department)) errors.push('Course is outside your department.');
       else if (programs && !programs.includes(programForCourse(normalizedCourse) ?? '')) errors.push('Course is outside your programs.');
     }
-    return { line: index + 2, full_name, email: email.toLowerCase(), student_number, course: normalizedCourse, errors };
+    return { line: index + 2, full_name, email: email.toLowerCase(), student_number, course: normalizedCourse, section, advisor_email: advisor_email.toLowerCase(), advisor_user_id: null, errors };
   });
 
   const seenEmails = new Set<string>();
@@ -87,6 +97,28 @@ async function buildPreview(csvText: string, departments: string[], programs: st
   for (const row of rows) {
     if (takenEmails.has(row.email)) row.errors.push('An account with this email already exists.');
     if (takenNumbers.has(row.student_number.toLowerCase())) row.errors.push('This student number already has an account.');
+  }
+
+  // An advisor must exist, be active, and belong to the student's department; a typo must not drop the assignment silently.
+  const wantedAdvisors = [...new Set(rows.map(row => row.advisor_email).filter(Boolean))];
+  if (wantedAdvisors.length) {
+    const { data: advisorUsers, error: advisorError } = await service.from('users').select('user_id, email')
+      .eq('role', 'Advisor').eq('account_status', 'active').in('email', wantedAdvisors);
+    const ids = (advisorUsers ?? []).map(user => user.user_id as string);
+    const { data: advisorRows, error: departmentError } = ids.length
+      ? await service.from('advisors').select('user_id, department').in('user_id', ids)
+      : { data: [] as { user_id: string; department: string }[], error: null };
+    if (advisorError || departmentError)
+      return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not check the advisors in the file.' } };
+    const advisorByEmail = new Map((advisorUsers ?? []).map(user => [String(user.email).toLowerCase(), user.user_id as string]));
+    const departmentById = new Map((advisorRows ?? []).map(advisor => [advisor.user_id, advisor.department]));
+    for (const row of rows) {
+      if (!row.advisor_email) continue;
+      const advisorId = advisorByEmail.get(row.advisor_email);
+      if (!advisorId) row.errors.push('No active advisor has this email.');
+      else if (departmentById.get(advisorId) !== getDepartmentByCourse(row.course)) row.errors.push('Advisor is in a different department from this student.');
+      else row.advisor_user_id = advisorId;
+    }
   }
 
   return { data: { rows, errorCount: rows.filter(row => row.errors.length).length }, error: null };
@@ -121,9 +153,19 @@ export async function commitStudentImport(csvText: string): Promise<AppResult<{ 
       email: row.email, role: 'Student', full_name: row.full_name, inviteKind: 'student_import',
       password: defaultStudentPassword(row.student_number),
       user_metadata: { student_number: row.student_number, course: row.course, year_level: 4 },
-      setup: async userId => (await service.from('users')
-        .update({ account_status: 'active', must_change_password: true, full_name: row.full_name })
-        .eq('user_id', userId)).error,
+      setup: async userId => {
+        const { error } = await service.from('users')
+          .update({ account_status: 'active', must_change_password: true, full_name: row.full_name })
+          .eq('user_id', userId);
+        if (error || (!row.section && !row.advisor_user_id)) return error;
+        // A failure here rolls the whole account back, so the section and advisor are never half-applied.
+        const { data: student, error: studentError } = await service.from('students')
+          .update({ section: row.section || null }).eq('user_id', userId).select('student_id').maybeSingle();
+        if (studentError || !student) return studentError ?? { message: 'Student row not found.' };
+        if (!row.advisor_user_id) return null;
+        return (await service.from('advisor_students')
+          .insert({ student_id: student.student_id, advisor_user_id: row.advisor_user_id, assigned_by: actor.user.id })).error;
+      },
     });
     if (result.ok) { createdIds.push(result.userId); continue; }
     if (result.kind === 'cleanup_needed') leftovers++; // this row's own rollback failed
