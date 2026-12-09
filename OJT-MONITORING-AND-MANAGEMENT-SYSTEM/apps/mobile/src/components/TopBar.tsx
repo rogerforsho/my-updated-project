@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -41,6 +41,9 @@ export default function TopBar() {
   const initial = (name || 'S').charAt(0).toUpperCase();
   return (
     <View style={[s.row, { paddingTop: insets.top + 8, backgroundColor: t.bg }]}>
+      {t.department === 'IBE' && (
+        <Image source={require('../../assets/ibe-seal.png')} style={s.seal} resizeMode="contain" accessibilityLabel="Institute of Business and Entrepreneurship Student Council seal" />
+      )}
       <View style={{ flex: 1 }}>
         <Text style={[s.kicker, { color: t.accent }]}>Colegio de Montalban OJT</Text>
         <Text style={[s.hello, { color: t.ink }]} numberOfLines={1}>{name ? `Hi, ${name}` : 'Welcome'}</Text>
@@ -64,6 +67,7 @@ export default function TopBar() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingBottom: 8 },
+  seal: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF' },
   kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
   hello: { fontSize: 20, fontWeight: '800', marginTop: 1 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
