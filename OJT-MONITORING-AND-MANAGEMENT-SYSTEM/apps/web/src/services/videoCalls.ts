@@ -1,7 +1,7 @@
 'use server';
 
 import { getTrustedActor } from '@/src/lib/trusted-actor';
-import { buildIceServers, videoCallErrorMessage, videoCallsEnabled, type IceServer } from '@/src/lib/video-calls';
+import { buildIceServers, fetchCloudflareIceServers, videoCallErrorMessage, videoCallsEnabled, type IceServer } from '@/src/lib/video-calls';
 import type { AppResult, VideoCallState } from '@ojt/shared';
 
 // Every function runs the database function as the signed-in user, so auth.uid(), the pair rule and RLS decide
@@ -71,7 +71,8 @@ export async function joinVideoCall(callId: string): Promise<AppResult<VideoCall
   const { data, error } = await actor.supabase.rpc('join_video_call', { p_call_id: callId });
   const row = Array.isArray(data) ? data[0] : data;
   if (error || !row) return fail('SERVER_FAILURE', videoCallErrorMessage(error));
-  return { data: { ...(row as VideoCallRoom), iceServers: buildIceServers(actor.user.id) }, error: null };
+  const iceServers = (await fetchCloudflareIceServers()) ?? buildIceServers(actor.user.id);
+  return { data: { ...(row as VideoCallRoom), iceServers }, error: null };
 }
 
 export async function endVideoCall(callId: string): Promise<AppResult<VideoCallState>> {

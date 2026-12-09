@@ -18,11 +18,20 @@ The feature ships **off**. Nothing is visible until `VIDEO_CALLS_ENABLED=true` i
 | Variable | Purpose |
 |---|---|
 | `VIDEO_CALLS_ENABLED` | `true` to show Video Calls. Anything else hides them. |
-| `VIDEO_CALL_TURN_URLS` | Comma-separated relay URLs, e.g. `turn:relay.example.edu:3478?transport=udp,turns:relay.example.edu:5349`. |
+| `VIDEO_CALL_CF_TURN_KEY_ID` | Cloudflare Realtime TURN key ID (the `uid` shown when you create the key). Preferred relay: no server of our own. |
+| `VIDEO_CALL_CF_TURN_API_TOKEN` | The key's `secret` (shown only once, when the key is created). Server only. With both Cloudflare variables set, the app asks Cloudflare for ICE servers on every join and ignores the three coturn variables below; if Cloudflare fails it falls back to them (or STUN only). |
+| `VIDEO_CALL_TURN_URLS` | Own coturn relay only. Comma-separated relay URLs, e.g. `turn:relay.example.edu:3478?transport=udp,turns:relay.example.edu:5349`. |
 | `VIDEO_CALL_TURN_SECRET` | Shared secret with the relay (coturn `static-auth-secret`). The app mints credentials that expire after 10 minutes. |
 | `VIDEO_CALL_STUN_URLS` | Optional. Defaults to `stun:stun.l.google.com:19302`, which sees each caller's IP address only. Set your own STUN (the relay can serve it) to avoid that. |
 
 Without the TURN pair, only STUN is offered: calls work between ordinary home networks but fail behind strict firewalls (many offices and schools).
+
+## TURN relay: Cloudflare (no server to run)
+
+Dashboard: Cloudflare > Realtime > TURN Server > Create a TURN key. Save the key ID and the secret (shown once). Put them in
+`VIDEO_CALL_CF_TURN_KEY_ID` and `VIDEO_CALL_CF_TURN_API_TOKEN` (the second one marked Sensitive). Cloudflare carries encrypted media only.
+Free allowance and card requirements change; check Cloudflare's current Realtime pricing page before relying on them.
+The coturn section below is only needed if you prefer to run your own relay.
 
 ## TURN relay (coturn)
 

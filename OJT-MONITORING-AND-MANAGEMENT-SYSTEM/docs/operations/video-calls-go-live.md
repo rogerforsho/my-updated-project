@@ -3,7 +3,13 @@
 Companion to `video-calls.md` (what the settings mean) and ADR 0014. This file is the order to do things in. Tick as you go.
 The migration and the code are already in production; Video Calls stay hidden until `VIDEO_CALLS_ENABLED=true`.
 
-## 1. Relay (about 1 hour)
+## 1a. Relay with Cloudflare (no server; skip 1b)
+
+- [ ] Cloudflare dashboard > Realtime > TURN Server > Create a TURN key. Save the key ID and the secret now (the secret is shown once).
+- [ ] Vercel (Preview first): `VIDEO_CALL_CF_TURN_KEY_ID` = the key ID, `VIDEO_CALL_CF_TURN_API_TOKEN` = the secret (Sensitive). Leave the three coturn variables unset.
+- [ ] After a test call, `chrome://webrtc-internals` shows a candidate pair of type `relay` for a call that needs it, and the Vercel function log has no "Cloudflare TURN credentials failed" lines.
+
+## 1b. Relay of your own (coturn, about 1 hour)
 
 - [ ] A small Linux VPS (Ubuntu 22.04 or newer, 1 GB is enough) with a public IP.
 - [ ] A DNS **A record** for the relay, for example `turn.<your-domain>`, pointing at that IP. Wait until `nslookup turn.<your-domain>` shows it.

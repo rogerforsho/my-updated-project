@@ -38,3 +38,32 @@ export function buildIceServers(userId: string, env: Env = process.env, nowMs: n
   }
   return servers;
 }
+
+/**
+ * Cloudflare Realtime TURN: one HTTPS call returns STUN and TURN servers with short-lived credentials, so no relay of our own.
+ * Returns null when it is not configured or the call fails; the caller then falls back to buildIceServers (STUN, or coturn).
+ * ttl covers the longest call (a call nobody ends is closed after 2 hours) plus the join window, because the relay checks it on refresh.
+ */
+export async function fetchCloudflareIceServers(env: Env = process.env, fetchFn: typeof fetch = fetch, ttlSeconds = 14400): Promise<IceServer[] | null> {
+  const keyId = env.VIDEO_CALL_CF_TURN_KEY_ID;
+  const token = env.VIDEO_CALL_CF_TURN_API_TOKEN;
+  if (!keyId || !token) return null;
+  try {
+    const res = await fetchFn(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: ttlSeconds }),
+      signal: AbortSignal.timeout(4000),
+      cache: 'no-store',
+    });
+    if (!res.ok) { console.error(`[video-calls] Cloudflare TURN credentials failed (${res.status})`); return null; }
+    const { iceServers } = (await res.json()) as { iceServers?: unknown };
+    const valid = Array.isArray(iceServers) && iceServers.length > 0 &&
+      iceServers.every((s) => s && Array.isArray((s as IceServer).urls) && (s as IceServer).urls.length > 0);
+    if (!valid) { console.error('[video-calls] Cloudflare TURN credentials had an unexpected shape'); return null; }
+    return iceServers as IceServer[];
+  } catch {
+    console.error('[video-calls] Cloudflare TURN credentials request failed');
+    return null;
+  }
+}
