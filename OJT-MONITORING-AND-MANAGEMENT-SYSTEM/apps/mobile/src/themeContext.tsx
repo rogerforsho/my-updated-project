@@ -27,9 +27,9 @@ export interface Theme {
 // Dark accents are mid-tones so white text on a button stays readable and the accent still reads on dark surfaces.
 const NEUTRAL = { light: { accent: '#0A3824', tint: '#EDF2EB' }, dark: { accent: '#2F9E68', tint: '#1F2E25' } };
 const ACCENT = {
-  // ICS orange and IBE blue, matching the web portal's warm accent.
+  // ICS orange and IBE black-and-gold (the Student Council seal), matching the web portal.
   ICS: { light: { accent: '#B8540F', tint: '#FBE9DC' }, dark: { accent: '#E07B2E', tint: '#3A261A' } },
-  IBE: { light: { accent: '#1F5FBF', tint: '#E3EDFB' }, dark: { accent: '#3B82F6', tint: '#1A2B45' } },
+  IBE: { light: { accent: '#171717', tint: '#FFF6C2' }, dark: { accent: '#FFD60A', tint: '#2A2410', onAccent: '#111111' } },
 };
 
 const BASE = {
@@ -37,10 +37,17 @@ const BASE = {
   dark: { bg: '#111513', surface: '#1B211E', line: '#2C3530', text: '#E7ECE8', ink: '#F5F7F5', muted: '#9BA7A0', onAccent: '#FFFFFF', danger: '#F87171', okBg: '#17301F', okFg: '#6EE7A0', warnBg: '#3A2E12', warnFg: '#FBBF24', dangerBg: '#3B1A1A' },
 };
 
+const IBE_BASE = {
+  light: { bg: '#F3F3F1', line: '#DADAD6', muted: '#5E5F5B' },
+  dark: { bg: '#121212', surface: '#1C1C1B', line: '#3A3A38', muted: '#B0B0AB' },
+};
+
 export function buildTheme(isDark: boolean, department: Department | null): Theme {
   const mode = isDark ? 'dark' : 'light';
   const a = department ? ACCENT[department][mode] : NEUTRAL[mode];
-  return { isDark, department, ...BASE[mode], ...a };
+  // IBE uses cool stone-gray surfaces instead of the warm default.
+  const base = department === 'IBE' ? { ...BASE[mode], ...IBE_BASE[mode] } : BASE[mode];
+  return { isDark, department, ...base, ...a };
 }
 
 interface ThemeContextValue {
