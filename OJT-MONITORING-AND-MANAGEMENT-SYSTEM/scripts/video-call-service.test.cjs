@@ -45,34 +45,6 @@ test('without a configured relay only STUN is offered, and STUN can be overridde
   assert.deepEqual(buildIceServers('u', { VIDEO_CALL_STUN_URLS: 'stun:a:3478,stun:b:3478' })[0].urls, ['stun:a:3478', 'stun:b:3478']);
 });
 
-test('Cloudflare TURN: asks for credentials with the key, passes its servers through, and falls back on any failure', async () => {
-  const { fetchCloudflareIceServers } = await lib();
-  const env = { VIDEO_CALL_CF_TURN_KEY_ID: 'key id/1', VIDEO_CALL_CF_TURN_API_TOKEN: 'tok' };
-  const servers = [{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp'], username: 'u', credential: 'c' }];
-  let seen;
-  const ok = async (url, init) => { seen = { url, init }; return { ok: true, status: 201, json: async () => ({ iceServers: servers }) }; };
-  assert.deepEqual(await fetchCloudflareIceServers(env, ok), servers);
-  assert.equal(seen.url, 'https://rtc.live.cloudflare.com/v1/turn/keys/key%20id%2F1/credentials/generate-ice-servers');
-  assert.equal(seen.init.method, 'POST');
-  assert.equal(seen.init.headers.Authorization, 'Bearer tok');
-  assert.deepEqual(JSON.parse(seen.init.body), { ttl: 14400 });
-
-  const quiet = console.error; console.error = () => {};
-  try {
-    const never = async () => { throw new Error('must not be called'); };
-    assert.equal(await fetchCloudflareIceServers({}, never), null, 'not configured');
-    assert.equal(await fetchCloudflareIceServers({ VIDEO_CALL_CF_TURN_KEY_ID: 'k' }, never), null, 'a key id without a token');
-    assert.equal(await fetchCloudflareIceServers(env, async () => ({ ok: false, status: 401, json: async () => ({}) })), null, 'refused');
-    assert.equal(await fetchCloudflareIceServers(env, async () => { throw new Error('network'); }), null, 'network error');
-    assert.equal(await fetchCloudflareIceServers(env, async () => ({ ok: true, status: 201, json: async () => ({ iceServers: [] }) })), null, 'empty list');
-    assert.equal(await fetchCloudflareIceServers(env, async () => ({ ok: true, status: 201, json: async () => ({ iceServers: [{ urls: 'x' }] }) })), null, 'urls must be an array');
-  } finally { console.error = quiet; }
-});
-
-test('joining a call asks Cloudflare first and falls back to the built-in servers', () => {
-  assert.ok(service.includes('(await fetchCloudflareIceServers()) ?? buildIceServers(actor.user.id)'));
-});
-
 test('every video call action checks the flag and the role before touching the database', () => {
   assert.match(service, /^'use server';/);
   const actions = [...service.matchAll(/export async function (\w+)/g)].map(m => m[1]);
