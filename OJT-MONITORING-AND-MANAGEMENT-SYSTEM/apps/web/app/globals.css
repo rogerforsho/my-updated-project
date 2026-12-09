@@ -262,7 +262,11 @@ textarea,
 
 /* Department themes for Coordinators with a department grant: ICS orange, IBE blue. Super Admin and Supervisor stay on the default green. */
 [data-dept='ICS'] { --cdm-dark: #3A1D0A; --cdm-green: #B45309; --cdm-green-light: #C2570C; --cdm-olive: #B45309; }
-[data-dept='IBE'] { --cdm-dark: #0B2447; --cdm-green: #1D4ED8; --cdm-green-light: #2563EB; --cdm-olive: #1D4ED8; }
+/* IBE follows the Student Council seal: near-black base, gold accent, stone-gray surfaces. Gold only carries text in dark mode or as an accent line, so labels stay readable. */
+[data-dept='IBE'] { --cdm-dark: #111111; --cdm-green: #161616; --cdm-green-light: #2A2A2A; --cdm-olive: #8A6A00; --background: #F3F3F1; --surface-muted: #EAEAE7; --line: #DADAD6; --text-muted: #5E5F5B; }
+.dark [data-dept='IBE'] { --cdm-dark: #0A0A0A; --cdm-green: #FFD60A; --cdm-green-light: #FFE14D; --cdm-olive: #FFD60A; --background: #121212; --surface: #1C1C1B; --surface-muted: #242423; --line: #3A3A38; --text-muted: #B0B0AB; }
+/* Gold fills take black text; the generic buttons are written white-on-green. */
+.dark [data-dept='IBE'] [class*='bg-[var(--cdm-green']:not([class*='bg-[var(--cdm-green)]/']) { color: #111111 !important; }
 
 /* One select look everywhere: flat field with our own chevron instead of the browser's. Selects that draw their own chevron opt out with .appearance-none. */
 select:not([multiple]):not([size]):not(.appearance-none) {

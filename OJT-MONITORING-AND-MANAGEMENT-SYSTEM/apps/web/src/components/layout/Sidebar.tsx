@@ -168,8 +168,16 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
                 alt="Colegio de Montalban Seal"
                 width={32}
                 height={32}
-                className="object-contain"
+                className="object-contain [[data-dept='IBE']_&]:hidden"
                 priority
+              />
+              {/* IBE theme: the Student Council seal replaces the school mark (the seal is on white, so it sits in a white disc). */}
+              <Image
+                src="/brand/ibe-seal.png"
+                alt="Institute of Business and Entrepreneurship Student Council seal"
+                width={40}
+                height={40}
+                className="hidden h-8 w-8 rounded-full bg-white object-contain [[data-dept='IBE']_&]:block"
               />
             </div>
             <div className="min-w-0 flex-1 leading-tight">

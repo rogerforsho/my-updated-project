@@ -41,9 +41,9 @@ export default function PlacementMap({ branches, requests }: { branches: Placeme
     }).addTo(map);
 
     const school = L.layerGroup([
-      L.marker(SCHOOL, { icon: pin('#1d4ed8') }).bindPopup('<b>Colegio de Montalban</b>'),
-      L.circle(SCHOOL, { radius: 5000, color: '#1d4ed8', weight: 1, fill: false, dashArray: '4 6' }),
-      L.circle(SCHOOL, { radius: 10000, color: '#1d4ed8', weight: 1, fill: false, dashArray: '4 6' }),
+      L.marker(SCHOOL, { icon: pin('#8A6A00') }).bindPopup('<b>Colegio de Montalban</b>'),
+      L.circle(SCHOOL, { radius: 5000, color: '#8A6A00', weight: 1, fill: false, dashArray: '4 6' }),
+      L.circle(SCHOOL, { radius: 10000, color: '#8A6A00', weight: 1, fill: false, dashArray: '4 6' }),
     ]).addTo(map);
     hteRef.current = L.layerGroup().addTo(map);
     reqRef.current = L.layerGroup().addTo(map);
