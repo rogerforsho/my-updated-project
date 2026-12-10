@@ -1,15 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { createCompanyBranch, listCompanyBranches, listMapBranches, type MapBranch } from '@/src/services/companies';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
 import type { DbCompanyBranch } from '@ojt/shared';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
 
+const LocationPickerMap = dynamic(() => import('@/src/components/companies/LocationPickerMap'), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full animate-pulse rounded-xl bg-slate-100" />,
+});
+
+const EMPTY_FORM = { branch_name: '', address: '', latitude: null as number | null, longitude: null as number | null, radius: '50' };
+
 export default function BranchesPage() {
   const [companyId, setCompanyId] = useState('');
   const [branches, setBranches] = useState<DbCompanyBranch[]>([]);
-  const [form, setForm] = useState({ branch_name: '', address: '', latitude: '', longitude: '', radius: '50' });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
@@ -34,14 +42,16 @@ export default function BranchesPage() {
   }, [companyId]);
 
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); setError(''); setSuccess(''); setSaving(true);
+    event.preventDefault(); setError(''); setSuccess('');
+    if (form.latitude === null || form.longitude === null) { setError('Click the map to place the branch.'); return; }
+    setSaving(true);
     const result = await createCompanyBranch({
       company_id: companyId, branch_name: form.branch_name, address: form.address,
-      latitude: Number(form.latitude), longitude: Number(form.longitude), geofence_radius_meters: Number(form.radius),
+      latitude: form.latitude, longitude: form.longitude, geofence_radius_meters: Number(form.radius),
     });
     setSaving(false);
     if (result.error) { setError(result.error.message); return; }
-    setForm({ branch_name: '', address: '', latitude: '', longitude: '', radius: '50' });
+    setForm(EMPTY_FORM);
     const refreshed = await listCompanyBranches(companyId);
     if (refreshed.data) {
       setBranches(refreshed.data);
@@ -72,11 +82,17 @@ export default function BranchesPage() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <input required maxLength={150} value={form.branch_name} onChange={(e) => setForm({ ...form, branch_name: e.target.value })} placeholder="Branch name" className="rounded-lg border p-2.5" />
         <input required maxLength={500} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Street address" className="rounded-lg border p-2.5 sm:col-span-2" />
-        <input required type="number" min={-90} max={90} step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} placeholder="Latitude" className="rounded-lg border p-2.5" />
-        <input required type="number" min={-180} max={180} step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} placeholder="Longitude" className="rounded-lg border p-2.5" />
+        <div className="sm:col-span-2">
+          <LocationPickerMap
+            latitude={form.latitude} longitude={form.longitude} radiusMeters={Number(form.radius) || 50} initialSearchQuery={form.address}
+            onLocationChange={(lat, lng) => setForm((f) => ({ ...f, latitude: lat, longitude: lng }))}
+            onRadiusChange={(radius) => setForm((f) => ({ ...f, radius: String(radius) }))}
+          />
+          <p className="mt-1 text-xs text-slate-500">{form.latitude === null || form.longitude === null ? 'Click the map to place the branch.' : `Pinned at ${form.latitude}, ${form.longitude}`}</p>
+        </div>
         <input required type="number" min={30} max={50} value={form.radius} onChange={(e) => setForm({ ...form, radius: e.target.value })} aria-label="Geofence radius in meters" className="rounded-lg border p-2.5" />
       </div>
-      <button disabled={saving} className="mt-4 rounded-lg bg-[var(--cdm-green)] px-4 py-2 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Add branch'}</button>
+      <button disabled={saving || form.latitude === null || form.longitude === null} className="mt-4 rounded-lg bg-[var(--cdm-green)] px-4 py-2 font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Add branch'}</button>
       {!!error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {!!success && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
     </form>}
