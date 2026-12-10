@@ -730,7 +730,7 @@ test('mobile APK download redirects to the pinned EAS build without calling the 
   const route = load('apps/web/app/downloads/[filename]/route.ts', { fs: { existsSync() { return false; } } }, {}, { fetch: async () => { apiCalls++; throw new Error('should not be called'); } });
   const result = await route.GET(new Request('http://localhost/downloads/x'), { params: Promise.resolve({ filename: 'CdM-OJT-Mobile.apk' }) });
   assert.equal(result.status, 302);
-  assert.equal(result.headers.get('location'), 'https://expo.dev/artifacts/eas/5HK-TriS87GxOND8xm5G92R-D8edQ5jbNklfEhiU8U0.apk');
+  assert.equal(result.headers.get('location'), 'https://expo.dev/artifacts/eas/TZquBrfw7JJ8wytQwtuSKpRE46J2cGUe03I5yYQbTbQ.apk');
   assert.equal(apiCalls, 0);
 });
 
