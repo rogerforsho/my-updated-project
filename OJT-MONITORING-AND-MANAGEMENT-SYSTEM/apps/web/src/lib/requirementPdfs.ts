@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { LOGO_PNG_BASE64 } from './pdfLogos';
 import { programWording, type PlacementDetails, type ResumeInput } from '@ojt/shared';
 
 // Unsigned, pre-filled PDFs for the pre-deployment requirements (ADR 0012). Pure: no network, no storage.
@@ -71,9 +72,16 @@ export class Sheet {
 async function newSheet(institute: string) {
   const doc = await PDFDocument.create();
   const sheet = new Sheet(doc, doc.addPage([W, H]), await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold));
-  sheet.para('Colegio de Montalban', { size: 17, bold: true, center: true });
-  sheet.para('Kasiglahan Village, San Jose, Rodriguez, Rizal', { size: 9, center: true, color: MUTED });
-  sheet.para(institute, { size: 13, bold: true, center: true });
+  // CDM seal left, institute seal right (none when the institute is not ICS or IBE); text stays centred between them.
+  const LOGO = 54, top = sheet.y;
+  const seal = async (b64: string, x: number) => sheet.page.drawImage(await doc.embedPng(Buffer.from(b64, 'base64')), { x, y: top - LOGO, width: LOGO, height: LOGO });
+  await seal(LOGO_PNG_BASE64.cdm, M);
+  if (/business/i.test(institute)) await seal(LOGO_PNG_BASE64.ibe, W - M - LOGO);
+  else if (/computing|computer/i.test(institute)) await seal(LOGO_PNG_BASE64.ics, W - M - LOGO);
+  sheet.para('Colegio de Montalban', { size: 17, bold: true, center: true, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
+  sheet.para('Kasiglahan Village, San Jose, Rodriguez, Rizal', { size: 9, center: true, color: MUTED, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
+  sheet.para(institute, { size: 13, bold: true, center: true, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
+  sheet.y = Math.min(sheet.y, top - LOGO);
   sheet.rule(8);
   return sheet;
 }
