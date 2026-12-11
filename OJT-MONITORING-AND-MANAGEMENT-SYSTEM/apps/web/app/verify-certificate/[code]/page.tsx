@@ -43,6 +43,16 @@ export default async function PublicCertificateVerificationPage({ params }: Prop
     );
   }
 
+  if (result.error) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 font-sans">
+        <p className="max-w-sm text-center text-sm text-slate-600">
+          {result.error.code === 'RATE_LIMITED' ? 'Too many lookups from this network. Please wait a while and try again.' : 'Verification is temporarily unavailable. Please try again shortly.'}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 page-fade-in font-sans">
       <div className="w-full max-w-xl space-y-6">

@@ -29,6 +29,7 @@ export async function POST(request: Request) {
     .is('time_out', null)
     .lte('time_in', new Date(now - AUTO_TIME_OUT_MS).toISOString())
     .neq('sync_status', 'conflict')
+    .order('time_in', { ascending: true }) // oldest first so a backlog drains in order
     .limit(100);
   if (error) return Response.json({ error: 'Attendance is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
 

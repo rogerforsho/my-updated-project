@@ -705,6 +705,7 @@ test('forgotten time-out: open attendance older than 10 hours is auto timed-out 
       lte(column, value) { filters.lte = [column, value]; return this; },
       neq() { return this; },
       eq(column, value) { filters.eq = [column, value]; return this; },
+      order() { return this; },
       limit() { return this; },
       update(values) { filters.update = values; return this; },
       then(resolve) {

@@ -49,6 +49,7 @@ test('preamble returns the actor and parsed body when everything passes', async 
 test('isUuid accepts UUIDs only', () => {
   const { isUuid } = mobileBffFor(student);
   assert.equal(isUuid('00000000-0000-4000-8000-000000000001'), true);
+  assert.equal(isUuid('00000000-0000-0000-0000-000000000000'), true);
   assert.equal(isUuid('nope'), false);
   assert.equal(isUuid(5), false);
 });

@@ -133,7 +133,7 @@ export default function AttendanceScreen() {
 
   useEffect(() => {
     void loadState();
-    void checkOfflineStatus();
+    checkOfflineStatus().catch(err => setError(err instanceof Error ? err.message : 'Could not read saved attendance.'));
     const subscription = Network.addNetworkStateListener(state => {
       const online = Boolean(state.isConnected && state.isInternetReachable !== false);
       setIsOffline(!online);
@@ -286,8 +286,11 @@ export default function AttendanceScreen() {
   async function handleSync() {
     setSyncing(true);
     setError('');
-    const res = await syncPendingOfflineAttendance();
-    setSyncing(false);
+    // The spinner must clear even when the queue is unreadable or the identity lookup throws.
+    let res: Awaited<ReturnType<typeof syncPendingOfflineAttendance>>;
+    try { res = await syncPendingOfflineAttendance(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not sync saved attendance.'); return; }
+    finally { setSyncing(false); }
     if (res.syncedCount > 0) {
       setSuccess(`Successfully synchronized ${res.syncedCount} offline attendance record(s) with CdM servers.`);
       await loadState();

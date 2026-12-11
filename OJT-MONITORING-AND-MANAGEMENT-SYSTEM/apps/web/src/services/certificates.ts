@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { getTrustedActor } from '@/src/lib/trusted-actor';
 
 import { getServiceClient } from '@/src/lib/supabase/service';
+import { authActionLimit } from '@/src/services/auth/internal';
 import { recordAuditEvent } from '@/src/lib/audit';
 import { departmentScope, restrictDepartment } from '@/src/lib/department-scope';
 import { resolveRequiredHours, type AppResult } from '@ojt/shared';
@@ -289,6 +290,9 @@ export async function verifyCertificatePublic(code: string): Promise<AppResult<{
     return { data: { valid: false, status: 'not_found', verification_code: code }, error: null };
   }
 
+  // Unauthenticated and service-role backed: cap guessing per network (and per code).
+  const limited = await authActionLimit('certificate_verify', code.trim().toUpperCase().slice(0, 64), 20, 3600, 'user');
+  if (limited) return { data: null, error: limited };
   const service = serviceClient();
   const { data, error } = await service
     .from('certificates')
