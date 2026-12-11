@@ -150,7 +150,7 @@ export function mobileBffOk<T>(data: T) {
   return Response.json({ data, error: null }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // any 8-4-4-4-12 hex id; Postgres uuid accepts it too
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
 
 type PreambleOptions = {

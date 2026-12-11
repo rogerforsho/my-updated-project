@@ -30,3 +30,5 @@ OJT-MONITORING-AND-MANAGEMENT-SYSTEM/.expo/
 OJT-MONITORING-AND-MANAGEMENT-SYSTEM/.obsidian/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+# Local production data dumps (student records) must never be committed
+OJT-MONITORING-AND-MANAGEMENT-SYSTEM/prod-before-merge*.sql
