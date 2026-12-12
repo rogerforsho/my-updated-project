@@ -14,6 +14,7 @@ export interface QueuedAttendanceEvent {
   distance_meters?: number | null;
   location_status?: 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable';
   flag_reason?: string | null;
+  mocked?: boolean;
   /** Set after a terminal server rejection: kept for the Coordinator, never re-submitted. */
   blocked_reason?: string | null;
 }
@@ -106,6 +107,7 @@ export async function syncAttendanceWorkflow(
           time_in_distance_meters: item.distance_meters ?? null,
           time_in_location_status: item.location_status ?? 'verified',
           time_in_flag_reason: item.flag_reason ?? null,
+          mocked: item.mocked === true,
           synced_at: adapter.now(),
         });
         if (insertError) {

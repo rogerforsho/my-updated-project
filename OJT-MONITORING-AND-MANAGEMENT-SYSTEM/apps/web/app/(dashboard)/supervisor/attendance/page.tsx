@@ -17,7 +17,7 @@ import { ChevronDown, ClipboardCheck, Clock, Download, FileText, MapPin } from '
 
 // Errand / justification entries are outside-geofence or no-GPS logs with a student note, at Time In or Time Out.
 function isFieldEntry(r: AttendanceWithStudent) {
-  return [r.time_in_location_status, r.time_out_location_status].some(s => s === 'flagged_out_of_bounds' || s === 'location_unavailable') ||
+  return [r.time_in_location_status, r.time_out_location_status].some(s => s === 'flagged_out_of_bounds' || s === 'location_unavailable' || s === 'mock_location') ||
     Boolean(r.time_in_flag_reason || r.time_out_flag_reason);
 }
 
@@ -30,7 +30,7 @@ const FILTERS: { label: string; value: VerificationStatus | undefined }[] = [
 
 const clock = (v: string | null) => (v ? new Date(v).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Manila' }) : '');
 const words = (v: string | null | undefined) => (v ?? '').replace(/_/g, ' ');
-const siteLabel = (v: string | null | undefined) => (v === 'verified' ? 'On-site' : v === 'flagged_out_of_bounds' ? 'Off-site' : v === 'location_unavailable' ? 'No GPS' : words(v));
+const siteLabel = (v: string | null | undefined) => (v === 'verified' ? 'On-site' : v === 'flagged_out_of_bounds' ? 'Off-site' : v === 'location_unavailable' ? 'No GPS' : v === 'mock_location' ? 'Mock location' : words(v));
 
 const EXPORT_HEAD = ['Trainee', 'Student no.', 'Course', 'Date', 'Time in', 'Time out', 'Hours', 'Punctuality', 'Verification', 'Time-in location'];
 const EXPORT_WEIGHTS = [3, 1.6, 1.2, 1.3, 1, 1, 0.8, 1.2, 1.3, 1.5];
@@ -511,9 +511,9 @@ export default function SupervisorAttendancePage() {
             ].filter(note => note.reason).map(note => (
               <div key={note.label} className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs">
                 <p className="font-bold text-amber-900">
-                  {note.label}: {note.status === 'flagged_out_of_bounds' ? 'Outside the geofence' : note.status === 'location_unavailable' ? 'GPS location unavailable' : 'Flagged'}
+                  {note.label}: {note.status === 'flagged_out_of_bounds' ? 'Outside the geofence' : note.status === 'location_unavailable' ? 'GPS location unavailable' : note.status === 'mock_location' ? 'Mock (fake) location detected' : 'Flagged'}
                 </p>
-                <p className="text-amber-800 mt-1 italic">Trainee Note / Activity: &ldquo;{note.reason}&rdquo;</p>
+                <p className="text-amber-800 mt-1 italic">{note.status === 'mock_location' ? 'System note' : 'Trainee Note / Activity'}: &ldquo;{note.reason}&rdquo;</p>
               </div>
             ))}
 

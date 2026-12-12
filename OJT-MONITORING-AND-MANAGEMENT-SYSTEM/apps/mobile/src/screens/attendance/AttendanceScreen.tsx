@@ -129,6 +129,7 @@ export default function AttendanceScreen() {
     companyName: string;
     radiusMeters: number;
     satelliteTimestamp?: string;
+    mocked?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -366,6 +367,7 @@ export default function AttendanceScreen() {
             companyName: assignment.company_name,
             radiusMeters: assignment.geofence_radius_meters || 150,
             satelliteTimestamp: locRes.satelliteTimestamp,
+            mocked: locRes.mocked,
           });
           setFlagReasonInput('');
           setOutOfBoundsModal(true);
@@ -393,6 +395,7 @@ export default function AttendanceScreen() {
         distanceMeters: isRemoteWork ? null : distanceMeters,
         locationStatus,
         satelliteTimestamp: locRes.satelliteTimestamp,
+        mocked: locRes.mocked,
       });
 
       setStep('selfie');
@@ -414,6 +417,7 @@ export default function AttendanceScreen() {
       locationStatus: isUnavail ? 'location_unavailable' : 'flagged_out_of_bounds',
       flagReason: flagReasonInput.trim() || (isUnavail ? 'GPS unavailable indoors' : 'Off-site / field assignment'),
       satelliteTimestamp: tempLocationData.satelliteTimestamp,
+      mocked: tempLocationData.mocked,
     });
     setOutOfBoundsModal(false);
     setLocationNotice({

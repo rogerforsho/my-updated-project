@@ -159,7 +159,7 @@ export type VerificationStatus = 'pending' | 'verified' | 'rejected';
 // 'unknown' is only on rows from before schedule-based punctuality; new rows are one of the other four.
 export type LateStatus = 'on_time' | 'late' | 'not_work_day' | 'no_schedule' | 'unknown';
 export type SyncStatus = 'synced' | 'pending_sync' | 'conflict';
-export type LocationStatus = 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable';
+export type LocationStatus = 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable' | 'mock_location';
 
 export interface DbAttendance {
   attendance_id: string;

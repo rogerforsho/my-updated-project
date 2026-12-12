@@ -20,7 +20,7 @@ const LATE: Record<TimecardRow['late'], { label: string; cls: string }> = {
 };
 const SELFIE = { in_out: 'In and out', in_only: 'In only', none: 'None' } as const;
 const GPS: Record<string, string> = {
-  verified: 'Verified', flagged_out_of_bounds: 'Out of bounds', location_unavailable: 'Unavailable', not_applicable: '—',
+  verified: 'Verified', flagged_out_of_bounds: 'Out of bounds', location_unavailable: 'Unavailable', not_applicable: '—', mock_location: 'Mock location',
 };
 
 // shortcut: 1000-log cap per range, move grouping to an SQL view/RPC if coordinators hit it
