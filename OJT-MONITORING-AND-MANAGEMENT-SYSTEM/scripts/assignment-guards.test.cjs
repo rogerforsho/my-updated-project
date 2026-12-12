@@ -5,7 +5,7 @@ const path = require('node:path');
 
 // Direct Assignment must check the requirements and the practicum window before it writes, and must log the write.
 test('createAssignment checks clearance and the window before the insert, then audits STUDENT_ASSIGNED', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../apps/web/src/services/assignments.ts'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, '../apps/web/src/services/assignments.ts'), 'utf8').replace(/\r\n/g, '\n');
   const start = source.indexOf('export async function createAssignment');
   const body = source.slice(start, source.indexOf('\nexport async function', start + 1));
   const at = needle => { const i = body.indexOf(needle); assert.ok(i >= 0, `createAssignment must contain ${needle}`); return i; };
