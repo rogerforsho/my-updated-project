@@ -86,7 +86,7 @@ function Timecard() {
   const field = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">Read-only daily timecard for students in your granted departments. Select a student to see absent days and download their timecard.</p>
+      <p className="text-sm text-slate-600">Read-only daily timecard for students in your departments (ICS or IBE). Select a student to see absent days and download their timecard.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Student
           <input type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Name or student ID..." className={`${field} w-56`} />

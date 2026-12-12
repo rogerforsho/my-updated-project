@@ -16,7 +16,7 @@ const capabilities = [
   ['04', 'Digital reports and evaluations', 'Supervisors use standardized 5-point rubrics to assess competencies, punctuality, and work ethics.'],
 ];
 
-const requirements = ['Resume', 'Placement Form', 'Endorsement Letter', 'Consent and Waiver'];
+const requirements = ['Resume', 'Placement Form', 'Endorsement Letter', 'Parent/Guardian Consent Waiver'];
 const contact = [['OJT Office', 'Colegio de Montalban, Kasiglahan Village, Rodriguez, Rizal'], ['Office hours', 'Mon–Fri, 8:00 AM–5:00 PM'], ['School email', 'colegiodemontalban.official@gmail.com'], ['Coordinator', 'joshua.llave.nieves@pnm.edu.ph, janel.balbis@pnm.edu.ph']];
 
 const resources = [

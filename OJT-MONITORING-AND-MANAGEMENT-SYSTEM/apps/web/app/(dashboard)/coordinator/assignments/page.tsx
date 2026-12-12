@@ -504,7 +504,7 @@ export default function AssignmentsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div className="text-xs text-slate-600">
-              Student-submitted schedule proposals are cleared by pre-deployment gateway ({GATEWAY_DOCUMENT_SPECS.length}/{GATEWAY_DOCUMENT_SPECS.length} mandatory documents).
+              Student-submitted schedule proposals are cleared once all {GATEWAY_DOCUMENT_SPECS.length} pre-deployment requirements are approved.
             </div>
             <div className="flex gap-2">
               <button
@@ -818,7 +818,7 @@ export default function AssignmentsPage() {
               return (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
                   <p className="font-bold flex items-center gap-1.5 text-amber-800">
-                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> Pre-Deployment Gateway Incomplete ({selectedStudent.gateway_approved_count}/{GATEWAY_DOCUMENT_SPECS.length})
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> Pre-deployment Requirements Incomplete ({selectedStudent.gateway_approved_count}/{GATEWAY_DOCUMENT_SPECS.length})
                   </p>
                   <p className="text-amber-800">
                     This trainee cannot be deployed yet. Missing/unapproved credentials:
@@ -835,7 +835,7 @@ export default function AssignmentsPage() {
             return (
               <div className="p-2.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl text-xs text-[var(--cdm-green)] flex items-center gap-2">
                 <span className="text-[var(--cdm-green)] font-bold">✓</span>
-                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (4/4).</span>
+                <span className="font-semibold">Pre-deployment Requirements complete: all 4 approved.</span>
               </div>
             );
           })()}

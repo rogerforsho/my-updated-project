@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   const stepId = body.step_id;
   if (stepId !== 'endorsement' && stepId !== 'waiver')
-    return mobileBffFailure({ status: 400, code: 'VALIDATION_FAILURE', message: 'Choose the Endorsement Letter or the Consent and Waiver.' });
+    return mobileBffFailure({ status: 400, code: 'VALIDATION_FAILURE', message: 'Choose the Endorsement Letter or the Parent/Guardian Consent Waiver.' });
   const ctx = await loadRequirementContext(actor.studentId);
   if (!ctx) return mobileBffFailure({ status: 503, code: 'SERVER_FAILURE', message: 'Could not load your record.' });
   const step = ctx.steps.find(s => s.id === stepId);

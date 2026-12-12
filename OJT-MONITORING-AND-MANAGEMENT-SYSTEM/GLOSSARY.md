@@ -69,7 +69,7 @@ A review of a student's registration that determines whether their system accoun
 _Avoid_: OJT requirements review
 
 **Pre-deployment Requirements**:
-The four documents an active student needs approved, in order, before proposing a schedule or being placed: Resume, Placement Form, Endorsement Letter, and Consent and Waiver (ADR 0012). The app builds the Resume, and unsigned drafts of the Endorsement Letter and the waiver; the student has the printed forms signed and uploads them as PDF. The OJT Coordinator approves or rejects each one, and a later step unlocks only after the earlier one is approved. A student with an approved combined file or the four legacy documents (consent, medical, orientation, endorsement) stays cleared. Students already placed with an active assignment are exempt.
+The four documents an active student needs approved, in order, before proposing a schedule or being placed: Resume, Placement Form, Endorsement Letter, and Parent/Guardian Consent Waiver (ADR 0012). The app builds the Resume, and unsigned drafts of the Endorsement Letter and the waiver; the student has the printed forms signed and uploads them as PDF. The OJT Coordinator approves or rejects each one, and a later step unlocks only after the earlier one is approved. A student with an approved combined file or the four legacy documents (consent, medical, orientation, endorsement) stays cleared. Students already placed with an active assignment are exempt.
 _Avoid_: Student account registration (when referring to pre-deployment submissions); Gateway credentials; MOA (out of scope); Medical Certificate and Orientation Certificate as requirements (legacy only)
 
 **Weekly Journal**:

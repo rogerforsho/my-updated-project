@@ -782,10 +782,10 @@ export default function AttendanceScreen() {
                   <Text style={s.gatewayTitle}>Attendance Locked</Text>
                   <Text style={s.gatewaySubtitle}>
                     {!isGatewayCleared
-                      ? `Pre-Deployment Gateway Incomplete (${gatewayDocs.filter(d => d.status === 'approved').length}/${GATEWAY_DOCUMENT_SPECS.length} Approved)`
+                      ? `Pre-deployment Requirements Incomplete (${gatewayDocs.filter(d => d.status === 'approved').length}/${GATEWAY_DOCUMENT_SPECS.length} Approved)`
                       : scheduleProposal
-                      ? 'Gateway Cleared! Waiting for Company Assignment'
-                      : 'Gateway Cleared! Set Up Practicum Work Schedule'}
+                      ? 'Requirements Complete! Waiting for Company Assignment'
+                      : 'Requirements Complete! Set Up Practicum Work Schedule'}
                   </Text>
                 </View>
               </View>
@@ -798,7 +798,7 @@ export default function AttendanceScreen() {
 
               {/* Progress Count */}
               <View style={s.gatewayProgressRow}>
-                <Text style={s.gatewayProgressLabel}>Gateway Progress</Text>
+                <Text style={s.gatewayProgressLabel}>Requirements Progress</Text>
                 <Text style={s.gatewayProgressCount}>
                   {gatewayDocs.filter(d => d.submitted).length} of {GATEWAY_DOCUMENT_SPECS.length} Submitted
                 </Text>

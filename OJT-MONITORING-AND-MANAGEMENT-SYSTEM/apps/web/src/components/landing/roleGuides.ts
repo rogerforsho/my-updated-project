@@ -19,7 +19,7 @@ export const roleGuides: RoleGuide[] = [
   { key: 'student', name: 'OJT Student', where: 'Mobile app only', tagline: 'Records the practicum and builds credited hours.',
     createdBy: 'You, then your Coordinator approves',
     how: ['Install the official mobile app and register with your school email.', 'Verify your email.', 'Your Coordinator reviews and approves your registration. Until then the account stays pending.'],
-    day: ['Complete the four requirements: Resume, Placement Form, Endorsement Letter, Consent and Waiver.', 'Get placed at a verified company.', 'Record time-in and time-out with a selfie and location.', 'Submit a weekly journal and follow your credited hours.'],
+    day: ['Complete the four requirements: Resume, Placement Form, Endorsement Letter, Parent/Guardian Consent Waiver.', 'Get placed at a verified company.', 'Record time-in and time-out with a selfie and location.', 'Submit a weekly journal and follow your credited hours.'],
     can: ['Log attendance, even offline (it syncs later)', 'Submit requirements and journals', 'Message your Advisor and group chat'],
     cannot: ['Use the web portal', 'Count hours before they are reviewed'],
     link: 'Works with: your Supervisor, your Advisor and your Coordinator.' },

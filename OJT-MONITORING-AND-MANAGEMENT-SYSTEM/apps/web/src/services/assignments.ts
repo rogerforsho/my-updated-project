@@ -136,7 +136,7 @@ export async function createAssignment(input: AssignmentInput): Promise<AppResul
       data: null,
       error: {
         code: 'VALIDATION_FAILURE',
-        message: `Cannot assign trainee: Student has only ${gateway.approvedCount}/${GATEWAY_DOCUMENT_SPECS.length} approved pre-deployment gateway credentials. Missing or unapproved: ${gateway.missing.join(', ')}.`,
+        message: `Cannot assign trainee: Student has only ${gateway.approvedCount}/${GATEWAY_DOCUMENT_SPECS.length} approved pre-deployment requirements. Missing or unapproved: ${gateway.missing.join(', ')}.`,
       },
     };
   }
