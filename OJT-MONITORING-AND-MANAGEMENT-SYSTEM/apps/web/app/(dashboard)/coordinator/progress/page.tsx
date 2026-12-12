@@ -9,6 +9,7 @@ import ClearanceActionModal from '@/src/components/coordinator/ClearanceActionMo
 import { departmentScope } from '@/src/lib/department-scope';
 import { STUDENT_REGISTRATION_COURSES, accessPrograms } from '@ojt/shared';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
+import { ClearFilters } from '@/src/components/ui/ClearFilters';
 
 interface Props {
   searchParams: Promise<{ course?: string; status?: string; page?: string }>;
@@ -99,6 +100,7 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
 
       {/* Course Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <ClearFilters active={!!(courseFilter || statusFilter)} href="/coordinator/progress" />
         {courses.map((c) => {
           const isSelected = (c === 'All' && !courseFilter) || courseFilter === c;
           const queryParams = new URLSearchParams();

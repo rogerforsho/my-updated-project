@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ClearFilters } from '@/src/components/ui/ClearFilters';
 import { flushSync } from 'react-dom';
 import { isICSCourse, isIBECourse } from '@/src/lib/departments';
 import { Card, CardHeader, CardTitle, CardContent } from '@/src/components/ui/Card';
@@ -513,6 +514,10 @@ export default function DepartmentReportsClient({
               <option value="in_progress">In Progress</option>
               <option value="not_started">Not Started</option>
             </select>
+            <ClearFilters
+              active={!!search || statusFilter !== 'ALL' || courseFilter !== 'ALL'}
+              onClear={() => { setSearch(''); setStatusFilter('ALL'); setCourseFilter('ALL'); setPage(1); }}
+            />
           </div>
         </div>
 
