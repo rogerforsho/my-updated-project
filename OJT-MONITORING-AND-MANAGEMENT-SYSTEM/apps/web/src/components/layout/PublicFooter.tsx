@@ -463,7 +463,7 @@ export default function PublicFooter() {
                   />
                   <FaqItem
                     question="What should I do if I forget my password?"
-                    answer="Click 'Forgot your password?' on the Sign-In screen. Enter your registered institutional email to receive a password reset link."
+                    answer="Click 'Forgot your password?' on the Sign-In screen. Enter your registered email to receive a password reset link."
                     expanded={expandedFaq === 1}
                     onToggle={() => setExpandedFaq(expandedFaq === 1 ? null : 1)}
                   />

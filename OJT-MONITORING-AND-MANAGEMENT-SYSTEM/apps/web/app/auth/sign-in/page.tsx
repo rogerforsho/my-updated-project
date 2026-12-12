@@ -174,7 +174,7 @@ function SignInContent() {
 
         <form onSubmit={handleResetRequest} className="flex flex-col gap-3.5">
           <Input
-            label="Registered Institutional Email"
+            label="Registered Email"
             type="email"
             value={resetEmail}
             onChange={(e) => setResetEmail(e.target.value)}
@@ -411,7 +411,7 @@ function SignInContent() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
-          label="Institutional Email"
+          label="Email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}

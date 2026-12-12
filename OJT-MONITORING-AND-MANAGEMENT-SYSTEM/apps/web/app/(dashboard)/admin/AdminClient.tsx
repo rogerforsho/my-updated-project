@@ -1242,7 +1242,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
           />
 
           <Input
-            label="Institutional Email"
+            label="Email"
             type="email"
             placeholder="e.g. msantos@cdm.edu.ph"
             value={staffForm.email}

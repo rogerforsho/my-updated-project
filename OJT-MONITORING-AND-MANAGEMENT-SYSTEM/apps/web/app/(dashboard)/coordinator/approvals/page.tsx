@@ -275,10 +275,10 @@ export default function CoordinatorApprovalsPage() {
                     />
                   </th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Student</th>
-                  <th className="px-5 py-3.5 font-medium text-slate-600">Institutional Email</th>
+                  <th className="px-5 py-3.5 font-medium text-slate-600">Email</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Degree Program</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Year Level</th>
-                  <th className="px-5 py-3.5 font-medium text-slate-600">Validated ID</th>
+                  <th className="px-5 py-3.5 font-medium text-slate-600">Student ID</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Requested Date</th>
                   <th className="px-5 py-3.5 text-right font-medium text-slate-600">Actions</th>
                 </tr>
