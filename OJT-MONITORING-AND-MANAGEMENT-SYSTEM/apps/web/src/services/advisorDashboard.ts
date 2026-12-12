@@ -149,8 +149,8 @@ export async function getAdviseeDetail(studentId: string): Promise<AppResult<Adv
   const [student, reports, attendance] = await Promise.all([
     supabase.from('students').select('student_id, student_number, course, section, users!inner(full_name)').eq('student_id', studentId).maybeSingle(),
     supabase.from('reports').select('report_id, report_type, status, submission_date, remarks, advisor_feedback, file_path').eq('student_id', studentId).or(DOC_FILTER),
-    supabase.from('attendance').select('attendance_date, time_in, time_out, verification_status, credited_hours')
-      .eq('student_id', studentId).order('attendance_date', { ascending: false }).limit(30),
+    // Advisors have no direct read on attendance rows (they hold GPS and selfie paths); this returns hours and times only.
+    supabase.rpc('advisor_advisee_attendance', { p_student_id: studentId, p_limit: 30 }),
   ]);
   if (student.error || reports.error || attendance.error || !student.data) return { data: null, error: failed('The advisee could not be loaded.') };
 

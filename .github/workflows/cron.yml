@@ -7,6 +7,7 @@ on:
     - cron: '*/5 * * * *'
     - cron: '*/30 * * * *'
     - cron: '0 1 1 * *'
+    - cron: '0 2 * * 0'
   workflow_dispatch:
 
 env:
@@ -34,6 +35,13 @@ jobs:
     steps:
       - run: |
           curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$CRON_BASE_URL/api/internal/auto-time-out"
+
+  privacy-purge:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * 0' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$CRON_BASE_URL/api/internal/privacy-purge"
 
   import-holidays:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 1 * *' }}

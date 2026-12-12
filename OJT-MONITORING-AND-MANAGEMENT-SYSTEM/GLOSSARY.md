@@ -115,3 +115,15 @@ _Avoid_: Avatar, display picture, ID photo (the ID card upload for pre-deploymen
 **Collapsed Group**:
 A titled group of related records on an OJT Coordinator screen that can be folded down to its header and expanded again. Folding only hides the records from view; it never removes or changes them.
 _Avoid_: Archive, hide, delete (those imply the records are gone or changed)
+
+**Privacy Notice**:
+The public statement at `/privacy` of what personal data the portal collects (including attendance selfies and GPS), who can see it, how long it is kept and who the Data Protection Officer is. A student agrees to it at registration; the agreement date and the notice version are stored on the student.
+_Avoid_: Privacy policy (the footer link still says this), disclaimer
+
+**Retention Period**:
+How long attendance selfies and raw GPS coordinates are kept: 12 months after the student's last attendance record, then deleted. Dates, times and Credited Hours stay.
+_Avoid_: Archive, expiry (nothing is archived)
+
+**Data Protection Officer (DPO)**:
+The person the school designates under RA 10173 to receive privacy requests and complaints. Named in the Privacy Notice from `DPO_NAME` and `DPO_EMAIL` in `apps/web/src/lib/contact.ts`.
+_Avoid_: Privacy admin

@@ -19,3 +19,4 @@ export * from './journalReminder';
 export * from './advisorDashboard';
 export * from './videoCall';
 export * from './profilePhoto';
+export * from './privacy';

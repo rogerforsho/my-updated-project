@@ -1372,7 +1372,7 @@ test('default student password is the student number, prefixed when shorter than
 test('duplicate Supabase signup identities are not deleted or persisted as new students', async () => {
   const fixture = workflowFixture(null, { signupResponse: { data: { user: { id: 'existing-user', identities: [] }, session: null }, error: null } });
   const idToken = 'abcdef0123456789abcdef01';
-  const result = await fixture.module('auth').registerStudent({ full_name: 'Test Person', email: 'known@example.invalid', password: 'tulip-Lantern-82-river', student_number: 'TEST-100', course: 'BSIT', year_level: 4,
+  const result = await fixture.module('auth').registerStudent({ full_name: 'Test Person', email: 'known@example.invalid', password: 'tulip-Lantern-82-river', student_number: 'TEST-100', course: 'BSIT', year_level: 4, privacy_consent: true,
     id_card_front_path: `id-cards/123456789012_${idToken}_front.jpg`, id_card_back_path: `id-cards/123456789012_${idToken}_back.jpg` });
   assert.equal(result.error.code, 'DUPLICATE_REQUEST');
   assert.doesNotMatch(result.error.message, /known@example.invalid/);

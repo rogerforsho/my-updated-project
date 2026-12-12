@@ -5,6 +5,8 @@ export interface RegisterStudentInput {
   student_number: string;
   course: string;
   year_level: number;
+  /** Must be true: consent to the Privacy Notice (selfies, GPS, records). Enforced on the server. */
+  privacy_consent: boolean;
   id_card_path?: string;
   id_card_front_path?: string;
   id_card_back_path?: string;

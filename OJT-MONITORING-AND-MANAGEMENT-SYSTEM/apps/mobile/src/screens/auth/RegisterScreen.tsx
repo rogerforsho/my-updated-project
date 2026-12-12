@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Linking } from 'react-native';
+import { getWebPortalUrl } from '../../lib/webPortal';
 import { colors, fonts } from '../../theme';
 import AuthShell, { a, AuthAlert, AuthInput, PasswordInput, PrimaryButton, SecondaryButton } from './AuthShell';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -100,6 +101,7 @@ export default function RegisterScreen({ navigation }: Props) {
       student_number: form.student_number,
       course: form.course,
       year_level: 4,
+      privacy_consent: dataPrivacyConsent,
       id_card_path: idCardPaths?.front_path,
       id_card_front_path: idCardPaths?.front_path,
       id_card_back_path: idCardPaths?.back_path,
@@ -191,9 +193,13 @@ export default function RegisterScreen({ navigation }: Props) {
           {dataPrivacyConsent && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
         </View>
         <Text style={g.consentText}>
-          I consent to the collection of my academic & practicum records under the{' '}
+          I consent to the collection of my academic & practicum records, attendance selfies and GPS location under the{' '}
           <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>Data Privacy Act (RA 10173)</Text>.
+          Selfies and GPS are kept for 12 months after my last attendance, then deleted.
         </Text>
+      </Pressable>
+      <Pressable onPress={() => Linking.openURL(getWebPortalUrl('/privacy'))} accessibilityRole="link">
+        <Text style={[g.consentText, { textDecorationLine: 'underline', marginBottom: 12 }]}>Read the Privacy Notice (who can see your photos, DPO contact)</Text>
       </Pressable>
 
       {!!error && <AuthAlert message={error} />}
