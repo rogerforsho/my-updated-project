@@ -263,7 +263,7 @@ export default function CoordinatorApprovalsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="table-cards w-full text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-600 uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5 w-10">
@@ -296,18 +296,18 @@ export default function CoordinatorApprovalsPage() {
                           className="rounded border-slate-300 text-[var(--cdm-green)] focus:ring-[var(--cdm-green)]"
                         />
                       </td>
-                      <td className="px-5 py-4">
+                      <td data-label="Student" className="px-5 py-4">
                         <p className="font-semibold text-slate-900">{student.full_name}</p>
                         <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">{student.student_number}</p>
                       </td>
-                      <td className="px-5 py-4 text-slate-600 font-mono text-xs">{student.email}</td>
-                      <td className="px-5 py-4">
+                      <td data-label="Email" className="px-5 py-4 text-slate-600 font-mono text-xs">{student.email}</td>
+                      <td data-label="Program" className="px-5 py-4">
                         <Badge variant="outline" className="text-xs font-semibold bg-slate-50">
                           {student.course}
                         </Badge>
                       </td>
-                      <td className="px-5 py-4 text-slate-700 font-medium">{yearLabel(student.year_level)}</td>
-                      <td className="px-5 py-4">
+                      <td data-label="Year" className="px-5 py-4 text-slate-700 font-medium">{yearLabel(student.year_level)}</td>
+                      <td data-label="Student ID" className="px-5 py-4">
                         {student.id_card_front_signed_url ? (
                           <button
                             type="button"
@@ -327,7 +327,7 @@ export default function CoordinatorApprovalsPage() {
                           <span className="text-xs text-slate-400 italic">Not attached</span>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-slate-500 text-xs">{new Date(student.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td data-label="Requested" className="px-5 py-4 text-slate-500 text-xs">{new Date(student.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex gap-2 justify-end">
                           <Button

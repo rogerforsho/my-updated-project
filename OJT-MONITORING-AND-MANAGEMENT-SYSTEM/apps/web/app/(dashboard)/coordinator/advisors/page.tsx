@@ -161,7 +161,7 @@ export default function CoordinatorAdvisorsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="table-cards w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/50">
                   <th className="w-10 px-5 py-3.5">
@@ -178,12 +178,12 @@ export default function CoordinatorAdvisorsPage() {
                 {rows.map(r => (
                   <tr key={r.student_id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-5 py-3"><input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.student_id)} onChange={() => toggle(r.student_id)} /></td>
-                    <td className="px-5 py-3">
+                    <td data-label="Student" className="px-5 py-3">
                       <p className="font-medium text-slate-900">{r.full_name}</p>
                       <p className="text-xs text-slate-500">{r.student_number}</p>
                     </td>
-                    <td className="px-5 py-3 text-slate-700">{r.course}</td>
-                    <td className="px-5 py-3">
+                    <td data-label="Course" className="px-5 py-3 text-slate-700">{r.course}</td>
+                    <td data-label="Section" className="px-5 py-3">
                       <input
                         aria-label={`Section for ${r.full_name}`} defaultValue={r.section ?? ''} maxLength={40} placeholder="—"
                         className="w-24 rounded-lg border border-transparent px-2 py-1 text-sm hover:border-slate-200 focus:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] outline-none"
@@ -196,7 +196,7 @@ export default function CoordinatorAdvisorsPage() {
                         }}
                       />
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-label="Advisor" className="px-5 py-3">
                       {r.advisor_name ? (
                         <span className="inline-flex items-center gap-1.5 text-slate-800">
                           {r.advisor_name}

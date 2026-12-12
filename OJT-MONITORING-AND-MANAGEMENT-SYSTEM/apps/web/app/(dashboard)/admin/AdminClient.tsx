@@ -662,7 +662,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
 
             <div className="border-t border-[#DFE7DF] dark:border-slate-800">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left">
+                <table className="table-cards w-full min-w-[760px] text-left">
                   <thead className="bg-[#F3F6F2] dark:bg-slate-800/60 text-xs font-semibold text-[#738478] dark:text-slate-400">
                     <tr>
                       <th className="px-6 py-3">Name</th>
@@ -734,14 +734,14 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-2.5 text-sm text-[#738478] break-all">{u.email}</td>
-                            <td className="px-4 py-2.5 whitespace-nowrap">
+                            <td data-label="Email" className="px-4 py-2.5 text-sm text-[#738478] break-all">{u.email}</td>
+                            <td data-label="Role" className="px-4 py-2.5 whitespace-nowrap">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${ROLE_BADGE[u.account_category] ?? 'bg-slate-100 text-slate-700 border-slate-200'}`}>
                                 {accountRoleLabel(u.role)}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-sm text-[#738478] whitespace-nowrap">{u.department ?? '—'}</td>
-                            <td className="px-4 py-2.5 whitespace-nowrap">
+                            <td data-label="Department" className="px-4 py-2.5 text-sm text-[#738478] whitespace-nowrap">{u.department ?? '—'}</td>
+                            <td data-label="Status" className="px-4 py-2.5 whitespace-nowrap">
                               {u.account_status === 'active' ? (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]"><span className="w-1.5 h-1.5 rounded-full bg-[#16834A]" />Active</span>
                               ) : u.account_status === 'pending' ? (
@@ -750,7 +750,7 @@ export default function AdminClient({ initialUsers, totalUsers: initialTotal, ov
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200"><span className="w-1.5 h-1.5 rounded-full bg-slate-400" />Deactivated</span>
                               )}
                             </td>
-                            <td className="px-4 py-2.5 text-sm text-[#738478] whitespace-nowrap">
+                            <td data-label="Created" className="px-4 py-2.5 text-sm text-[#738478] whitespace-nowrap">
                               {new Date(u.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}
                             </td>
                             <td className="px-6 py-2.5 text-right">

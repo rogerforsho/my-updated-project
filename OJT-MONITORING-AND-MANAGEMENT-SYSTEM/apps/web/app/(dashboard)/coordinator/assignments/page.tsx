@@ -46,7 +46,7 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
   return (
     <>
       <div className="overflow-x-auto" role="region" aria-label="Active trainee assignments" tabIndex={0}>
-      <table className="w-full min-w-[800px] text-sm">
+      <table className="table-cards w-full min-w-[800px] text-sm">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50/50">
             <th className="text-left px-5 py-3.5 font-medium text-slate-500">Student</th>
@@ -78,13 +78,13 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
                   </select>
                 </div>
               </td>
-              <td className="px-5 py-4 text-slate-700 font-medium">{a.companies?.company_name}<span className="block text-xs font-normal text-slate-500">{a.company_branches?.branch_name || 'Branch unavailable'}</span></td>
-              <td className="px-5 py-4">
+              <td data-label="Host" className="px-5 py-4 text-slate-700 font-medium">{a.companies?.company_name}<span className="block text-xs font-normal text-slate-500">{a.company_branches?.branch_name || 'Branch unavailable'}</span></td>
+              <td data-label="Supervisor" className="px-5 py-4">
                 <p className="text-slate-700">{a.supervisors?.users?.full_name}</p>
                 <p className="text-xs text-slate-400">{a.supervisors?.position}</p>
               </td>
-              <td className="px-5 py-4 text-slate-500">{a.start_date}</td>
-              <td className="px-5 py-4"><Badge status={a.assignment_status} /></td>
+              <td data-label="Placed" className="px-5 py-4 text-slate-500">{a.start_date}</td>
+              <td data-label="Status" className="px-5 py-4"><Badge status={a.assignment_status} /></td>
               <td className="px-5 py-4">
                 {a.assignment_status === 'active' && (
                   <div className="flex gap-2 justify-end">
@@ -540,7 +540,7 @@ export default function AssignmentsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto" role="region" aria-label="Practicum schedule proposals" tabIndex={0}>
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="table-cards w-full min-w-[900px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/50">
                     <th className="text-left px-5 py-3.5 font-medium text-slate-500">Student</th>
@@ -568,7 +568,7 @@ export default function AssignmentsPage() {
                           <p className="font-medium text-slate-900">{p.students?.users?.full_name}</p>
                           <p className="text-xs text-slate-500 tabular-nums">{p.students?.student_number} • {p.students?.course}</p>
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="HTE" className="px-5 py-4">
                           <p className="text-slate-800 font-medium">
                             {p.companies?.company_name || p.custom_company_name || 'Not specified'}
                           </p>
@@ -576,12 +576,12 @@ export default function AssignmentsPage() {
                             <p className="text-xs text-slate-400 line-clamp-1">{p.companies.address}</p>
                           )}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Modality" className="px-5 py-4">
                           <span className="capitalize px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                             {p.work_modality}
                           </span>
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Schedule" className="px-5 py-4">
                           <div className="space-y-0.5">
                             <p className="text-xs font-semibold text-slate-700">{daysStr || 'None'}</p>
                             <p className="text-xs text-slate-500">
@@ -589,11 +589,11 @@ export default function AssignmentsPage() {
                             </p>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-xs text-slate-600">
+                        <td data-label="Timeline" className="px-5 py-4 text-xs text-slate-600">
                           <div>Start: <span className="font-medium text-slate-800">{p.start_date}</span></div>
                           {p.end_date && <div>End: <span className="font-medium text-slate-800">{p.end_date}</span></div>}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Status" className="px-5 py-4">
                           <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${statusColors[p.status] || 'bg-slate-100 text-slate-600'}`}>
                             {p.status.toUpperCase()}
                           </span>

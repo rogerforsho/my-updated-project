@@ -118,7 +118,7 @@ export default function AdvisorDashboardPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="table-cards w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
                   <th className="text-left px-5 py-3.5 font-medium text-slate-500">Student</th>
@@ -137,12 +137,12 @@ export default function AdvisorDashboardPage() {
                       <p className="text-xs text-slate-500">{r.student_number} · {r.course}{r.section ? ` · ${r.section}` : ''}</p>
                       {r.reasons.map(reason => <p key={reason} className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">{reason}</p>)}
                     </td>
-                    <td className="px-5 py-4 text-slate-700 dark:text-slate-200">
+                    <td data-label="Company" className="px-5 py-4 text-slate-700 dark:text-slate-200">
                       {r.company_name ? <><p>{r.company_name}</p><p className="text-xs text-slate-500">{r.supervisor_name ?? 'No supervisor'}</p></> : <span className="text-slate-400">Not placed yet</span>}
                     </td>
-                    <td className="px-5 py-4"><DocPills docs={r.docs} /></td>
-                    <td className="px-5 py-4"><ProgressBar value={r.completed_hours} max={r.required_hours} label={`OJT hours for ${r.full_name}`} /></td>
-                    <td className="px-5 py-4 text-slate-700 dark:text-slate-200">{r.phase === 'deployed' || r.last_time_in ? lastSeen(r.last_time_in) : <span className="text-slate-400">—</span>}</td>
+                    <td data-label="Documents" className="px-5 py-4"><DocPills docs={r.docs} /></td>
+                    <td data-label="OJT hours" className="px-5 py-4"><ProgressBar value={r.completed_hours} max={r.required_hours} label={`OJT hours for ${r.full_name}`} /></td>
+                    <td data-label="Last time-in" className="px-5 py-4 text-slate-700 dark:text-slate-200">{r.phase === 'deployed' || r.last_time_in ? lastSeen(r.last_time_in) : <span className="text-slate-400">—</span>}</td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => setDetailId(r.student_id)}>View profile &amp; logs</Button>
