@@ -15,9 +15,11 @@ interface Props {
   departments?: ('ICS' | 'IBE')[];
   /** Video calls are switched on (VIDEO_CALLS_ENABLED); only Coordinators and Supervisors ever see the banner. */
   videoCalls?: boolean;
+  /** Pending-work counts by sidebar href (Coordinator only). */
+  navBadges?: Record<string, number>;
 }
 
-export default function DashboardShell({ user, children, departments = [], videoCalls = false }: Props) {
+export default function DashboardShell({ user, children, departments = [], videoCalls = false, navBadges }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const mainRef = useRef<HTMLElement>(null);
@@ -45,6 +47,7 @@ export default function DashboardShell({ user, children, departments = [], video
         user={user}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        badges={navBadges}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">

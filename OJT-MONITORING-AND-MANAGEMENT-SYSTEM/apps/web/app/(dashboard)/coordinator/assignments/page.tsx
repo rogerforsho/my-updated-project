@@ -413,7 +413,7 @@ export default function AssignmentsPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Trainee Deployment & Assignments</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Trainee Placements</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Manage company assignments and review student practicum schedule commitments
           </p>

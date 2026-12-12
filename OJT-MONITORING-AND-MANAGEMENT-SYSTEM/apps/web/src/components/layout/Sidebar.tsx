@@ -48,8 +48,8 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Advisors', href: '/coordinator/advisors', icon: GraduationCap, section: 'Partners' },
     { label: 'Companies', href: '/coordinator/companies', icon: Building2, section: 'Partners' },
     { label: 'Supervisors', href: '/coordinator/supervisors', icon: User, section: 'Partners' },
-    { label: 'Assignments', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
-    { label: 'Submissions', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
+    { label: 'Placements', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
+    { label: 'Document Review', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
     { label: 'Attendance', href: '/coordinator/attendance', icon: Clock, section: 'Monitoring' },
     { label: 'Progress & Reports', href: '/coordinator/progress', icon: TrendingUp, section: 'Monitoring' },
     { label: 'Target Hours', href: '/coordinator/target-hours', icon: Hourglass, section: 'Monitoring' },
@@ -91,9 +91,11 @@ interface Props {
   user: AuthUser;
   isOpen?: boolean;
   onClose?: () => void;
+  /** Pending-work counts by nav href; a missing or zero count shows no badge. */
+  badges?: Record<string, number>;
 }
 
-export default function Sidebar({ user, isOpen = false, onClose }: Props) {
+export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: Props) {
   const pathname = usePathname();
   const currentTab = useSearchParams().get('tab') ?? 'users';
   const [adminOpen, setAdminOpen] = React.useState(true);
@@ -267,7 +269,15 @@ export default function Sidebar({ user, isOpen = false, onClose }: Props) {
                 }`}
               >
                 <IconComponent className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate flex-1">{item.label}</span>
+                {(badges[item.href] ?? 0) > 0 && (
+                  <span
+                    aria-label={`${badges[item.href]} pending`}
+                    className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--cdm-green)] text-white text-xs font-semibold tabular-nums flex items-center justify-center"
+                  >
+                    {badges[item.href] > 99 ? '99+' : badges[item.href]}
+                  </span>
+                )}
               </Link>
               )}
               </React.Fragment>
