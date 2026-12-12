@@ -102,7 +102,7 @@ export default function SupervisorsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="table-cards w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
                 <th className="text-left px-5 py-3.5 font-medium text-slate-500">Name</th>
@@ -115,9 +115,9 @@ export default function SupervisorsPage() {
               {supervisors.map(s => (
                 <tr key={s.supervisor_id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-5 py-4 font-medium text-slate-900">{s.users?.full_name}</td>
-                  <td className="px-5 py-4 text-slate-700">{s.users?.email}</td>
-                  <td className="px-5 py-4 text-slate-700">{s.companies?.company_name}</td>
-                  <td className="px-5 py-4 text-slate-700">{s.position}</td>
+                  <td data-label="Email" className="px-5 py-4 text-slate-700">{s.users?.email}</td>
+                  <td data-label="Company" className="px-5 py-4 text-slate-700">{s.companies?.company_name}</td>
+                  <td data-label="Position" className="px-5 py-4 text-slate-700">{s.position}</td>
                 </tr>
               ))}
             </tbody>

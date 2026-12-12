@@ -46,7 +46,7 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
   return (
     <>
       <div className="overflow-x-auto" role="region" aria-label="Active trainee assignments" tabIndex={0}>
-      <table className="w-full min-w-[800px] text-sm">
+      <table className="table-cards w-full min-w-[800px] text-sm">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50/50">
             <th className="text-left px-5 py-3.5 font-medium text-slate-500">Student</th>
@@ -78,13 +78,13 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
                   </select>
                 </div>
               </td>
-              <td className="px-5 py-4 text-slate-700 font-medium">{a.companies?.company_name}<span className="block text-xs font-normal text-slate-500">{a.company_branches?.branch_name || 'Branch unavailable'}</span></td>
-              <td className="px-5 py-4">
+              <td data-label="Host" className="px-5 py-4 text-slate-700 font-medium">{a.companies?.company_name}<span className="block text-xs font-normal text-slate-500">{a.company_branches?.branch_name || 'Branch unavailable'}</span></td>
+              <td data-label="Supervisor" className="px-5 py-4">
                 <p className="text-slate-700">{a.supervisors?.users?.full_name}</p>
                 <p className="text-xs text-slate-400">{a.supervisors?.position}</p>
               </td>
-              <td className="px-5 py-4 text-slate-500">{a.start_date}</td>
-              <td className="px-5 py-4"><Badge status={a.assignment_status} /></td>
+              <td data-label="Placed" className="px-5 py-4 text-slate-500">{a.start_date}</td>
+              <td data-label="Status" className="px-5 py-4"><Badge status={a.assignment_status} /></td>
               <td className="px-5 py-4">
                 {a.assignment_status === 'active' && (
                   <div className="flex gap-2 justify-end">
@@ -413,7 +413,7 @@ export default function AssignmentsPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Trainee Deployment & Assignments</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Trainee Placements</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Manage company assignments and review student practicum schedule commitments
           </p>
@@ -504,7 +504,7 @@ export default function AssignmentsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div className="text-xs text-slate-600">
-              Student-submitted schedule proposals are cleared by pre-deployment gateway ({GATEWAY_DOCUMENT_SPECS.length}/{GATEWAY_DOCUMENT_SPECS.length} mandatory documents).
+              Student-submitted schedule proposals are cleared once all {GATEWAY_DOCUMENT_SPECS.length} pre-deployment requirements are approved.
             </div>
             <div className="flex gap-2">
               <button
@@ -540,7 +540,7 @@ export default function AssignmentsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto" role="region" aria-label="Practicum schedule proposals" tabIndex={0}>
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="table-cards w-full min-w-[900px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/50">
                     <th className="text-left px-5 py-3.5 font-medium text-slate-500">Student</th>
@@ -568,7 +568,7 @@ export default function AssignmentsPage() {
                           <p className="font-medium text-slate-900">{p.students?.users?.full_name}</p>
                           <p className="text-xs text-slate-500 tabular-nums">{p.students?.student_number} • {p.students?.course}</p>
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="HTE" className="px-5 py-4">
                           <p className="text-slate-800 font-medium">
                             {p.companies?.company_name || p.custom_company_name || 'Not specified'}
                           </p>
@@ -576,12 +576,12 @@ export default function AssignmentsPage() {
                             <p className="text-xs text-slate-400 line-clamp-1">{p.companies.address}</p>
                           )}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Modality" className="px-5 py-4">
                           <span className="capitalize px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
                             {p.work_modality}
                           </span>
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Schedule" className="px-5 py-4">
                           <div className="space-y-0.5">
                             <p className="text-xs font-semibold text-slate-700">{daysStr || 'None'}</p>
                             <p className="text-xs text-slate-500">
@@ -589,11 +589,11 @@ export default function AssignmentsPage() {
                             </p>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-xs text-slate-600">
+                        <td data-label="Timeline" className="px-5 py-4 text-xs text-slate-600">
                           <div>Start: <span className="font-medium text-slate-800">{p.start_date}</span></div>
                           {p.end_date && <div>End: <span className="font-medium text-slate-800">{p.end_date}</span></div>}
                         </td>
-                        <td className="px-5 py-4">
+                        <td data-label="Status" className="px-5 py-4">
                           <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${statusColors[p.status] || 'bg-slate-100 text-slate-600'}`}>
                             {p.status.toUpperCase()}
                           </span>
@@ -818,7 +818,7 @@ export default function AssignmentsPage() {
               return (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
                   <p className="font-bold flex items-center gap-1.5 text-amber-800">
-                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> Pre-Deployment Gateway Incomplete ({selectedStudent.gateway_approved_count}/{GATEWAY_DOCUMENT_SPECS.length})
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> Pre-deployment Requirements Incomplete ({selectedStudent.gateway_approved_count}/{GATEWAY_DOCUMENT_SPECS.length})
                   </p>
                   <p className="text-amber-800">
                     This trainee cannot be deployed yet. Missing/unapproved credentials:
@@ -835,7 +835,7 @@ export default function AssignmentsPage() {
             return (
               <div className="p-2.5 bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)] rounded-xl text-xs text-[var(--cdm-green)] flex items-center gap-2">
                 <span className="text-[var(--cdm-green)] font-bold">✓</span>
-                <span className="font-semibold">Gateway Clearance Verified: Mandatory pre-deployment credentials approved (4/4).</span>
+                <span className="font-semibold">Pre-deployment Requirements complete: all 4 approved.</span>
               </div>
             );
           })()}

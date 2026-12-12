@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { SUPPORT_EMAIL } from '@/src/lib/contact';
+import PrivacyNoticeContent from './PrivacyNoticeContent';
+import { SMARTSCREEN_NOTE } from '@/src/lib/desktop-download';
 
 type ActiveModal = 'privacy' | 'terms' | 'faqs' | 'developers' | null;
 type FaqCategory = 'student' | 'coordinator' | 'supervisor' | 'technical';
@@ -94,10 +97,10 @@ export default function PublicFooter() {
             </a>
             <span className="text-slate-300">•</span>
             <a
-              href="mailto:vralphroger@gmail.com"
+              href={`mailto:${SUPPORT_EMAIL}`}
               className="hover:underline hover:text-slate-900"
             >
-              Support: vralphroger@gmail.com
+              Support: {SUPPORT_EMAIL}
             </a>
           </div>
 
@@ -106,24 +109,18 @@ export default function PublicFooter() {
 
           {/* Row 2: Governance, Policies & Development Credits */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-            <button
-              onClick={() => openModal('privacy')}
-              className="hover:underline hover:text-slate-800 cursor-pointer"
-            >
+            <a href="/privacy" className="hover:underline hover:text-slate-800">
               Privacy Policy (RA 10173)
-            </button>
+            </a>
             <button
               onClick={() => openModal('terms')}
               className="hover:underline hover:text-slate-800 cursor-pointer"
             >
               Terms of Service
             </button>
-            <button
-              onClick={() => openModal('privacy')}
-              className="hover:underline hover:text-slate-800 cursor-pointer"
-            >
+            <a href="/privacy#retention" className="hover:underline hover:text-slate-800">
               Biometric & GPS Retention Policy
-            </button>
+            </a>
             <button
               onClick={() => openModal('terms')}
               className="hover:underline hover:text-slate-800 cursor-pointer"
@@ -137,7 +134,7 @@ export default function PublicFooter() {
               Meet the Developers
             </button>
             <span className="text-slate-400">
-              ISO/IEC 25010:2023 Evaluated
+              Designed with ISO/IEC 25010:2023 quality characteristics
             </span>
           </div>
 
@@ -177,51 +174,7 @@ export default function PublicFooter() {
 
             {/* Scrollable Content */}
             <div className="overflow-y-auto px-6 py-5 space-y-4 text-xs leading-relaxed text-slate-600">
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs">
-                <strong>Commitment to Privacy:</strong> Colegio de Montalban is committed to safeguarding personal, sensitive, and academic data processed within the On-the-Job Training Monitoring & Management Portal.
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">1. Information We Collect</h4>
-                <p>In accordance with CHED Memorandum Order (CMO) No. 104, Series of 2017, the system gathers:</p>
-                <ul className="list-disc list-inside mt-1 space-y-1 text-slate-600">
-                  <li><strong>Trainee Identification:</strong> Student ID number, official name, institutional email address, academic department (ICS / IBE), and program section.</li>
-                  <li><strong>Biometric Attendance Data:</strong> Front-camera selfie photographs captured during Time-In and Time-Out for anti-proxy identity verification.</li>
-                  <li><strong>Geolocation Coordinates:</strong> GPS latitude, longitude, and workplace distance at the moment of clocking in/out.</li>
-                  <li><strong>Practicum Documentation:</strong> Weekly accomplishment reports, Daily Time Records (DTR), and supervisor evaluation rubrics.</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">2. Purpose of Data Processing</h4>
-                <p>Data collected is strictly utilized to:</p>
-                <ul className="list-disc list-inside mt-1 space-y-1 text-slate-600">
-                  <li>Validate student completion of mandatory practicum duty hours (BSIT 486, BS-CPE 240, BSBA-HRM 300, BSENTREP 300).</li>
-                  <li>Prevent fraudulent attendance logs and ensure fair academic compliance.</li>
-                  <li>Facilitate academic reporting to the Practicum & Placement Office and Department Chairs.</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">3. Data Security & Storage</h4>
-                <p>
-                  Database records are governed by PostgreSQL Row-Level Security (RLS) policies. Sensitive media captures are kept in private cloud buckets accessible strictly to authorized OJT Coordinator and designated company supervisors.
-                </p>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">4. Retention & Archival Standards (Selfie &amp; GPS Data)</h4>
-                <p>
-                  Trainee practicum files, including attendance selfies and GPS records, are retained for five (5) academic years following student graduation in accordance with higher education recordkeeping standards, after which digital media files are purged.
-                </p>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">5. Data Subject Rights & Contact</h4>
-                <p>
-                  Trainees have the right to inspect, correct, and request rectification of their practicum records. For inquiries, contact the Data Protection Officer at <span className="font-mono text-slate-800">vralphroger@gmail.com</span> or the Practicum Office at <span className="font-mono text-slate-800">vralphroger@gmail.com</span>.
-                </p>
-              </div>
+              <PrivacyNoticeContent />
             </div>
 
             {/* Footer */}
@@ -301,7 +254,7 @@ export default function PublicFooter() {
               <div>
                 <h4 className="text-xs font-bold text-slate-900 mb-1">5. Maintenance & Support</h4>
                 <p>
-                  The system operates 24/7 with scheduled maintenance announced in advance. For support tickets or login concerns, email <span className="font-mono text-slate-800">vralphroger@gmail.com</span> or <span className="font-mono text-slate-800">vralphroger@gmail.com</span>.
+                  The system operates 24/7 with scheduled maintenance announced in advance. For support tickets or login concerns, email <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span> or <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span>.
                 </p>
               </div>
             </div>
@@ -455,13 +408,13 @@ export default function PublicFooter() {
                 <>
                   <FaqItem
                     question="Where can I download the Windows Desktop App?"
-                    answer="Click 'Windows Desktop Client (.exe)' in the footer or the login screen. Run the installer to enjoy native features like system tray parking and the floating stopwatch (Ctrl+M)."
+                    answer={"Click 'Windows Desktop Client (.exe)' in the footer or the login screen. Run the installer to enjoy native features like system tray parking and the floating stopwatch (Ctrl+M). " + SMARTSCREEN_NOTE}
                     expanded={expandedFaq === 0}
                     onToggle={() => setExpandedFaq(expandedFaq === 0 ? null : 0)}
                   />
                   <FaqItem
                     question="What should I do if I forget my password?"
-                    answer="Click 'Forgot your password?' on the Sign-In screen. Enter your registered institutional email to receive a password reset link."
+                    answer="Click 'Forgot your password?' on the Sign-In screen. Enter your registered email to receive a password reset link."
                     expanded={expandedFaq === 1}
                     onToggle={() => setExpandedFaq(expandedFaq === 1 ? null : 1)}
                   />
@@ -471,7 +424,7 @@ export default function PublicFooter() {
 
             {/* Footer */}
             <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs text-slate-400">Need support? Contact vralphroger@gmail.com</span>
+              <span className="text-xs text-slate-400">Need support? Contact {SUPPORT_EMAIL}</span>
               <button
                 onClick={closeModal}
                 className="px-3.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"

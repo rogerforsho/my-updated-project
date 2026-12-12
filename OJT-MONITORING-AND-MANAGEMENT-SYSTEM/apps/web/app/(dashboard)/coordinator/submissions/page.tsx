@@ -240,7 +240,7 @@ export default function CoordinatorSubmissionsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Requirement & Document Submissions</h1>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Document Review</h1>
             <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[color-mix(in_srgb,var(--cdm-green)_18%,transparent)] text-[var(--cdm-green)]">
               CdM Practicum
             </span>

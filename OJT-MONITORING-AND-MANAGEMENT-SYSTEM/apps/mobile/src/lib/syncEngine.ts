@@ -84,6 +84,7 @@ async function syncQueue(): Promise<SyncResult> {
         distance_meters: payload.time_in_distance_meters,
         location_status: payload.time_in_location_status,
         flag_reason: payload.time_in_flag_reason,
+        mocked: payload.mocked === true,
       });
       return { error: result.error };
     },
@@ -107,6 +108,7 @@ async function syncQueue(): Promise<SyncResult> {
         distance_meters: item.distance_meters ?? null,
         location_status: item.location_status ?? 'verified',
         flag_reason: item.flag_reason ?? null,
+        mocked: item.mocked === true,
       });
       return { updated: !result.error, error: result.error };
     },

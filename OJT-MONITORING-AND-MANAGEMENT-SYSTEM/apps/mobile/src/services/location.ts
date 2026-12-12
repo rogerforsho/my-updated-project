@@ -8,6 +8,8 @@ export interface LocationResult {
     accuracy?: number | null;
   };
   satelliteTimestamp?: string;
+  /** Android only: true when the reading came from a mock-location app. */
+  mocked?: boolean;
   errorMessage?: string;
 }
 
@@ -89,6 +91,7 @@ export async function getCurrentCoordinates(): Promise<LocationResult> {
           accuracy: position.coords.accuracy,
         },
         satelliteTimestamp: new Date(position.timestamp).toISOString(),
+        mocked: position.mocked === true,
       };
     }
 
@@ -103,6 +106,7 @@ export async function getCurrentCoordinates(): Promise<LocationResult> {
           accuracy: lastKnown.coords.accuracy,
         },
         satelliteTimestamp: new Date(lastKnown.timestamp).toISOString(),
+        mocked: lastKnown.mocked === true,
       };
     }
 

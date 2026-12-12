@@ -2,7 +2,7 @@ import { clearAttendanceIdentity, getCachedAttendanceIdentity, rememberAttendanc
 import { isNetworkAvailable } from '../lib/syncEngine';
 import { supabase } from '../lib/supabase';
 import type { AppResult, RegisterStudentInput, ResubmitStudentRegistrationInput, SignInInput, AuthUser, StudentRegistrationResubmissionDetails } from '@ojt/shared';
-import { isStudentRegistrationCourse } from '@ojt/shared';
+import { isStudentRegistrationCourse, checkPasswordStrength } from '@ojt/shared';
 import { getWebPortalUrl } from '../lib/webPortal';
 import { getWebBff, postWebBff } from '../lib/webBff';
 import { cancelAttendanceReminders } from '../lib/attendanceReminders';
@@ -15,8 +15,9 @@ export async function registerStudent(input: RegisterStudentInput): Promise<AppR
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Full name is required.' } };
   if (!input.email?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Email is required.' } };
-  if (!input.password || input.password.length < 8)
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Password must be at least 8 characters.' } };
+  const strength = checkPasswordStrength(input.password, input.email);
+  if (!strength.valid)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: strength.error ?? 'Password is too weak.' } };
   if (!input.student_number?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Student number is required.' } };
   if (!input.course?.trim())
@@ -142,10 +143,11 @@ export async function changeUserPassword(
   currentPassword: string,
   newPassword: string
 ): Promise<AppResult<null>> {
-  if (!newPassword || newPassword.length < 8) {
+  const strength = checkPasswordStrength(newPassword);
+  if (!strength.valid) {
     return {
       data: null,
-      error: { code: 'VALIDATION_FAILURE', message: 'New password must be at least 8 characters long.' },
+      error: { code: 'VALIDATION_FAILURE', message: strength.error ?? 'Password is too weak.' },
     };
   }
 

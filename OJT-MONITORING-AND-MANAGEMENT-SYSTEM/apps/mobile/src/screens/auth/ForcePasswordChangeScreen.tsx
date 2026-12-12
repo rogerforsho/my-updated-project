@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { checkPasswordStrength } from '@ojt/shared';
 import { completeForcedPasswordChange, signOut } from '../../services/auth';
 
 export default function ForcePasswordChangeScreen({ onDone }: { onDone: () => void }) {
@@ -11,7 +12,8 @@ export default function ForcePasswordChangeScreen({ onDone }: { onDone: () => vo
   const [error, setError] = useState('');
 
   async function submit() {
-    if (password.length < 8) return setError('Password must be at least 8 characters.');
+    const strength = checkPasswordStrength(password);
+    if (!strength.valid) return setError(strength.error ?? 'Password is too weak.');
     if (password !== confirm) return setError('Passwords do not match.');
     setBusy(true);
     setError('');

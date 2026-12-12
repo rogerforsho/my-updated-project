@@ -1,8 +1,8 @@
-import { getPhilippineClock, isReplaceableAutoTimeOut, isWithinGeofence } from '@ojt/shared';
+import { getPhilippineClock, isOfflineRecordExpired, isReplaceableAutoTimeOut, isWithinGeofence, OFFLINE_ATTENDANCE_MAX_DAYS } from '@ojt/shared';
 
 // Pure attendance-recording decisions for /api/mobile/attendance. No I/O, so node --test can load it.
 
-export type LocationStatus = 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable';
+export type LocationStatus = 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable' | 'mock_location';
 export type AttendancePolicy = {
   companyId: string;
   remote: boolean;
@@ -25,9 +25,13 @@ export function deriveLocationEvidence(
   longitude: number | null,
   policy: AttendancePolicy,
   clientReason: unknown,
+  mocked?: boolean,
 ): { latitude: number | null; longitude: number | null; distanceMeters: number | null; status: LocationStatus; flagReason: string | null } {
   if (policy.remote)
     return { latitude, longitude, distanceMeters: null, status: 'not_applicable', flagReason: null };
+  // Android reports mocked readings; flag them for supervisor review instead of letting them pass as on-site.
+  if (mocked === true)
+    return { latitude, longitude, distanceMeters: null, status: 'mock_location', flagReason: 'Device reported a mocked (fake) location.' };
   if (latitude === null || longitude === null) {
     const reason = typeof clientReason === 'string' ? clientReason.trim().slice(0, 500) : '';
     return { latitude: null, longitude: null, distanceMeters: null, status: 'location_unavailable', flagReason: reason || 'GPS location unavailable.' };
@@ -57,6 +61,8 @@ export function lateStatusFor(timeIn: string, schedule: AttendanceSchedule | nul
 export function captureTimeFailure(capturedAt: string, nowMs: number, weekdaysOnly: boolean): Failure | null {
   if (new Date(capturedAt).getTime() > nowMs + MAX_CLOCK_SKEW_MS)
     return { status: 400, code: 'VALIDATION_FAILURE', message: 'Attendance cannot be recorded for a future date or time.' };
+  if (isOfflineRecordExpired(capturedAt, new Date(nowMs)))
+    return { status: 400, code: 'VALIDATION_FAILURE', message: `Offline attendance older than ${OFFLINE_ATTENDANCE_MAX_DAYS} days can no longer be synced.` };
   if (weekdaysOnly && [0, 6].includes(getPhilippineClock(new Date(capturedAt)).getUTCDay()))
     return { status: 400, code: 'VALIDATION_FAILURE', message: 'Attendance is only recorded on weekdays.' };
   return null;

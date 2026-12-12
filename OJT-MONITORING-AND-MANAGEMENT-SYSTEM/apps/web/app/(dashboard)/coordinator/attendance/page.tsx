@@ -6,6 +6,7 @@ import { exportTimecardCsv, listTimecard, type TimecardRow } from '@/src/service
 import { ExceptionReview } from './ExceptionReview';
 import { DtrSheet } from './DtrSheet';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
+import { ClearFilters } from '@/src/components/ui/ClearFilters';
 
 const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 const clock = (v: string | null) => (v ? new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—');
@@ -20,7 +21,7 @@ const LATE: Record<TimecardRow['late'], { label: string; cls: string }> = {
 };
 const SELFIE = { in_out: 'In and out', in_only: 'In only', none: 'None' } as const;
 const GPS: Record<string, string> = {
-  verified: 'Verified', flagged_out_of_bounds: 'Out of bounds', location_unavailable: 'Unavailable', not_applicable: '—',
+  verified: 'Verified', flagged_out_of_bounds: 'Out of bounds', location_unavailable: 'Unavailable', not_applicable: '—', mock_location: 'Mock location',
 };
 
 // shortcut: 1000-log cap per range, move grouping to an SQL view/RPC if coordinators hit it
@@ -36,6 +37,7 @@ function Timecard() {
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
   const [companyId, setCompanyId] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [from, setFrom] = useState(isoDaysAgo(14));
   const [to, setTo] = useState(isoDaysAgo(0));
   const [student, setStudent] = useState<{ id: string; name: string } | null>(null);
@@ -84,20 +86,27 @@ function Timecard() {
   const toggle = (id: string) => setExpanded((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const totalPages = Math.max(1, Math.ceil(groups.length / pageSize));
   const field = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
+  // Defaults: everyone, every company, last 14 days.
+  const filtersActive = !!(searchText || companyId || student) || from !== isoDaysAgo(14) || to !== isoDaysAgo(0);
+  const clearFilters = () => {
+    setSearchText(''); setSearch(''); setCompanyId(''); setCompanyName(''); setStudent(null);
+    setFrom(isoDaysAgo(14)); setTo(isoDaysAgo(0)); setPage(1);
+  };
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">Read-only daily timecard for students in your granted departments. Select a student to see absent days and download their timecard.</p>
+      <p className="text-sm text-slate-600">Read-only daily timecard for students in your departments (ICS or IBE). Select a student to see absent days and download their timecard.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Student
           <input type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Name or student ID..." className={`${field} w-56`} />
         </label>
-        <div className="w-60"><CompanyPicker label="Company" value={companyId} onChange={(id) => { setCompanyId(id); setPage(1); }} /></div>
+        <div className="w-60"><CompanyPicker label="Company" value={companyId} valueLabel={companyName} onChange={(id, name) => { setCompanyId(id); setCompanyName(name); setPage(1); }} /></div>
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">From
           <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={field} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">To
           <input type="date" value={to} min={from} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={field} />
         </label>
+        <ClearFilters active={filtersActive} onClear={clearFilters} />
         {student && (
           <>
             <span className="rounded-full bg-[color-mix(in_srgb,var(--cdm-green)_10%,transparent)] px-3 py-2 text-xs font-bold text-[var(--cdm-green)]">
@@ -113,7 +122,9 @@ function Timecard() {
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading ? <p className="p-12 text-center text-sm text-slate-500">Loading timecard…</p> : rows.length === 0 ? (
-          <p className="p-12 text-center text-sm text-slate-500">No attendance records match these filters.</p>
+          <p className="p-12 text-center text-sm text-slate-500">
+            No attendance records match these filters.{filtersActive && ' Try clearing the filters; the dates default to the last 14 days.'}
+          </p>
         ) : (
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

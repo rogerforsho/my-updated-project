@@ -161,6 +161,46 @@ body {
 .campus-workspace table { border-color: var(--line); }
 .campus-workspace th { color: var(--text-muted); }
 .campus-workspace td, .campus-workspace th { border-color: var(--line); }
+
+/* Phones: a .table-cards table renders each row as a card. Cells carry data-label;
+   the first cell is the card header, the last is the actions row. */
+@media (max-width: 639px) {
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards { min-width: 0 !important; } /* beats Tailwind min-w-[640px] on the table */
+  .table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-cards tbody { padding: 0.75rem; }
+  .table-cards tr {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0.25rem 0;
+    margin-bottom: 0.75rem;
+  }
+  .table-cards tr:last-child { margin-bottom: 0; }
+  .table-cards tr { height: auto !important; } /* beats fixed row heights such as h-[52px] */
+  .table-cards td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  .table-cards td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+  }
+  .table-cards td:first-child { display: block; text-align: left; padding-top: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .table-cards td:last-child:not([data-label]) { justify-content: flex-end; min-height: 44px; }
+}
 .campus-workspace .shadow-xl,
 .campus-workspace .shadow-2xl { box-shadow: 0 8px 24px rgb(24 39 29 / 7%); }
 .dark .campus-workspace .shadow-xl,

@@ -35,6 +35,8 @@ export interface LocationPayload {
   locationStatus?: 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable';
   flagReason?: string | null;
   satelliteTimestamp?: string | null;
+  /** Android only: the reading came from a mock-location app. The server flags it for review. */
+  mocked?: boolean;
 }
 
 export async function getActiveAssignment(): Promise<CachedCompanyAssignment | null> {
@@ -124,6 +126,7 @@ async function queueEvent(
       distance_meters: locationData?.distanceMeters ?? null,
       location_status: locationData?.locationStatus ?? 'verified',
       flag_reason: locationData?.flagReason ?? null,
+      mocked: locationData?.mocked === true,
     });
     return true;
   } catch {
@@ -197,6 +200,7 @@ export async function recordTimeIn(
     distance_meters: locationData?.distanceMeters ?? null,
     location_status: locationData?.locationStatus ?? 'verified',
     flag_reason: locationData?.flagReason ?? null,
+    mocked: locationData?.mocked === true,
   });
   // Keep the server error when local recovery cannot be saved.
   if (result.error?.code === 'SERVER_FAILURE' &&
@@ -266,6 +270,7 @@ export async function recordTimeOut(
     distance_meters: locationData?.distanceMeters ?? null,
     location_status: locationData?.locationStatus ?? 'verified',
     flag_reason: locationData?.flagReason ?? null,
+    mocked: locationData?.mocked === true,
   });
   if (result.error?.code === 'SERVER_FAILURE' &&
       await queueEvent('time_out', student.student_id, '', attendance_id, selfie_uri, capturedAt, today, locationData))

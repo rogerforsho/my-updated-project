@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
+import { checkPasswordStrength, PASSWORD_RULE_HINT } from '@ojt/shared';
+import { changeUserPassword } from '@/src/services/auth';
 import Input from '@/src/components/ui/Input';
 import Button from '@/src/components/ui/Button';
 import { Eye, EyeOff } from '@/src/components/ui/Icons';
@@ -48,7 +50,6 @@ export default function SetPasswordPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError('');
-    if (password.length < 12) return setError('Use at least 12 characters.');
     if (password !== confirm) return setError('Passwords do not match.');
 
     setLoading(true);
@@ -59,10 +60,16 @@ export default function SetPasswordPage() {
       setError('This setup link is invalid or has expired. Ask a Super Admin or OJT Coordinator to send another invitation.');
       return;
     }
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const strength = checkPasswordStrength(password, user.email);
+    if (!strength.valid) {
+      setLoading(false);
+      setError(strength.error ?? 'Password is too weak.');
+      return;
+    }
+    const { error: updateError } = await changeUserPassword('', password);
     setLoading(false);
     if (updateError) {
-      setError('Password could not be saved. Request a new setup link and try again.');
+      setError(updateError.message || 'Password could not be saved. Request a new setup link and try again.');
       return;
     }
     router.replace('/dashboard');
@@ -76,7 +83,7 @@ export default function SetPasswordPage() {
       <form onSubmit={submit} className="mt-7 space-y-5">
         <PasswordField label="New password" id="new-password" value={password} onChange={setPassword} />
         <PasswordField label="Confirm password" id="confirm-password" value={confirm} onChange={setConfirm} />
-        <p className="text-xs text-[#5A6A5E]">Use at least 12 characters. You can reveal either field to check what you typed.</p>
+        <p className="text-xs text-[#5A6A5E]">{PASSWORD_RULE_HINT} You can reveal either field to check what you typed.</p>
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <Button type="submit" loading={loading} className="w-full">Save password</Button>
       </form>

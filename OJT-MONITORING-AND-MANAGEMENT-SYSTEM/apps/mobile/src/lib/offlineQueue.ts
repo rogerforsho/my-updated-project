@@ -21,6 +21,8 @@ export interface OfflineQueueItem {
   distance_meters?: number | null;
   location_status?: 'verified' | 'flagged_out_of_bounds' | 'location_unavailable' | 'not_applicable';
   flag_reason?: string | null;
+  /** Android mock-location flag captured with the reading; sent to the server on sync. */
+  mocked?: boolean;
   blocked_reason?: string | null;
 }
 

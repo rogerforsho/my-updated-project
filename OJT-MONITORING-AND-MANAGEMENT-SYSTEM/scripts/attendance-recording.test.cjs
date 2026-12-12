@@ -71,7 +71,13 @@ test('time-in queues one complete event when the selfie upload fails', async () 
   assert.match(local_photo_uri, /^file:\/\/\/sandbox\/time_in_\d+\.jpg$/);
   assert.deepEqual(plain(rest), { type: 'time_in', student_id: 's1', assignment_id: 'a1',
     captured_at: loc.satelliteTimestamp, attendance_date: '2026-10-05', latitude: 14.1, longitude: 121.1,
-    distance_meters: 20, location_status: 'verified', flag_reason: null });
+    distance_meters: 20, location_status: 'verified', flag_reason: null, mocked: false });
+});
+
+test('a mocked reading is queued with its mocked flag so offline sync still reports it', async () => {
+  const f = fixture(); f.state.uploadError = serverDown;
+  await f.attendance.recordTimeIn('file:///a.jpg', { ...loc, mocked: true });
+  assert.equal(f.state.queue[0].mocked, true);
 });
 
 test('time-in and time-out queue the same event shape when the server is down', async () => {
@@ -84,7 +90,7 @@ test('time-in and time-out queue the same event shape when the server is down', 
   assert.deepEqual(plain({ ...f.state.queue[0], local_photo_uri: 0 }), { type: 'time_out', student_id: 's1',
     assignment_id: '', attendance_id: 'srv-1', local_photo_uri: 0, captured_at: loc.satelliteTimestamp,
     attendance_date: '2026-10-05', latitude: 14.1, longitude: 121.1, distance_meters: 20,
-    location_status: 'verified', flag_reason: null });
+    location_status: 'verified', flag_reason: null, mocked: false });
 });
 
 test('a non-network server rejection is returned, not queued', async () => {
@@ -117,6 +123,19 @@ test('location evidence: remote, missing GPS, inside, outside, geofence off', ()
   assert.ok(outside.distanceMeters > 150);
   assert.deepEqual(plain(d(15, 121, { ...policy, geofenceEnabled: false }, null)),
     { latitude: 15, longitude: 121, distanceMeters: null, status: 'verified', flagReason: null });
+});
+
+test('location evidence: a mocked device location is flagged whatever the geofence says, remote stays not_applicable', () => {
+  const { deriveLocationEvidence: d } = recording();
+  for (const [lat, lng] of [[14, 121], [15, 121], [null, null]]) {
+    const r = d(lat, lng, policy, null, true);
+    assert.equal(r.status, 'mock_location');
+    assert.equal(r.flagReason, 'Device reported a mocked (fake) location.');
+    assert.equal(r.latitude, lat);
+  }
+  assert.equal(d(14, 121, { ...policy, remote: true }, null, true).status, 'not_applicable');
+  assert.equal(d(14, 121, policy, null, false).status, 'verified');
+  assert.equal(d(14, 121, policy, null, undefined).status, 'verified');
 });
 
 test('punctuality compares Philippine local time with the approved schedule and names why it cannot', () => {
@@ -176,6 +195,24 @@ test('a terminal server rejection blocks the item without deleting it', async ()
   const r = await w.run([queued()]);
   assert.equal(r.syncedCount, 0);
   assert.deepEqual(plain(w.calls.blocked), [['q1', 'Attendance is only recorded on weekdays.']]);
+  assert.deepEqual(w.calls.removed, []);
+});
+
+test('offline limit: 6 days 23 h is kept, 7 days 1 h is expired, on the phone and on the server', async () => {
+  const { isOfflineRecordExpired: expired, OFFLINE_ATTENDANCE_MAX_DAYS: days } = loader({})('shared/attendanceDate.ts');
+  assert.equal(days, 7);
+  const now = new Date('2026-10-12T00:00:00Z');
+  assert.equal(expired('2026-10-05T01:00:00Z', now), false);
+  assert.equal(expired('2026-10-04T23:00:00Z', now), true);
+  assert.equal(recording().captureTimeFailure('2026-10-04T23:00:00Z', now.getTime(), false).code, 'VALIDATION_FAILURE');
+  assert.equal(recording().captureTimeFailure('2026-10-05T01:00:00Z', now.getTime(), false), null);
+
+  // Mobile: an over-limit item is blocked with a visible reason, never uploaded, submitted or deleted.
+  const w = workflow({ now: () => now.toISOString() });
+  const r = await w.run([queued({ captured_at: '2026-10-04T23:00:00Z' })]);
+  assert.equal(r.syncedCount, 0);
+  assert.match(w.calls.blocked[0][1], /more than 7 days old/);
+  assert.equal(w.calls.uploads + w.calls.inserts, 0);
   assert.deepEqual(w.calls.removed, []);
 });
 

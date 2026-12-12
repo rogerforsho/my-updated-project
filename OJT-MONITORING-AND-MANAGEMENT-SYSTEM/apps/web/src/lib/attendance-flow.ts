@@ -24,7 +24,7 @@ export interface AttendanceAdapter {
   writeTimeOut(studentId: string, record: AttendanceRow, patch: Record<string, unknown>, replacing: boolean): Promise<boolean>;
 }
 
-export type Evidence = { latitude: number | null; longitude: number | null; clientReason: unknown };
+export type Evidence = { latitude: number | null; longitude: number | null; clientReason: unknown; mocked?: boolean };
 export type TimeInInput = Evidence & { assignmentId: string; attendanceDate: string; capturedAt: string; selfiePath: string };
 export type TimeOutInput = Evidence & { attendanceId: string | null; attendanceDate: string; capturedAt: string; selfiePath: string };
 export type FlowResult<T = object> = ({ ok: true } & T) | { failure: Failure };
@@ -42,7 +42,7 @@ export async function recordTimeIn(
   const policy = await adapter.loadPolicy(studentId, input.assignmentId, input.attendanceDate);
   if (policy === 'unavailable') return fail(503, 'SERVER_FAILURE', 'Could not verify the attendance location policy.');
   if (!policy) return fail(403, 'FORBIDDEN', 'No company assignment covers this attendance date.');
-  const evidence = deriveLocationEvidence(input.latitude, input.longitude, policy, input.clientReason);
+  const evidence = deriveLocationEvidence(input.latitude, input.longitude, policy, input.clientReason, input.mocked);
 
   let existing;
   try { existing = await adapter.findByDate(studentId, input.attendanceDate); }
@@ -92,7 +92,7 @@ export async function recordTimeOut(
 
   const policy = await adapter.loadPolicy(studentId, record.assignment_id, input.attendanceDate);
   if (!policy || policy === 'unavailable') return fail(503, 'SERVER_FAILURE', 'Could not verify the attendance location policy.');
-  const evidence = deriveLocationEvidence(input.latitude, input.longitude, policy, input.clientReason);
+  const evidence = deriveLocationEvidence(input.latitude, input.longitude, policy, input.clientReason, input.mocked);
   const receivedAt = new Date().toISOString();
   let written = false;
   try {

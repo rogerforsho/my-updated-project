@@ -6,7 +6,7 @@ import { validateUploadedBytes, validateUploadedFile } from '@/src/lib/uploadVal
 import type { AppResult } from '@ojt/shared';
 import type { RegisterStudentInput } from '@ojt/shared';
 import type { ResubmitStudentRegistrationInput } from '@ojt/shared';
-import { isStudentRegistrationCourse } from '@ojt/shared';
+import { isStudentRegistrationCourse, checkPasswordStrength, PRIVACY_NOTICE_VERSION } from '@ojt/shared';
 const DUPLICATE_REGISTRATION_MESSAGE = 'If you already have an account, sign in. If you believe this is a new registration, contact your OJT Coordinator.';
 
 function hasMatchingIdCardPaths(frontPath: unknown, backPath: unknown): boolean {
@@ -51,12 +51,15 @@ export async function registerStudent(
   input: RegisterStudentInput
 ): Promise<AppResult<null>> {
   // Validate
+  if (input.privacy_consent !== true)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'You must agree to the Privacy Notice to register.' } };
   if (!input.full_name?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Full name is required.' } };
   if (!input.email?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Email is required.' } };
-  if (!input.password || input.password.length < 8)
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Password must be at least 8 characters.' } };
+  const strength = checkPasswordStrength(input.password, input.email);
+  if (!strength.valid)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: strength.error ?? 'Password is too weak.' } };
   if (!input.student_number?.trim())
     return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Student number is required.' } };
   if (!input.course?.trim())
@@ -165,6 +168,8 @@ export async function registerStudent(
     id_card_path: frontPath,
     id_card_front_path: frontPath,
     id_card_back_path: backPath,
+    privacy_consent_at: new Date().toISOString(),
+    privacy_notice_version: PRIVACY_NOTICE_VERSION,
   }, { onConflict: 'user_id' });
 
   if (studentError) {

@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { SMARTSCREEN_NOTE } from '@/src/lib/desktop-download';
 import Input from '@/src/components/ui/Input';
 import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
@@ -173,7 +174,7 @@ function SignInContent() {
 
         <form onSubmit={handleResetRequest} className="flex flex-col gap-3.5">
           <Input
-            label="Registered Institutional Email"
+            label="Registered Email"
             type="email"
             value={resetEmail}
             onChange={(e) => setResetEmail(e.target.value)}
@@ -410,7 +411,7 @@ function SignInContent() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
-          label="Institutional Email"
+          label="Email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -482,6 +483,7 @@ function SignInContent() {
             <Monitor className="w-3.5 h-3.5 text-slate-400" />
             <span>Download Desktop Client for Windows</span>
           </a>
+          <p className="mt-1 text-[11px] leading-snug text-slate-400">{SMARTSCREEN_NOTE}</p>
         </div>
       </form>
     </div>

@@ -131,7 +131,7 @@ export default function MobileAppSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <p className="text-xs font-bold text-[var(--cdm-olive)]">Student mobile app</p>
         <h2 className="mt-2 max-w-2xl text-2xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-3xl">Get the OJT app on your phone.</h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">Log GPS-verified attendance with a selfie, track your hours, and submit reports. Attendance still works offline and syncs when the internet returns.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">Log GPS-verified attendance with a selfie, track your hours, and submit reports. Attendance still works offline and syncs when the internet returns, for records up to 7 days old.</p>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <article className="grid gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-5 sm:grid-cols-[1fr_auto] sm:p-6">

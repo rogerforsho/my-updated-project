@@ -69,7 +69,7 @@ A review of a student's registration that determines whether their system accoun
 _Avoid_: OJT requirements review
 
 **Pre-deployment Requirements**:
-The four documents an active student needs approved, in order, before proposing a schedule or being placed: Resume, Placement Form, Endorsement Letter, and Consent and Waiver (ADR 0012). The app builds the Resume, and unsigned drafts of the Endorsement Letter and the waiver; the student has the printed forms signed and uploads them as PDF. The OJT Coordinator approves or rejects each one, and a later step unlocks only after the earlier one is approved. A student with an approved combined file or the four legacy documents (consent, medical, orientation, endorsement) stays cleared. Students already placed with an active assignment are exempt.
+The four documents an active student needs approved, in order, before proposing a schedule or being placed: Resume, Placement Form, Endorsement Letter, and Parent/Guardian Consent Waiver (ADR 0012). The app builds the Resume, and unsigned drafts of the Endorsement Letter and the waiver; the student has the printed forms signed and uploads them as PDF. The OJT Coordinator approves or rejects each one, and a later step unlocks only after the earlier one is approved. A student with an approved combined file or the four legacy documents (consent, medical, orientation, endorsement) stays cleared. Students already placed with an active assignment are exempt.
 _Avoid_: Student account registration (when referring to pre-deployment submissions); Gateway credentials; MOA (out of scope); Medical Certificate and Orientation Certificate as requirements (legacy only)
 
 **Weekly Journal**:
@@ -115,3 +115,15 @@ _Avoid_: Avatar, display picture, ID photo (the ID card upload for pre-deploymen
 **Collapsed Group**:
 A titled group of related records on an OJT Coordinator screen that can be folded down to its header and expanded again. Folding only hides the records from view; it never removes or changes them.
 _Avoid_: Archive, hide, delete (those imply the records are gone or changed)
+
+**Privacy Notice**:
+The public statement at `/privacy` of what personal data the portal collects (including attendance selfies and GPS), who can see it, how long it is kept and who the Data Protection Officer is. A student agrees to it at registration; the agreement date and the notice version are stored on the student.
+_Avoid_: Privacy policy (the footer link still says this), disclaimer
+
+**Retention Period**:
+How long attendance selfies and raw GPS coordinates are kept: 12 months after the student's last attendance record, then deleted. Dates, times and Credited Hours stay.
+_Avoid_: Archive, expiry (nothing is archived)
+
+**Data Protection Officer (DPO)**:
+The person the school designates under RA 10173 to receive privacy requests and complaints. Named in the Privacy Notice from `DPO_NAME` and `DPO_EMAIL` in `apps/web/src/lib/contact.ts`.
+_Avoid_: Privacy admin

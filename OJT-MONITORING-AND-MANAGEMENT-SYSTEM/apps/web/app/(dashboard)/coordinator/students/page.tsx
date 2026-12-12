@@ -37,7 +37,7 @@ function GroupRows({ course, search, onReset }: { course: string; search: string
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs sm:text-sm">
+        <table className="table-cards w-full text-left text-xs sm:text-sm">
           <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             <tr>
               <th className="px-5 py-3.5">Student</th>
@@ -63,21 +63,21 @@ function GroupRows({ course, search, onReset }: { course: string; search: string
                     {student.student_number}
                   </p>
                 </td>
-                <td className="px-5 py-4 text-slate-600 dark:text-slate-300 font-mono text-xs">
+                <td data-label="Email" className="px-5 py-4 text-slate-600 dark:text-slate-300 font-mono text-xs">
                   {student.email}
                 </td>
-                <td className="px-5 py-4">
+                <td data-label="Program" className="px-5 py-4">
                   <span className="inline-block font-medium text-slate-700 dark:text-slate-300 text-xs">
                     {student.course}
                   </span>
                 </td>
-                <td className="px-5 py-4 text-slate-600 dark:text-slate-400 font-medium">
+                <td data-label="Year" className="px-5 py-4 text-slate-600 dark:text-slate-400 font-medium">
                   4th Year
                 </td>
-                <td className="px-5 py-4">
+                <td data-label="Status" className="px-5 py-4">
                   <Badge status={student.account_status} />
                 </td>
-                <td className="px-5 py-4 text-slate-500 dark:text-slate-400 text-xs">
+                <td data-label="Joined" className="px-5 py-4 text-slate-500 dark:text-slate-400 text-xs">
                   {new Date(student.created_at).toLocaleDateString('en-PH', {
                     month: 'short',
                     day: 'numeric',

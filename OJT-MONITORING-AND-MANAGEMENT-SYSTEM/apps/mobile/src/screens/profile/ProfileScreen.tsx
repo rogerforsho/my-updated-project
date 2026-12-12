@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { resolveRequiredHours } from '@ojt/shared';
+import { resolveRequiredHours, checkPasswordStrength } from '@ojt/shared';
 import {
   View,
   Text,
@@ -117,8 +117,9 @@ export default function ProfileScreen() {
 
   async function handlePasswordChange() {
     setPwdMsg(null);
-    if (!newPassword || newPassword.length < 8) {
-      setPwdMsg({ type: 'error', text: 'New password must be at least 8 characters long.' });
+    const strength = checkPasswordStrength(newPassword);
+    if (!strength.valid) {
+      setPwdMsg({ type: 'error', text: strength.error ?? 'Password is too weak.' });
       return;
     }
     if (newPassword !== confirmPassword) {

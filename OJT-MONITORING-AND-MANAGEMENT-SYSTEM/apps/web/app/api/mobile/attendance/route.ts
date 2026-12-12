@@ -31,7 +31,9 @@ export async function POST(request: Request) {
   const latitude = input.latitude;
   const longitude = input.longitude;
   const clientReason = input.flag_reason;
+  const mocked = input.mocked;
   if (typeof latitude === 'undefined' || typeof longitude === 'undefined' ||
+      (mocked != null && typeof mocked !== 'boolean') ||
       !validCoordinate(latitude, -90, 90) || !validCoordinate(longitude, -180, 180) ||
       ((latitude === null) !== (longitude === null)) ||
       (clientReason != null && typeof clientReason !== 'string'))
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
         attendanceDate !== getAttendanceDate(new Date(capturedAt)) || !ownedSelfiePath(selfiePath, studentId, 'time_in'))
       return mobileBffFailure({ status: 400, code: 'VALIDATION_FAILURE', message: 'Time In details are invalid.' });
     const result = await recordTimeIn(adapter, studentId,
-      { assignmentId, attendanceDate, capturedAt, selfiePath, latitude, longitude, clientReason }, Date.now());
+      { assignmentId, attendanceDate, capturedAt, selfiePath, latitude, longitude, clientReason, mocked: mocked === true }, Date.now());
     if ('failure' in result) return mobileBffFailure(result.failure);
     return Response.json({ data: { attendance_id: result.attendanceId }, error: null }, { status: 200, headers: { 'Cache-Control': 'no-store' } });
   }
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
       return mobileBffFailure({ status: 400, code: 'VALIDATION_FAILURE', message: 'Time Out details are invalid.' });
     const result = await recordTimeOut(adapter, studentId, {
       attendanceId: typeof attendanceId === 'string' ? attendanceId : null,
-      attendanceDate, capturedAt, selfiePath, latitude, longitude, clientReason,
+      attendanceDate, capturedAt, selfiePath, latitude, longitude, clientReason, mocked: mocked === true,
     }, Date.now());
     if ('failure' in result) return mobileBffFailure(result.failure);
     return Response.json({ data: null, error: null }, { status: 200, headers: { 'Cache-Control': 'no-store' } });

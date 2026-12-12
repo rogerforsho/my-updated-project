@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { SMARTSCREEN_NOTE } from '@/src/lib/desktop-download';
 import type { AuthUser } from '@ojt/shared';
-import { accountRoleLabel } from '@ojt/shared';
+import { accountRoleLabel, checkPasswordStrength } from '@ojt/shared';
 import { changeUserPassword } from '@/src/services/auth';
 import {
   ShieldCheck,
@@ -61,8 +62,9 @@ export default function SettingsClient({ user, extraDetails }: Props) {
     e.preventDefault();
     setMsg(null);
 
-    if (newPassword.length < 8) {
-      setMsg({ type: 'error', text: 'New password must be at least 8 characters long.' });
+    const strength = checkPasswordStrength(newPassword);
+    if (!strength.valid) {
+      setMsg({ type: 'error', text: strength.error ?? 'Password is too weak.' });
       return;
     }
 
@@ -241,6 +243,9 @@ export default function SettingsClient({ user, extraDetails }: Props) {
                 </a>
                 <p className="text-xs text-center text-slate-400 dark:text-slate-500 mt-1.5 font-medium">
                   Pre-configured for Colegio de Montalban Cloud
+                </p>
+                <p className="text-xs text-center text-slate-400 dark:text-slate-500 mt-1 leading-snug">
+                  {SMARTSCREEN_NOTE}
                 </p>
               </div>
             </CardContent>

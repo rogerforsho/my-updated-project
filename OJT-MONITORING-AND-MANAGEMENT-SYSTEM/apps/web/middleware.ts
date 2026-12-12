@@ -2,14 +2,14 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { authCookieOptions } from './src/lib/supabase/auth-cookie';
 
-const PUBLIC_PATHS = ['/auth/sign-in', '/auth/register', '/auth/mobile-only', '/auth/email-confirmed', '/auth/pending', '/auth/reset-password', '/auth/set-password', '/auth/callback', '/auth/supervisor-invite'];
+const PUBLIC_PATHS = ['/privacy', '/auth/sign-in', '/auth/register', '/auth/mobile-only', '/auth/email-confirmed', '/auth/pending', '/auth/reset-password', '/auth/set-password', '/auth/callback', '/auth/supervisor-invite'];
 const KNOWN_PATHS = new Set([
-  '/', '/admin', '/advisor', '/advisor/messages', '/coordinator/advisors', '/api/internal/auto-time-out', '/api/internal/import-holidays', '/api/internal/process-transactional-email', '/api/internal/video-call-housekeeping', '/api/mobile/attendance', '/api/mobile/notifications', '/api/mobile/reports', '/api/mobile/registration/resubmit', '/api/mobile/schedule-proposals', '/api/registration/id-card', '/api/registration/submit', '/auth/callback', '/auth/callback/finish', '/auth/pending',
+  '/', '/admin', '/advisor', '/advisor/messages', '/coordinator/advisors', '/api/internal/auto-time-out', '/api/internal/import-holidays', '/api/internal/privacy-purge', '/api/internal/process-transactional-email', '/api/internal/video-call-housekeeping', '/api/mobile/attendance', '/api/mobile/notifications', '/api/mobile/reports', '/api/mobile/registration/resubmit', '/api/mobile/schedule-proposals', '/api/registration/id-card', '/api/registration/submit', '/auth/callback', '/auth/callback/finish', '/auth/pending',
   '/auth/register', '/auth/mobile-only', '/auth/email-confirmed', '/auth/reset-password', '/auth/set-password', '/auth/sign-in',
   '/coordinator/approvals', '/coordinator/assignments', '/coordinator/companies', '/coordinator/hte-evaluations',
   '/coordinator/progress', '/coordinator/reports', '/coordinator/students', '/coordinator/import', '/coordinator/incident-reports', '/coordinator/submissions', '/coordinator/messages', '/coordinator/chat', '/coordinator/group-chat', '/coordinator/documents', '/coordinator/notifications', '/coordinator/what-if', '/coordinator/map',
   '/coordinator/supervisors', '/coordinator/non-working-days', '/coordinator/target-hours', '/dashboard', '/health', '/map', '/program-head',
-  '/program-head/reports', '/ready', '/robots.txt', '/settings', '/sitemap.xml',
+  '/program-head/reports', '/ready', '/privacy', '/robots.txt', '/settings', '/sitemap.xml',
   '/supervisor/attendance', '/supervisor/evaluations', '/supervisor/reports',
   '/supervisor/students', '/supervisor/messages', '/supervisor/notifications', '/verify-certificate', '/verify-certificate/search',
 ]);
@@ -86,7 +86,7 @@ export async function middleware(request: NextRequest) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   // Load balancer probes must not depend on a user session.
-  if (path === '/health' || path === '/ready' || path === '/api/internal/process-transactional-email' || path === '/api/internal/auto-time-out' || path === '/api/internal/import-holidays' || path === '/api/internal/video-call-housekeeping' || path.startsWith('/api/mobile/') || path === '/api/registration/id-card' || path === '/api/registration/submit') return supabaseResponse;
+  if (path === '/health' || path === '/ready' || path === '/api/internal/process-transactional-email' || path === '/api/internal/auto-time-out' || path === '/api/internal/import-holidays' || path === '/api/internal/video-call-housekeeping' || path === '/api/internal/privacy-purge' || path.startsWith('/api/mobile/') || path === '/api/registration/id-card' || path === '/api/registration/submit') return supabaseResponse;
 
   // Let Next render its real not-found response for unknown URLs. Auth redirects
   // should protect existing routes without disguising broken links as sign-in.
