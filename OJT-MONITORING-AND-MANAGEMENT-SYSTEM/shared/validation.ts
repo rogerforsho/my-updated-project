@@ -4,6 +4,7 @@
  * Shared single-source-of-truth validation for Web, Mobile, and Desktop
  */
 import { isStudentRegistrationCourse } from './courses';
+import { checkPasswordStrength } from './password-policy';
 
 export interface ValidationResult {
   valid: boolean;
@@ -22,17 +23,8 @@ export function validateEmail(email: string): ValidationResult {
   return { valid: true };
 }
 
-export function validatePassword(password: string): ValidationResult {
-  if (!password) {
-    return { valid: false, error: 'Password is required.' };
-  }
-  if (password.length < 8) {
-    return { valid: false, error: 'Password must be at least 8 characters long.' };
-  }
-  if (password.length > 128) {
-    return { valid: false, error: 'Password cannot exceed 128 characters.' };
-  }
-  return { valid: true };
+export function validatePassword(password: string, email?: string): ValidationResult {
+  return checkPasswordStrength(password, email);
 }
 
 export function validateStudentRegistration(data: {

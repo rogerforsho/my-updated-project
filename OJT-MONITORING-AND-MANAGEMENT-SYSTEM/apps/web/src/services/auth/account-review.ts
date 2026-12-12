@@ -222,6 +222,12 @@ export async function resetStudentPasswordToDefault(
   if (!student || profile?.role !== 'Student' || profile?.account_status !== 'active')
     return { data: null, error: { code: 'NOT_FOUND', message: 'Active student not found.' } };
 
+  // Flag first: if it cannot be set, the default password is never issued (fail closed).
+  const { error: flagError } = await service.from('users').update({ must_change_password: true }).eq('user_id', user_id);
+  if (flagError) {
+    console.error('[resetStudentPasswordToDefault] could not set must_change_password');
+    return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to reset the password.' } };
+  }
   const { error: authError } = await service.auth.admin.updateUserById(user_id, {
     password: defaultStudentPassword(student.student_number),
   });
@@ -229,8 +235,6 @@ export async function resetStudentPasswordToDefault(
     console.error('[resetStudentPasswordToDefault] password update failed');
     return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to reset the password.' } };
   }
-  const { error: flagError } = await service.from('users').update({ must_change_password: true }).eq('user_id', user_id);
-  if (flagError) console.error('[resetStudentPasswordToDefault] could not set must_change_password');
 
   await recordAuditEvent({
     actor_user_id: user.id,

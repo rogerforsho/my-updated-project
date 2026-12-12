@@ -4,6 +4,7 @@ export * from './types/errors';
 export * from './types/auth';
 export * from './types/attendance';
 export * from './validation';
+export * from './password-policy';
 export * from './geo';
 export * from './gateway';
 export * from './requirements';

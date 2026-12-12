@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import type { AuthUser } from '@ojt/shared';
-import { accountRoleLabel } from '@ojt/shared';
+import { accountRoleLabel, checkPasswordStrength } from '@ojt/shared';
 import { changeUserPassword } from '@/src/services/auth';
 import {
   ShieldCheck,
@@ -61,8 +61,9 @@ export default function SettingsClient({ user, extraDetails }: Props) {
     e.preventDefault();
     setMsg(null);
 
-    if (newPassword.length < 8) {
-      setMsg({ type: 'error', text: 'New password must be at least 8 characters long.' });
+    const strength = checkPasswordStrength(newPassword);
+    if (!strength.valid) {
+      setMsg({ type: 'error', text: strength.error ?? 'Password is too weak.' });
       return;
     }
 

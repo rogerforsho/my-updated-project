@@ -20,6 +20,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (user.account_status === 'pending') redirect('/auth/pending');
   if (user.account_status !== 'active') redirect('/auth/sign-in');
   if (user.role === 'Student') redirect('/auth/sign-in?reason=mobile_only');
+  // Backstop for any web-role account issued with a known password: no portal access until it is changed.
+  if (user.must_change_password) redirect('/auth/set-password');
 
   // A coordinator's granted departments pick the theme (ICS orange, IBE blue); other roles stay neutral.
   let departments: ('ICS' | 'IBE')[] = [];

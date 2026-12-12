@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { registerStudent } from '../../services/auth';
 import { uploadRegistrationIdCard } from '../../lib/storage';
 import { optimizeDocumentImage } from '../../lib/imageOptimizer';
-import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
+import { STUDENT_REGISTRATION_COURSES, checkPasswordStrength } from '@ojt/shared';
 
 type Props = { navigation: NativeStackNavigationProp<AuthStackParamList, 'Register'> };
 
@@ -75,8 +75,9 @@ export default function RegisterScreen({ navigation }: Props) {
       setError('Passwords do not match.');
       return;
     }
-    if (form.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    const strength = checkPasswordStrength(form.password);
+    if (!strength.valid) {
+      setError(strength.error ?? 'Password is too weak.');
       return;
     }
 

@@ -219,6 +219,7 @@ function workflowFixture(role = 'Admin', options = {}) {
       '@ojt/shared': {
         ...load('shared/types/roles.ts'),
         ...load('shared/courses.ts'),
+        ...load('shared/password-policy.ts'),
         ...load('shared/gateway.ts'),
         ...load('shared/schedulePolicy.ts'),
         ...load('shared/traineeEvaluation.ts'),
@@ -1371,7 +1372,7 @@ test('default student password is the student number, prefixed when shorter than
 test('duplicate Supabase signup identities are not deleted or persisted as new students', async () => {
   const fixture = workflowFixture(null, { signupResponse: { data: { user: { id: 'existing-user', identities: [] }, session: null }, error: null } });
   const idToken = 'abcdef0123456789abcdef01';
-  const result = await fixture.module('auth').registerStudent({ full_name: 'Test Person', email: 'known@example.invalid', password: 'LongPassword123!', student_number: 'TEST-100', course: 'BSIT', year_level: 4,
+  const result = await fixture.module('auth').registerStudent({ full_name: 'Test Person', email: 'known@example.invalid', password: 'tulip-Lantern-82-river', student_number: 'TEST-100', course: 'BSIT', year_level: 4,
     id_card_front_path: `id-cards/123456789012_${idToken}_front.jpg`, id_card_back_path: `id-cards/123456789012_${idToken}_back.jpg` });
   assert.equal(result.error.code, 'DUPLICATE_REQUEST');
   assert.doesNotMatch(result.error.message, /known@example.invalid/);
@@ -1932,21 +1933,23 @@ test('changing a password keeps the MFA-verified (aal2) session instead of downg
   const run = async (currentPassword) => {
     const main = sessionClient();
     const audits = [];
+    const cleared = [];
     const { changeUserPassword } = load('apps/web/src/services/auth/session.ts', {
       'server-only': {},
       'next/navigation': { redirect() {} },
       '@/src/lib/supabase/server': { async createClient() { return main; } },
       // A separate client has its own session, so signing in on it cannot touch `main`.
       '@supabase/supabase-js': { createClient() { return sessionClient(); } },
-      './internal': {},
+      './internal': { serviceClient: () => ({ from: () => ({ update: patch => ({ eq: async () => { cleared.push(patch.must_change_password); return { error: null }; } }) }) }) },
       '@/src/lib/audit': { async recordAuditEvent(event) { audits.push(event.action); } },
     }, { NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon' });
-    return { result: await changeUserPassword(currentPassword, 'New-Password-123!'), main, audits };
+    return { result: await changeUserPassword(currentPassword, 'tulip-Lantern-82-river'), main, audits, cleared };
   };
 
   // First-time setup (no current password) never re-authenticates, so it already works.
   const first = await run('');
   assert.equal(first.result.error, null);
+  assert.deepEqual(first.cleared, [false], 'a successful change lifts the first-login gate');
   // Symptom reported by the Super Admin: with a current password the change fails and the session drops to aal1.
   const withCurrent = await run('current-pass');
   assert.equal(withCurrent.result.error, null, withCurrent.result.error?.message);

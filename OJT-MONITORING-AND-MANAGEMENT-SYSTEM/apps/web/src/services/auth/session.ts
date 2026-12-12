@@ -1,10 +1,11 @@
 import 'server-only';
 import { createClient as createStatelessClient } from '@supabase/supabase-js';
 import { createClient } from '@/src/lib/supabase/server';
-import { authActionLimit, auditSubjectHash, releaseAuthActionLimit } from './internal';
+import { authActionLimit, auditSubjectHash, releaseAuthActionLimit, serviceClient } from './internal';
 import { redirect } from 'next/navigation';
 import { recordAuditEvent } from '@/src/lib/audit';
 import type { AppResult } from '@ojt/shared';
+import { checkPasswordStrength } from '@ojt/shared';
 import type { SignInInput } from '@ojt/shared';
 export async function signIn(input: SignInInput): Promise<AppResult<{ email: string; full_name: string; role: string }>> {
   if (!input.email?.trim())
@@ -155,13 +156,13 @@ export async function signOut(): Promise<void> {
 }
 
 export async function changeUserPassword(currentPassword: string, newPassword: string): Promise<AppResult<null>> {
-  if (!newPassword || newPassword.length < 8)
-    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'New password must be at least 8 characters long.' } };
-
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !user.email)
     return { data: null, error: { code: 'UNAUTHORIZED', message: 'You must be signed in to change your password.' } };
+  const strength = checkPasswordStrength(newPassword, user.email);
+  if (!strength.valid)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: strength.error ?? 'Password is too weak.' } };
 
   // Verify current password if supplied. This must NOT use `supabase` (the cookie-backed session client):
   // a password sign-in replaces that session with a fresh aal1 one, so the updateUser call below would
@@ -187,6 +188,11 @@ export async function changeUserPassword(currentPassword: string, newPassword: s
   if (updateErr)
     return { data: null, error: { code: 'SERVER_FAILURE', message: updateErr.message || 'Failed to update password.' } };
 
+  // Lifts the first-login gate only after the server itself changed the password (the flag is not client-writable).
+  const { error: flagErr } = await serviceClient().from('users').update({ must_change_password: false }).eq('user_id', user.id);
+  if (flagErr)
+    return { data: null, error: { code: 'SERVER_FAILURE', message: 'Password saved, but your account could not be updated. Submit again to finish.' } };
+
   await recordAuditEvent({
     actor_user_id: user.id,
     action: 'PASSWORD_CHANGED',
@@ -205,7 +211,7 @@ export async function getAuthUser() {
 
   const { data } = await supabase
     .from('users')
-    .select('user_id, full_name, email, role, account_status, employee_number')
+    .select('user_id, full_name, email, role, account_status, employee_number, must_change_password')
     .eq('user_id', user.id)
     .single();
 
