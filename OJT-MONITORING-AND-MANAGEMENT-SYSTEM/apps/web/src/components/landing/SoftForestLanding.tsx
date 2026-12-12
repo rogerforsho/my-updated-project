@@ -17,7 +17,7 @@ const capabilities = [
 ];
 
 const requirements = ['Resume', 'Placement Form', 'Endorsement Letter', 'Consent and Waiver'];
-const contact = [['OJT Office', '[TBD]'], ['Office hours', '[TBD]'], ['School email', '[TBD]'], ['Coordinator', '[TBD]']];
+const contact = [['OJT Office', 'Colegio de Montalban, Kasiglahan Village, Rodriguez, Rizal'], ['Office hours', 'Mon–Fri, 8:00 AM–5:00 PM'], ['School email', 'colegiodemontalban.official@gmail.com'], ['Coordinator', 'joshua.llave.nieves@pnm.edu.ph, janel.balbis@pnm.edu.ph']];
 
 const resources = [
   { label: 'Desktop client', title: 'Desktop Application', copy: 'Windows and Linux access for OJT Advisors, Supervisors, OJT Coordinators, and Super Admins.', href: '/downloads/CdM-OJT-Portal-Setup.exe', action: 'Download for Windows (.exe)', linuxHref: '/downloads/CdM-OJT-Portal.AppImage' },
