@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { SUPPORT_EMAIL } from '@/src/lib/contact';
 
 type ActiveModal = 'privacy' | 'terms' | 'faqs' | 'developers' | null;
 type FaqCategory = 'student' | 'coordinator' | 'supervisor' | 'technical';
@@ -94,10 +95,10 @@ export default function PublicFooter() {
             </a>
             <span className="text-slate-300">•</span>
             <a
-              href="mailto:vralphroger@gmail.com"
+              href={`mailto:${SUPPORT_EMAIL}`}
               className="hover:underline hover:text-slate-900"
             >
-              Support: vralphroger@gmail.com
+              Support: {SUPPORT_EMAIL}
             </a>
           </div>
 
@@ -219,7 +220,7 @@ export default function PublicFooter() {
               <div>
                 <h4 className="text-xs font-bold text-slate-900 mb-1">5. Data Subject Rights & Contact</h4>
                 <p>
-                  Trainees have the right to inspect, correct, and request rectification of their practicum records. For inquiries, contact the Data Protection Officer at <span className="font-mono text-slate-800">vralphroger@gmail.com</span> or the Practicum Office at <span className="font-mono text-slate-800">vralphroger@gmail.com</span>.
+                  Trainees have the right to inspect, correct, and request rectification of their practicum records. For inquiries, contact the Data Protection Officer at <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span> or the Practicum Office at <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span>.
                 </p>
               </div>
             </div>
@@ -301,7 +302,7 @@ export default function PublicFooter() {
               <div>
                 <h4 className="text-xs font-bold text-slate-900 mb-1">5. Maintenance & Support</h4>
                 <p>
-                  The system operates 24/7 with scheduled maintenance announced in advance. For support tickets or login concerns, email <span className="font-mono text-slate-800">vralphroger@gmail.com</span> or <span className="font-mono text-slate-800">vralphroger@gmail.com</span>.
+                  The system operates 24/7 with scheduled maintenance announced in advance. For support tickets or login concerns, email <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span> or <span className="font-mono text-slate-800">{SUPPORT_EMAIL}</span>.
                 </p>
               </div>
             </div>
@@ -471,7 +472,7 @@ export default function PublicFooter() {
 
             {/* Footer */}
             <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs text-slate-400">Need support? Contact vralphroger@gmail.com</span>
+              <span className="text-xs text-slate-400">Need support? Contact {SUPPORT_EMAIL}</span>
               <button
                 onClick={closeModal}
                 className="px-3.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"

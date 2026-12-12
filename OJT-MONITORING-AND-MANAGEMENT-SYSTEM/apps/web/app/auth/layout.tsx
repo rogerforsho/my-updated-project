@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import PublicFooter from '@/src/components/layout/PublicFooter';
+import { SUPPORT_EMAIL } from '@/src/lib/contact';
 
 export const metadata: Metadata = {
   title: 'Portal Authentication',
@@ -53,7 +54,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                     Desktop App (.exe)
                   </a>
                   <span>&bull;</span>
-                  <a href="mailto:vralphroger@gmail.com" className="hover:text-[#0A3824] transition-colors">
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-[#0A3824] transition-colors">
                     Support
                   </a>
                 </div>
