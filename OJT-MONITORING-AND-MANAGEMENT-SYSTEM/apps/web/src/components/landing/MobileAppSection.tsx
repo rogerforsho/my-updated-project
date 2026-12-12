@@ -5,11 +5,15 @@ import QRCode from 'qrcode';
 import { Download, Smartphone } from '@/src/components/ui/Icons';
 
 const APK_PATH = '/downloads/CdM-OJT-Mobile.apk';
+// shortcut: hand-copied from the build behind MOBILE_APK_URL in app/downloads/[filename]/route.ts; update both when a new mobile build ships.
+// File hash: `certutil -hashfile CdM-OJT-Mobile.apk SHA256`. Signer: `apksigner verify --print-certs CdM-OJT-Mobile.apk`.
+const APK_SHA256 = '871e504b07348cd08dd6f40d7e7645ff4c29b3a4f782750b479d803e5ac410d6';
+const APK_SIGNING_SHA256 = '29bbb90de5b8ec048437f1e06b2039c383b17ebfcf933bc66b05dc9f6713af18';
 
 const steps = [
-  ['Download the file', 'Tap Download for Android. The file is called CdM-OJT-Mobile.apk. Your browser may say this type of file can be harmful; that is a standard warning for every APK. Choose Keep or Download anyway.'],
+  ['Download the file', 'Tap Download for Android. The file is called CdM-OJT-Mobile.apk. Your browser may say this type of file can be harmful; it says that about every APK from outside the Play Store. Before you open it, check the checksum under the Download button, then choose Keep or Download anyway.'],
   ['Allow your browser to install it', 'Open the downloaded file. Android will say it cannot install apps from this source: tap Settings, turn on Allow from this source for your browser (Chrome, for example), then go back. You can turn it off again afterwards.'],
-  ['Install the app', 'Tap Install. If Google Play Protect says it has not seen this app before, tap More details, then Install anyway. This appears because the app is not in the Play Store.'],
+  ['Install the app', 'Tap Install. If Google Play Protect says it has not seen this app before, that is because the app is not in the Play Store. Only continue if the checksum matched, then tap More details, then Install anyway.'],
   ['Open and sign in', 'Open CDM OJT Monitoring, create your student account with your school details, and wait for your OJT Coordinator to approve it. Allow camera and location when asked.'],
 ];
 
@@ -17,6 +21,7 @@ const facts = [
   ['What is an APK?', 'An APK is the installer file for an Android app, the same kind of file the Play Store downloads for you. This app is shared directly by the school instead of through the Play Store.'],
   ['Who made it?', 'Colegio de Montalban OJT Practicum Portal. Only trust the file you download from this page, never an APK sent to you in a chat, group or by another website.'],
   ['What it asks for', 'Camera, to take your attendance selfie. Location, to check you are at your workplace when you time in or out. Notifications, for reminders and announcements. It does not ask for your contacts or text messages.'],
+  ['How do I know the file is genuine?', 'Compare the SHA-256 checksum shown under the Download button with your file. On a Windows PC, run certutil -hashfile CdM-OJT-Mobile.apk SHA256; on Android, use any hash-checker app. If the values differ, delete the file and ask your OJT Coordinator. The signing certificate fingerprint is the same for every update, so a different one means a different publisher.'],
   ['Updating or removing', 'To update, download the newest file from this page and install it over the old one. Your account stays on the server. To remove it, uninstall it like any other app.'],
   ['Something wrong?', 'If the install fails or you are not sure, stop and ask your OJT Coordinator before continuing. Never enter your password anywhere except in the app or this portal.'],
 ];
@@ -135,6 +140,13 @@ export default function MobileAppSection() {
               <h3 className="mt-4 text-lg font-extrabold text-[var(--foreground)]">CDM OJT Monitoring for Android</h3>
               <p className="mt-1 text-xs text-[var(--text-muted)]">Official build from Colegio de Montalban, for students&apos; Android phones.</p>
               <a href={APK_PATH} download className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--cdm-green)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--cdm-green-light)] active:scale-[0.98]"><Download className="h-4 w-4" />Download for Android</a>
+              <div className="mt-4 rounded-xl border border-[var(--line)] bg-white p-3 text-[11px] leading-5 text-[var(--text-muted)]">
+                <p className="font-bold text-[var(--foreground)]">Verify your download</p>
+                <p className="mt-1">File SHA-256 (CdM-OJT-Mobile.apk)</p>
+                <code className="block break-all font-mono text-[10.5px] text-[var(--foreground)] select-all">{APK_SHA256}</code>
+                <p className="mt-1.5">Signing certificate SHA-256</p>
+                <code className="block break-all font-mono text-[10.5px] text-[var(--foreground)] select-all">{APK_SIGNING_SHA256}</code>
+              </div>
               <p className="mt-4 text-xs leading-5 text-[var(--text-muted)]">Four quick steps below show what you will see on your phone.</p>
             </div>
             <div className="hidden flex-col items-center gap-2 sm:flex">
