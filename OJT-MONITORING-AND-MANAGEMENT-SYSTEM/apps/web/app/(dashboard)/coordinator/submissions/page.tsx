@@ -11,6 +11,7 @@ import {
   listReportsForCoordinator,
   listReportGroups,
   reviewReport,
+  coordinatorOverrideStuckDocument,
   type ReportWithStudent,
   type GatewayComplianceSummary,
 } from '@/src/services/reports';
@@ -21,10 +22,20 @@ import RequirementsTracker from '@/src/components/coordinator/RequirementsTracke
 import { describeReportType, GATEWAY_DOCUMENT_SPECS, isBundleType, isCoordinatorReviewType } from '@ojt/shared';
 import { FileText } from '@/src/components/ui/Icons';
 
-function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview }: {
+const STUCK_AFTER_MS = 7 * 24 * 60 * 60 * 1000; // mirrors the 7 days in coordinator_override_stuck_document
+
+/** Journal still undecided by its Supervisor, or a requirement left in 'reviewed', for 7 days. */
+function isStuck(r: ReportWithStudent) {
+  const journal = describeReportType(r.report_type).reviewer === 'Supervisor';
+  if (journal) return !r.supervisor_decision && Date.now() - new Date(r.submission_date).getTime() >= STUCK_AFTER_MS;
+  return r.status === 'reviewed' && Date.now() - new Date(r.updated_at).getTime() >= STUCK_AFTER_MS;
+}
+
+function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview, onOverride }: {
   status: string; refreshKey: number; openingDocId: string | null;
   onOpen: (filePath: string, reportId: string) => void;
   onReview: (report: ReportWithStudent) => void;
+  onOverride: (report: ReportWithStudent) => void;
 }) {
   const { items: reports, page, setPage, pageSize, loading, error, totalPages, total, setPageSize } = usePagedList<ReportWithStudent>(
     (p, size) => listReportsForCoordinator(p, size, status).then((r) => ({ error: r.error, data: r.data && { items: r.data.reports, total: r.data.total } })),
@@ -103,7 +114,13 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview }:
                   </Badge>
                 </td>
                 <td className="px-5 py-4 text-right">
-                  {isCoordinatorReviewType(r.report_type) ? <Button
+                  {isStuck(r) ? <Button
+                    variant="ghost"
+                    onClick={() => onOverride(r)}
+                    className="text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                  >
+                    Override (stuck)
+                  </Button> : isCoordinatorReviewType(r.report_type) ? <Button
                     variant="ghost"
                     onClick={() => onReview(r)}
                     className="text-xs font-bold text-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] cursor-pointer"
@@ -143,6 +160,24 @@ export default function CoordinatorSubmissionsPage() {
   const [openingDocId, setOpeningDocId] = useState<string | null>(null);
 
   const [error, setError] = useState('');
+
+  // Stuck-document override: decision plus a required, audited reason.
+  const [overriding, setOverriding] = useState<ReportWithStudent | null>(null);
+  const [overrideReason, setOverrideReason] = useState('');
+
+  async function submitOverride(decision: 'approved' | 'rejected') {
+    if (!overriding) return;
+    setSubmittingAction(true);
+    const result = await coordinatorOverrideStuckDocument(overriding.report_id, decision, overrideReason);
+    setSubmittingAction(false);
+    if (result.error) { setError(result.error.message); return; }
+    setOverriding(null);
+    setOverrideReason('');
+    setSuccessToast(`Override recorded: ${decision}.`);
+    setTimeout(() => setSuccessToast(null), 4000);
+    loadReports();
+    loadCompliance();
+  }
 
   // ─── Load Gateway Compliance Data ──────────────────────────────────────────
   const loadCompliance = useCallback(async () => {
@@ -345,6 +380,7 @@ export default function CoordinatorSubmissionsPage() {
                     refreshKey={refreshKey}
                     openingDocId={openingDocId}
                     onOpen={handleOpenDocument}
+                    onOverride={(r) => { setOverriding(r); setOverrideReason(''); }}
                     onReview={(r) => { setReviewingReport(r); setReviewRemarks(r.remarks || ''); setMissingItems([]); }}
                   />
                 </CollapsibleGroup>
@@ -357,6 +393,32 @@ export default function CoordinatorSubmissionsPage() {
       {/* ═══════════════════════════════════════════════════════════════════════ */}
       {/* MODAL 2: COORDINATOR SIGN-OFF MODAL                                     */}
       {/* ═══════════════════════════════════════════════════════════════════════ */}
+      <Modal
+        title={`Override stuck document: ${overriding?.students?.users?.full_name || ''}`}
+        open={!!overriding}
+        onClose={() => setOverriding(null)}
+        footer={
+          <div className="flex items-center justify-between w-full gap-2">
+            <Button variant="ghost" onClick={() => setOverriding(null)} disabled={submittingAction}>Cancel</Button>
+            <div className="flex gap-2">
+              <Button onClick={() => submitOverride('rejected')} loading={submittingAction} disabled={overrideReason.trim().length < 10}
+                className="bg-rose-600 hover:bg-rose-700 text-white font-bold">Return / Reject</Button>
+              <Button onClick={() => submitOverride('approved')} loading={submittingAction} disabled={overrideReason.trim().length < 10}
+                className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold">Approve</Button>
+            </div>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-slate-600">
+            {overriding ? describeReportType(overriding.report_type).label : ''} has waited 7 days or more. Your decision replaces the Supervisor&apos;s and is written to the audit log with your reason.
+          </p>
+          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider" htmlFor="override-reason">Reason (10 to 1000 characters)</label>
+          <textarea id="override-reason" value={overrideReason} onChange={e => setOverrideReason(e.target.value)} rows={3} maxLength={1000}
+            className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-green)]" />
+        </div>
+      </Modal>
+
       <Modal
         title={`Sign-off: ${reviewingReport?.students?.users?.full_name || 'Submission'}`}
         open={!!reviewingReport}
