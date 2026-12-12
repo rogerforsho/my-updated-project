@@ -314,6 +314,8 @@ export interface StudentGatewayStatus {
   extra_reviews: Array<{ report_id: string; name: string; file_path: string; submission_date: string; remarks: string | null }>;
   /** Steps and old documents waiting for the Coordinator. */
   awaiting_review: number;
+  /** When a Coordinator last sent this student a requirements reminder (ISO), else null. */
+  last_reminded_at: string | null;
   /** Cleared by the four documents, an approved combined file, the legacy four, or already placed. Computed, never stored. */
   is_cleared: boolean;
   /** The company the student is placed at, else the one they entered with the Placement Form. */
@@ -406,6 +408,18 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
     studentReportsMap.set(r.student_id, arr);
   });
 
+  // Last requirements reminder per student, read from the notifications that sendRequirementReminder writes.
+  const lastReminded = new Map<string, string>();
+  const userIds = (studentsData ?? []).map((s: any) => (Array.isArray(s.users) ? s.users[0] : s.users)?.user_id).filter(Boolean);
+  if (userIds.length) {
+    const { data: reminders } = await getServiceClient().from('notifications')
+      .select('receiver_user_id, notification_date')
+      .in('receiver_user_id', userIds).like('message', `${REMINDER_PREFIX}%`)
+      .order('notification_date', { ascending: false });
+    // Newest first, so the first row seen per student is the latest.
+    (reminders ?? []).forEach(r => { if (!lastReminded.has(r.receiver_user_id)) lastReminded.set(r.receiver_user_id, r.notification_date); });
+  }
+
   // 4. Build gateway compliance array
   const students: StudentGatewayStatus[] = (studentsData ?? []).map((s: any) => {
     const user = Array.isArray(s.users) ? s.users[0] : s.users;
@@ -497,6 +511,7 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       compliance_state: complianceState,
       assigned_company: assignedCompany,
       requirement_steps, extra_reviews, awaiting_review, is_cleared,
+      last_reminded_at: lastReminded.get(user?.user_id) ?? null,
       target_company: assignedCompany ?? placementRow?.details?.company_name ?? null,
       placement: (placementRow?.details as PlacementDetails | undefined) ?? null,
       documents,
@@ -524,6 +539,8 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
   };
 }
 
+const REMINDER_PREFIX = 'Coordinator Notice: Please finish your pre-deployment requirements';
+
 export async function sendRequirementReminder(studentUserId: string, missingDocs: string[]): Promise<AppResult<null>> {
   const { supabase, user, profile } = await getTrustedActor();
   if (!user || !profile || profile.role !== 'Coordinator' || profile.account_status !== 'active') {
@@ -534,7 +551,7 @@ export async function sendRequirementReminder(studentUserId: string, missingDocs
 
   const service = getServiceClient();
   const docsText = missingDocs.join(', ');
-  const message = `Coordinator Notice: Please finish your pre-deployment requirements (${docsText}) in your mobile app, under Reports > Requirements, to unlock company assignment and daily attendance.`;
+  const message = `${REMINDER_PREFIX} (${docsText}) in your mobile app, under Reports > Requirements, to unlock company assignment and daily attendance.`;
 
   const { error } = await service.from('notifications').insert({
     receiver_user_id: studentUserId,
