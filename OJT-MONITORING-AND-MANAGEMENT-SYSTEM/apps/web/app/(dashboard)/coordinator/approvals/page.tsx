@@ -10,6 +10,7 @@ import Modal from '@/src/components/ui/Modal';
 import { useConfirm } from '@/src/components/ui/ConfirmDialog';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { outOfRangePage } from '@/src/lib/paging';
+import { batchApprovalMessages, summarizeBatchApproval } from '@/src/lib/batch-approval';
 import { listPendingStudents, updateStudentAccountStatus } from '@/src/services/auth';
 import { listAdvisorOptions, type AdvisorOption } from '@/src/services/advisors';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
@@ -44,7 +45,9 @@ export default function CoordinatorApprovalsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, changePageSize] = usePageSize();
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // loadError replaces the list with a Retry button; actionError is a banner only, so the list stays visible.
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [success, setSuccess] = useState('');
   const [actionLoading, setActionLoading] = useState('');
   const [batchLoading, setBatchLoading] = useState(false);
@@ -66,12 +69,12 @@ export default function CoordinatorApprovalsPage() {
   const load = useCallback(async (pageNumber: number) => {
     const requestId = ++requestRef.current;
     setLoading(true);
-    setError('');
+    setLoadError('');
     setSelectedIds([]);
     try {
       const result = await listPendingStudents(pageNumber, pageSize, courseFilter);
       if (requestId !== requestRef.current) return;
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setLoadError(result.error.message); return; }
       // Acting on the last row of the last page leaves it empty: step back and let the page effect reload.
       const back = outOfRangePage(pageNumber, pageSize, result.data?.total ?? 0);
       if (back) { setPage(back); return; }
@@ -79,7 +82,7 @@ export default function CoordinatorApprovalsPage() {
       setTotal(result.data?.total ?? 0);
       setPrograms(result.data?.programs ?? []);
     } catch {
-      if (requestId === requestRef.current) setError('Unable to load registrations. Please retry.');
+      if (requestId === requestRef.current) setLoadError('Unable to load registrations. Please retry.');
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
@@ -88,7 +91,7 @@ export default function CoordinatorApprovalsPage() {
   useEffect(() => { load(page); }, [page, load]);
 
   async function handleAction(user_id: string, status: 'active' | 'rejected') {
-    setError('');
+    setActionError('');
     setSuccess('');
 
     if (status === 'rejected') {
@@ -108,11 +111,11 @@ export default function CoordinatorApprovalsPage() {
     setActionLoading('');
 
     if (result.error) {
-      setError(result.error.message);
+      setActionError(result.error.message);
       return;
     }
 
-    if (result.data?.advisorError) setError(result.data.advisorError);
+    if (result.data?.advisorError) setActionError(result.data.advisorError);
     setSuccess('Student registration approved; the notification was saved and the email was queued for delivery.');
     load(page);
   }
@@ -120,7 +123,7 @@ export default function CoordinatorApprovalsPage() {
   async function confirmReject() {
     if (!rejectTarget || rejectionReason.trim().length < MIN_REJECTION_REASON) return;
     setRejectSubmitting(true);
-    setError('');
+    setActionError('');
     setSuccess('');
 
     const result = await updateStudentAccountStatus(
@@ -131,7 +134,7 @@ export default function CoordinatorApprovalsPage() {
     setRejectSubmitting(false);
 
     if (result.error) {
-      setError(result.error.message);
+      setActionError(result.error.message);
       return;
     }
 
@@ -149,24 +152,21 @@ export default function CoordinatorApprovalsPage() {
     if (!await confirm({ title: `Approve ${targetIds.length} pending student(s)?`, message: 'Each registration is approved and an approval email is sent.', confirmLabel: 'Approve all' })) return;
 
     setBatchLoading(true);
-    setError('');
+    setActionError('');
     setSuccess('');
 
     try {
       const chunkSize = 5;
-      let approvedCount = 0;
-      let advisorFailures = 0;
+      const results: PromiseSettledResult<Awaited<ReturnType<typeof updateStudentAccountStatus>>>[] = [];
       for (let i = 0; i < targetIds.length; i += chunkSize) {
         const chunk = targetIds.slice(i, i + chunkSize);
-        const results = await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active', undefined, approveAdvisorId || undefined)));
-        approvedCount += results.filter(r => r.status === 'fulfilled' && !r.value.error).length;
-        advisorFailures += results.filter(r => r.status === 'fulfilled' && !r.value.error && r.value.data?.advisorError).length;
+        results.push(...await Promise.allSettled(chunk.map(id => updateStudentAccountStatus(id, 'active', undefined, approveAdvisorId || undefined))));
       }
       setSelectedIds([]);
       await load(page);
-      setSuccess(`Approved ${approvedCount} of ${targetIds.length} registrations. Notifications were saved and emails queued for delivery.`);
-      if (approvedCount < targetIds.length) setError('Some registrations could not be approved. Review the refreshed list before retrying.');
-      else if (advisorFailures) setError(`${advisorFailures} approved student(s) have no advisor yet. Assign them from the Advisors page.`);
+      const messages = batchApprovalMessages(summarizeBatchApproval(results), targetIds.length);
+      setSuccess(messages.success);
+      setActionError(messages.error);
     } finally { setBatchLoading(false); }
   }
 
@@ -208,7 +208,7 @@ export default function CoordinatorApprovalsPage() {
             <Button
               onClick={handleBatchApprove}
               loading={batchLoading}
-              disabled={loading || !!actionLoading || rejectSubmitting || !!error || selectedIds.length === 0}
+              disabled={loading || !!actionLoading || rejectSubmitting || !!loadError || selectedIds.length === 0}
               title={selectedIds.length === 0 ? 'Tick the registrations you have verified first' : undefined}
               className="bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white shadow-sm font-medium text-xs sm:text-sm px-4 py-2"
             >
@@ -218,7 +218,7 @@ export default function CoordinatorApprovalsPage() {
         )}
       </div>
 
-      {error && <Alert type="error" message={error} />}
+      {(loadError || actionError) && <Alert type="error" message={loadError || actionError} />}
       {success && <Alert type="success" message={success} />}
 
       {/* Course Filter Tabs */}
@@ -253,7 +253,7 @@ export default function CoordinatorApprovalsPage() {
               </div>
             ))}
           </div>
-        ) : error ? (
+        ) : loadError ? (
           <div className="p-8 text-center"><Button variant="outline" onClick={() => load(page)}>Retry loading registrations</Button></div>
         ) : filteredStudents.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
