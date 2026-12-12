@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { SUPPORT_EMAIL } from '@/src/lib/contact';
+import { SMARTSCREEN_NOTE } from '@/src/lib/desktop-download';
 
 type ActiveModal = 'privacy' | 'terms' | 'faqs' | 'developers' | null;
 type FaqCategory = 'student' | 'coordinator' | 'supervisor' | 'technical';
@@ -456,7 +457,7 @@ export default function PublicFooter() {
                 <>
                   <FaqItem
                     question="Where can I download the Windows Desktop App?"
-                    answer="Click 'Windows Desktop Client (.exe)' in the footer or the login screen. Run the installer to enjoy native features like system tray parking and the floating stopwatch (Ctrl+M)."
+                    answer={"Click 'Windows Desktop Client (.exe)' in the footer or the login screen. Run the installer to enjoy native features like system tray parking and the floating stopwatch (Ctrl+M). " + SMARTSCREEN_NOTE}
                     expanded={expandedFaq === 0}
                     onToggle={() => setExpandedFaq(expandedFaq === 0 ? null : 0)}
                   />
