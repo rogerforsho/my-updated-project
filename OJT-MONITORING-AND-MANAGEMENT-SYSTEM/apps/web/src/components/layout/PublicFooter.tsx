@@ -139,7 +139,7 @@ export default function PublicFooter() {
               Meet the Developers
             </button>
             <span className="text-slate-400">
-              ISO/IEC 25010:2023 Evaluated
+              Designed with ISO/IEC 25010:2023 quality characteristics
             </span>
           </div>
 
