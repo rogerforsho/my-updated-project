@@ -22,6 +22,10 @@ The required pre-deployment gateway documents are the four in ADR 0012 (Resume, 
 
 Supervisors approve or return daily accomplishment reports. Coordinators oversee academic requirements and exceptions and assign final grades, without duplicating routine report approvals. Incident reports are Coordinator-only. Evaluation appeals preserve the original evaluation history. The former optional what-if page was read-only and never applied speculative changes; it was later removed from the coordinator UI.
 
+## Amendment, 2026-12-12: Coordinator override of a stuck review
+
+Review ownership does not change, but a review may not stay stuck. An OJT Coordinator may decide a Weekly Journal that its Supervisor left undecided for 7 days, or a gateway requirement left in `reviewed` for 7 days, for a student in their department grants. The Coordinator must give a reason of 10 to 1000 characters. The decision and its `DOCUMENT_COORDINATOR_OVERRIDE` audit entry (including any bypassed Supervisor decision) commit in one database transaction (`coordinator_override_stuck_document`). Earlier than 7 days, or once a decision exists, the override is refused. This is an exception path, not routine approval; Supervisors still own journal review.
+
 ## Consequences
 
 Authorization must be enforced in server actions, APIs, route guards, and database policies. A Coordinator attendance decision and its required audit entry commit in one database transaction. Role labels, onboarding, attendance state, and document checklists must be consistent across web, mobile, desktop, SQL migrations, and tests. Historical migrations remain immutable; corrections are forward-only. A production data reset must not use `supabase db reset --linked` and must preserve a separately verified copy of Storage objects as well as the database.

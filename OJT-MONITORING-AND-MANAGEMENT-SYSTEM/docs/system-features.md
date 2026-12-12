@@ -24,6 +24,7 @@ There are five roles: OJT Student, OJT Advisor, Supervisor, OJT Coordinator, Sup
 - **Placement:** assign students to company, branch, supervisor, and dates; review student schedule proposals; reassign students; set status (verified for DROPPED/INC/TERMINATED-type changes).
 - **Monitoring:** department progress summary, attendance list, and submissions. Company and branch pages retain location and geofence setup.
 - **Attendance exceptions:** adjudicate or override attendance with an audited reason (atomic).
+- **Stuck document override:** decide a Weekly Journal or requirement left undecided for 7 days, from Document Review, with an audited reason (atomic; ADR 0006 amendment).
 - **Reports and evaluation:** review reports; view Supervisor evaluations; read students' HTE evaluations per company ("HTE feedback"); review Compiled Weekly Journals; decide evaluation appeals as final arbiter; record the final OJT grade; clearance check (credited hours, approved final report, passing final evaluation); completion freezes attendance; issue certificates with public verification (`/verify-certificate`).
 - **Messages:** chat with Supervisors, file attachments (PDF, DOCX, DOC, JPG, PNG, 10 MB) and tags for students of the shared placement; notifications.
 - **Incident reports:** receive confidential student concern reports, acknowledge them, and close them with a response the student can read.

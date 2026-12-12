@@ -87,6 +87,7 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
     setReminding(null);
     if (result.error) { setError(result.error.message); return; }
     onNotice(`Reminder sent to ${student.full_name}.`);
+    await onChanged();
   }
 
   const TABS: Array<{ key: Tab; label: string }> = [
@@ -161,11 +162,12 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
                   {student.extra_reviews.length > 0 && <span className="inline-flex items-center px-2 py-0.5 rounded text-xs border bg-amber-50 text-amber-800 border-amber-300 font-semibold">… Earlier file ({student.extra_reviews.length})</span>}
                 </div>
                 <div className="flex items-center justify-end gap-2">
-                  {tabOf(student) === 'incomplete' && student.missing_documents.length > 0 && (
+                  {tabOf(student) === 'incomplete' && student.missing_documents.length > 0 && (<>
+                    <span className="text-xs text-slate-500">{student.last_reminded_at ? `Last reminded ${new Date(student.last_reminded_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })}` : 'Never reminded'}</span>
                     <button onClick={() => remind(student)} disabled={reminding === student.student_id}
                       className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer disabled:opacity-50">
                       {reminding === student.student_id ? 'Sending...' : 'Remind'}
-                    </button>
+                    </button></>
                   )}
                   <Button size="sm" variant={waiting ? 'primary' : 'outline'} onClick={() => { setOpenId(student.student_id); setError(''); setRejecting(null); setRemarks(''); }}>
                     {waiting ? <Hourglass className="w-4 h-4" aria-hidden="true" /> : null}Review Documents

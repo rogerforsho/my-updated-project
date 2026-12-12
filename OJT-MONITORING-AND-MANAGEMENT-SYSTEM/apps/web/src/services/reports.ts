@@ -199,6 +199,39 @@ export async function reviewReport(
   return { data: null, error: null };
 }
 
+/** A Coordinator decides a journal or requirement stuck for 7 days; decision and audit row are atomic. */
+export async function coordinatorOverrideStuckDocument(
+  report_id: string,
+  decision: 'approved' | 'rejected',
+  reason: string
+): Promise<AppResult<null>> {
+  if (!report_id || !['approved', 'rejected'].includes(decision))
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Choose a document and a valid decision.' } };
+  if (reason?.trim().length < 10 || reason.trim().length > 1000)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'Enter a reason between 10 and 1000 characters.' } };
+
+  const { supabase, user, profile } = await getTrustedActor();
+  if (!user || profile?.role !== 'Coordinator' || profile?.account_status !== 'active')
+    return { data: null, error: { code: 'FORBIDDEN', message: 'OJT Coordinator access required.' } };
+
+  const { error } = await supabase.rpc('coordinator_override_stuck_document', {
+    p_report_id: report_id,
+    p_decision: decision,
+    p_reason: reason.trim(),
+  });
+  if (error?.code === '23505')
+    return { data: null, error: { code: 'DUPLICATE_REQUEST', message: 'This document was already decided or is not stuck. Refresh the page.' } };
+  if (error?.code === '55000')
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'This document has not been waiting 7 days yet.' } };
+  if (error?.code === '42501')
+    return { data: null, error: { code: 'FORBIDDEN', message: 'Document is outside your department grants.' } };
+  if (error?.code === 'P0002')
+    return { data: null, error: { code: 'NOT_FOUND', message: 'Document not found.' } };
+  if (error)
+    return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to apply and audit the override.' } };
+  return { data: null, error: null };
+}
+
 export async function listReportsForSupervisor(
   page = 1,
   pageSize = 20
@@ -314,6 +347,8 @@ export interface StudentGatewayStatus {
   extra_reviews: Array<{ report_id: string; name: string; file_path: string; submission_date: string; remarks: string | null }>;
   /** Steps and old documents waiting for the Coordinator. */
   awaiting_review: number;
+  /** When a Coordinator last sent this student a requirements reminder (ISO), else null. */
+  last_reminded_at: string | null;
   /** Cleared by the four documents, an approved combined file, the legacy four, or already placed. Computed, never stored. */
   is_cleared: boolean;
   /** The company the student is placed at, else the one they entered with the Placement Form. */
@@ -406,6 +441,18 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
     studentReportsMap.set(r.student_id, arr);
   });
 
+  // Last requirements reminder per student, read from the notifications that sendRequirementReminder writes.
+  const lastReminded = new Map<string, string>();
+  const userIds = (studentsData ?? []).map((s: any) => (Array.isArray(s.users) ? s.users[0] : s.users)?.user_id).filter(Boolean);
+  if (userIds.length) {
+    const { data: reminders } = await getServiceClient().from('notifications')
+      .select('receiver_user_id, notification_date')
+      .in('receiver_user_id', userIds).like('message', `${REMINDER_PREFIX}%`)
+      .order('notification_date', { ascending: false });
+    // Newest first, so the first row seen per student is the latest.
+    (reminders ?? []).forEach(r => { if (!lastReminded.has(r.receiver_user_id)) lastReminded.set(r.receiver_user_id, r.notification_date); });
+  }
+
   // 4. Build gateway compliance array
   const students: StudentGatewayStatus[] = (studentsData ?? []).map((s: any) => {
     const user = Array.isArray(s.users) ? s.users[0] : s.users;
@@ -497,6 +544,7 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
       compliance_state: complianceState,
       assigned_company: assignedCompany,
       requirement_steps, extra_reviews, awaiting_review, is_cleared,
+      last_reminded_at: lastReminded.get(user?.user_id) ?? null,
       target_company: assignedCompany ?? placementRow?.details?.company_name ?? null,
       placement: (placementRow?.details as PlacementDetails | undefined) ?? null,
       documents,
@@ -524,6 +572,8 @@ export async function getGatewayComplianceSummary(): Promise<AppResult<GatewayCo
   };
 }
 
+const REMINDER_PREFIX = 'Coordinator Notice: Please finish your pre-deployment requirements';
+
 export async function sendRequirementReminder(studentUserId: string, missingDocs: string[]): Promise<AppResult<null>> {
   const { supabase, user, profile } = await getTrustedActor();
   if (!user || !profile || profile.role !== 'Coordinator' || profile.account_status !== 'active') {
@@ -534,7 +584,7 @@ export async function sendRequirementReminder(studentUserId: string, missingDocs
 
   const service = getServiceClient();
   const docsText = missingDocs.join(', ');
-  const message = `Coordinator Notice: Please finish your pre-deployment requirements (${docsText}) in your mobile app, under Reports > Requirements, to unlock company assignment and daily attendance.`;
+  const message = `${REMINDER_PREFIX} (${docsText}) in your mobile app, under Reports > Requirements, to unlock company assignment and daily attendance.`;
 
   const { error } = await service.from('notifications').insert({
     receiver_user_id: studentUserId,
