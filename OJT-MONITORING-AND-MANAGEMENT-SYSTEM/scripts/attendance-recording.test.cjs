@@ -198,6 +198,24 @@ test('a terminal server rejection blocks the item without deleting it', async ()
   assert.deepEqual(w.calls.removed, []);
 });
 
+test('offline limit: 6 days 23 h is kept, 7 days 1 h is expired, on the phone and on the server', async () => {
+  const { isOfflineRecordExpired: expired, OFFLINE_ATTENDANCE_MAX_DAYS: days } = loader({})('shared/attendanceDate.ts');
+  assert.equal(days, 7);
+  const now = new Date('2026-10-12T00:00:00Z');
+  assert.equal(expired('2026-10-05T01:00:00Z', now), false);
+  assert.equal(expired('2026-10-04T23:00:00Z', now), true);
+  assert.equal(recording().captureTimeFailure('2026-10-04T23:00:00Z', now.getTime(), false).code, 'VALIDATION_FAILURE');
+  assert.equal(recording().captureTimeFailure('2026-10-05T01:00:00Z', now.getTime(), false), null);
+
+  // Mobile: an over-limit item is blocked with a visible reason, never uploaded, submitted or deleted.
+  const w = workflow({ now: () => now.toISOString() });
+  const r = await w.run([queued({ captured_at: '2026-10-04T23:00:00Z' })]);
+  assert.equal(r.syncedCount, 0);
+  assert.match(w.calls.blocked[0][1], /more than 7 days old/);
+  assert.equal(w.calls.uploads + w.calls.inserts, 0);
+  assert.deepEqual(w.calls.removed, []);
+});
+
 test('network and server failures stay retryable and are not blocked', async () => {
   const w = workflow({ insertTimeIn: async () => ({ error: { code: 'SERVER_FAILURE', message: 'down' } }) });
   await w.run([queued()]);

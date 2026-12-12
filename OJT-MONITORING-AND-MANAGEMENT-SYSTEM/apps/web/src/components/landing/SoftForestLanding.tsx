@@ -11,7 +11,7 @@ const programs = [
 
 const capabilities = [
   ['01', 'GPS-verified attendance', 'Students log attendance with location verification and selfie evidence.'],
-  ['02', 'Offline attendance logging', 'Mobile attendance records sync automatically when internet returns.'],
+  ['02', 'Offline attendance logging', 'Mobile attendance records sync automatically when internet returns, if they are up to 7 days old.'],
   ['03', 'Rendered-hour tracking', 'Students can follow progress toward the required hours for their program (240–486), with OJT Coordinator verification.'],
   ['04', 'Digital reports and evaluations', 'Supervisors use standardized 5-point rubrics to assess competencies, punctuality, and work ethics.'],
 ];
@@ -21,7 +21,7 @@ const contact = [['OJT Office', 'Colegio de Montalban, Kasiglahan Village, Rodri
 
 const resources = [
   { label: 'Desktop client', title: 'Desktop Application', copy: 'Windows and Linux access for OJT Advisors, Supervisors, OJT Coordinators, and Super Admins.', href: '/downloads/CdM-OJT-Portal-Setup.exe', action: 'Download for Windows (.exe)', linuxHref: '/downloads/CdM-OJT-Portal.AppImage' },
-  { label: 'Student mobile app', title: 'Attendance Companion', copy: 'Log attendance with GPS verification, selfie submission, and offline sync.', href: '#app', action: 'Download the app', linuxHref: null },
+  { label: 'Student mobile app', title: 'Attendance Companion', copy: 'Log attendance with GPS verification, selfie submission, and offline sync for up to 7 days.', href: '#app', action: 'Download the app', linuxHref: null },
   { label: 'Certificate lookup', title: 'Verify a practicum certificate', copy: 'Search for a student certificate by its verification code.', href: '/verify-certificate/search', action: 'Open verification', linuxHref: null },
 ];
 
@@ -99,7 +99,7 @@ export default function SoftForestLanding({
 
         <section className="border-b border-[var(--line)] bg-[var(--surface)] py-4">
           <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-8 gap-y-2 px-4 text-xs font-bold text-[var(--cdm-olive)] sm:px-6 lg:px-8">
-            <span>BSIT 486 h · BS-CPE 240 h · BSBA-HRM 300 h · BSENTREP 300 h</span><span>GPS + selfie attendance</span><span>Works offline, syncs later</span><span>RA 10173 data privacy</span><span>ISO/IEC 25010:2023 evaluated</span>
+            <span>BSIT 486 h · BS-CPE 240 h · BSBA-HRM 300 h · BSENTREP 300 h</span><span>GPS + selfie attendance</span><span>Works offline for up to 7 days</span><span>RA 10173 data privacy</span><span>ISO/IEC 25010:2023 evaluated</span>
           </div>
         </section>
 

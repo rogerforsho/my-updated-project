@@ -1,4 +1,4 @@
-import { getPhilippineClock, isReplaceableAutoTimeOut, isWithinGeofence } from '@ojt/shared';
+import { getPhilippineClock, isOfflineRecordExpired, isReplaceableAutoTimeOut, isWithinGeofence, OFFLINE_ATTENDANCE_MAX_DAYS } from '@ojt/shared';
 
 // Pure attendance-recording decisions for /api/mobile/attendance. No I/O, so node --test can load it.
 
@@ -61,6 +61,8 @@ export function lateStatusFor(timeIn: string, schedule: AttendanceSchedule | nul
 export function captureTimeFailure(capturedAt: string, nowMs: number, weekdaysOnly: boolean): Failure | null {
   if (new Date(capturedAt).getTime() > nowMs + MAX_CLOCK_SKEW_MS)
     return { status: 400, code: 'VALIDATION_FAILURE', message: 'Attendance cannot be recorded for a future date or time.' };
+  if (isOfflineRecordExpired(capturedAt, new Date(nowMs)))
+    return { status: 400, code: 'VALIDATION_FAILURE', message: `Offline attendance older than ${OFFLINE_ATTENDANCE_MAX_DAYS} days can no longer be synced.` };
   if (weekdaysOnly && [0, 6].includes(getPhilippineClock(new Date(capturedAt)).getUTCDay()))
     return { status: 400, code: 'VALIDATION_FAILURE', message: 'Attendance is only recorded on weekdays.' };
   return null;

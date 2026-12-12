@@ -13,6 +13,14 @@ export function getAttendanceDate(date = new Date()): string {
 /** A pending record this many whole days old is an Overdue Attendance Review the Coordinator may adjudicate. */
 export const OVERDUE_REVIEW_DAYS = 3;
 
+/** An attendance record logged offline is kept on the phone this many days; older ones are blocked on the phone and rejected by the server. */
+export const OFFLINE_ATTENDANCE_MAX_DAYS = 7;
+
+export function isOfflineRecordExpired(capturedAt: string, now = new Date()): boolean {
+  const at = new Date(capturedAt).getTime();
+  return Number.isFinite(at) && now.getTime() - at > OFFLINE_ATTENDANCE_MAX_DAYS * 86_400_000;
+}
+
 /** Whole days a closed, still-pending record has waited since the server received its Time Out; null otherwise. */
 export function daysPendingReview(
   record: { verification_status?: string | null; time_out?: string | null; time_out_received_at?: string | null; updated_at?: string | null },

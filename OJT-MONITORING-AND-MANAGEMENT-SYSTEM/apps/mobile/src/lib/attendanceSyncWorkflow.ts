@@ -1,4 +1,4 @@
-import { isReplaceableAutoTimeOut } from '@ojt/shared';
+import { isOfflineRecordExpired, isReplaceableAutoTimeOut, OFFLINE_ATTENDANCE_MAX_DAYS } from '@ojt/shared';
 
 export interface QueuedAttendanceEvent {
   id: string;
@@ -76,6 +76,11 @@ export async function syncAttendanceWorkflow(
 
   for (const item of queuedItems) {
     try {
+      // Past the offline limit: block (never delete) so the student sees why; the server enforces the same limit.
+      if (!item.blocked_reason && isOfflineRecordExpired(item.captured_at, new Date(adapter.now()))) {
+        item.blocked_reason = `This record is more than ${OFFLINE_ATTENDANCE_MAX_DAYS} days old and can no longer sync. Re-enter it with a note for your Coordinator to review.`;
+        await adapter.markBlocked(item.id, item.blocked_reason);
+      }
       if (item.type === 'time_in') {
         const { data: existing, error: lookupError } = await adapter.findTimeIn(studentId, item.attendance_date);
         if (lookupError) { errors.push('Could not check existing attendance.'); continue; }

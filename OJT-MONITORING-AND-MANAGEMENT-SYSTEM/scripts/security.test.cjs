@@ -301,7 +301,7 @@ test('attendance policy query failures report service unavailability rather than
     fail: table => table === 'company_branches' ? 'permission denied' : null,
   });
   const route = load('apps/web/app/api/mobile/attendance/route.ts', {
-    '@ojt/shared': { getAttendanceDate: () => '2026-10-19', getPhilippineClock: () => new Date('2026-10-19T08:00:00Z') },
+    '@ojt/shared': { getAttendanceDate: () => '2026-10-19', getPhilippineClock: () => new Date('2026-10-19T08:00:00Z'), isOfflineRecordExpired: () => false, OFFLINE_ATTENDANCE_MAX_DAYS: 7 },
     '@/src/lib/mobile-bff': mobileBffMock({ user: { id: 'actor' }, studentId: 'student', supabase: fixture.client }),
     '@/src/lib/supabase/service': { getServiceClient: () => ({ ...fixture.service, storage: { from: () => ({
       async info() { return { data: { size: 1, contentType: 'image/jpeg' }, error: null }; },
@@ -2359,6 +2359,7 @@ test('attendance rejects a date outside the student assignment range before writ
       getAttendanceDate: () => '2026-10-19',
       getPhilippineClock: () => new Date('2026-10-19T09:00:00Z'),
       isWithinGeofence: () => ({ isWithin: true, distanceMeters: 0 }),
+      isOfflineRecordExpired: () => false, OFFLINE_ATTENDANCE_MAX_DAYS: 7,
     },
     '@/src/lib/mobile-bff': mobileBffMock({ user: { id: 'user' }, studentId: 'student' }),
     '@/src/lib/supabase/service': { getServiceClient: () => service },
@@ -2436,6 +2437,7 @@ test('only a pending automatic Time Out can be replaced with captured offline ev
   }; } } };
   const route = load('apps/web/app/api/mobile/attendance/route.ts', {
     '@ojt/shared': { AUTO_TIME_OUT_REASON: reason, isReplaceableAutoTimeOut: load('shared/attendanceDate.ts').isReplaceableAutoTimeOut, getAttendanceDate: () => '2026-10-26',
+      isOfflineRecordExpired: () => false, OFFLINE_ATTENDANCE_MAX_DAYS: 7,
       getPhilippineClock: date => date, isWithinGeofence: () => ({ isWithin: true, distanceMeters: 0 }) },
     '@/src/lib/mobile-bff': mobileBffMock({ user: { id: 'user' }, studentId: 'student', supabase: client }),
     '@/src/lib/supabase/service': { getServiceClient: () => client },
@@ -2491,6 +2493,7 @@ test('offline attendance from a closed assignment syncs within its placement dat
       getAttendanceDate: () => '2026-10-19',
       getPhilippineClock: () => new Date('2026-10-19T09:00:00Z'),
       isWithinGeofence: () => ({ isWithin: true, distanceMeters: 0 }),
+      isOfflineRecordExpired: () => false, OFFLINE_ATTENDANCE_MAX_DAYS: 7,
     },
     '@/src/lib/mobile-bff': mobileBffMock({ user: { id: 'user' }, studentId: 'student', supabase: client }),
     '@/src/lib/supabase/service': { getServiceClient: () => ({ ...client, storage: { from: () => ({
