@@ -1,6 +1,7 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { PagerBar, SearchBox, usePageSize } from '@/src/components/ui/ListControls';
 import { useEffect, useState, useCallback } from 'react';
 import { listAttendanceForSupervisor, exportAttendanceForSupervisor, verifyAttendance, getSelfieUrl, batchVerifyAttendance, type AttendanceWithStudent } from '@/src/services/attendance';
@@ -197,11 +198,11 @@ export default function SupervisorAttendancePage() {
   );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
+    <div className={SUPERVISOR_PAGE}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-black text-slate-900 font-serif tracking-tight">Attendance Verification</h1>
-          <p className="text-xs text-slate-500 mt-1">Review trainee daily logs, selfie evidence, punctuality, and sync statuses.</p>
+          <p className="text-xs text-slate-500 mt-1">Review student daily logs, selfie evidence, punctuality, and sync statuses.</p>
         </div>
         {/* Flagged, late and auto time-out entries (time_out_flag_reason) must be opened and verified one by one. */}
         {filter === 'pending' && cleanLogs.length > 0 && (
@@ -333,14 +334,14 @@ export default function SupervisorAttendancePage() {
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <ClipboardCheck className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">No attendance records found for this filter.</p>
-            <p className="text-xs text-slate-400 mt-1">All trainee attendance submissions are up to date.</p>
+            <p className="text-xs text-slate-400 mt-1">All student attendance submissions are up to date.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200/80 bg-slate-50/75 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 <tr>
-                  <th className="px-5 py-3.5 font-medium text-slate-600">Trainee</th>
+                  <th className="px-5 py-3.5 font-medium text-slate-600">Student</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Date</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Time In</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Time Out</th>
@@ -464,11 +465,11 @@ export default function SupervisorAttendancePage() {
                   </p>
                   {selected.time_in_flag_reason ? (
                     <p className="text-xs text-amber-800 mt-1 italic">
-                      Trainee Note / Activity: &ldquo;{selected.time_in_flag_reason}&rdquo;
+                      Student note / activity: &ldquo;{selected.time_in_flag_reason}&rdquo;
                     </p>
                   ) : (
                     <p className="text-xs text-amber-700 mt-0.5">
-                      Recorded off-site or outside primary office premises. Review the trainee&apos;s coordinates and activity context.
+                      Recorded off-site or outside primary office premises. Review the student&apos;s coordinates and activity context.
                     </p>
                   )}
                   {selected.time_in_lat != null && selected.time_in_lng != null && (
@@ -513,13 +514,13 @@ export default function SupervisorAttendancePage() {
                 <p className="font-bold text-amber-900">
                   {note.label}: {note.status === 'flagged_out_of_bounds' ? 'Outside the geofence' : note.status === 'location_unavailable' ? 'GPS location unavailable' : note.status === 'mock_location' ? 'Mock (fake) location detected' : 'Flagged'}
                 </p>
-                <p className="text-amber-800 mt-1 italic">{note.status === 'mock_location' ? 'System note' : 'Trainee Note / Activity'}: &ldquo;{note.reason}&rdquo;</p>
+                <p className="text-amber-800 mt-1 italic">{note.status === 'mock_location' ? 'System note' : 'Student note / activity'}: &ldquo;{note.reason}&rdquo;</p>
               </div>
             ))}
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <p className="text-xs text-slate-400 mb-0.5">Trainee</p>
+                <p className="text-xs text-slate-400 mb-0.5">Student</p>
                 <p className="font-semibold text-slate-900">{selected.students?.users?.full_name}</p>
                 <p className="text-xs text-slate-500 font-mono">{selected.students?.student_number}</p>
               </div>
@@ -595,7 +596,7 @@ export default function SupervisorAttendancePage() {
                     />
                   ) : (
                     <div className="h-44 bg-slate-100 rounded-lg flex flex-col items-center justify-center text-slate-400 text-xs px-2">
-                      <span>{selected.time_out ? 'No clock-out selfie recorded' : 'Trainee currently on duty'}</span>
+                      <span>{selected.time_out ? 'No clock-out selfie recorded' : 'Student currently on duty'}</span>
                     </div>
                   )}
                 </div>

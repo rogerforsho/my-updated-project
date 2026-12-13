@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SUPERVISOR_REVIEW_REPORT_TYPES } from '@ojt/shared';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/server';
 import { listSupervisedTrainees } from '@/src/services/supervisorTrainees';
@@ -30,7 +31,7 @@ export default async function SupervisorStudentProfilePage({ params }: { params:
   const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6 lg:p-8">
+    <div className={SUPERVISOR_PAGE}>
       <nav aria-label="Breadcrumb" className="text-xs text-[var(--text-muted)]"><Link href="/supervisor/students" className="hover:underline">My Students</Link> / {t.full_name}</nav>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
         <div>

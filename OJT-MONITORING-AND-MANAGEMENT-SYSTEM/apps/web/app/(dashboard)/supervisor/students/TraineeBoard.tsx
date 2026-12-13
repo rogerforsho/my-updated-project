@@ -67,7 +67,7 @@ function IntakeCard({ intake }: { intake: CompanyIntake }) {
         </label>
         <button type="button" onClick={save} disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Save</button>
       </div>
-      <p className="text-xs text-slate-500">When the limit is reached, or the switch is off, coordinators can no longer place new students here. Trainees already placed are not affected.</p>
+      <p className="text-xs text-slate-500">When the limit is reached, or the switch is off, coordinators can no longer place new students here. Students already placed are not affected.</p>
       {msg && <p role="status" className="text-xs font-medium text-slate-700">{msg}</p>}
     </section>
   );
@@ -184,7 +184,7 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs" aria-label="Download pack">
           <div>
             <p className="font-bold text-slate-800">Download pack (ZIP)</p>
-            <p className="text-slate-500">Each selected trainee&apos;s submitted reports and attendance (CSV) for the dates below, in one file.</p>
+            <p className="text-slate-500">Each selected student&apos;s submitted reports and attendance (CSV) for the dates below, in one file.</p>
           </div>
           <label className="flex flex-col gap-1 font-semibold text-slate-700">From
             <input type="date" value={packFrom} max={packTo} onChange={(e) => setPackFrom(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 font-normal" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { useEffect, useState, useCallback } from 'react';
 import Button from '@/src/components/ui/Button';
@@ -119,7 +120,7 @@ export default function SupervisorEvaluationsPage() {
   async function handleSave() {
     setFormError('');
     if (!studentId) {
-      setFormError('Please select a student trainee to evaluate.');
+      setFormError('Please select a student to evaluate.');
       return;
     }
     if (!division.trim() || !field.trim()) {
@@ -173,11 +174,11 @@ export default function SupervisorEvaluationsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto page-fade-in">
+    <div className={SUPERVISOR_PAGE}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Trainee Performance Evaluations</h1>
-          <p className="text-sm text-slate-500 mt-0.5">One final evaluation per trainee, once they have finished their required practicum hours. Rate each competency on a 5-point scale; a comment is required for any rating below 3.</p>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Performance Evaluations</h1>
+          <p className="text-sm text-slate-500 mt-0.5">One final evaluation per student, once they have finished their required practicum hours. Rate each competency on a 5-point scale; a comment is required for any rating below 3.</p>
         </div>
         <Button
           onClick={async () => {
@@ -191,7 +192,7 @@ export default function SupervisorEvaluationsPage() {
           }}
           className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold"
         >
-          + Rate Assigned Trainee
+          + Rate a Student
         </Button>
       </div>
 
@@ -200,10 +201,10 @@ export default function SupervisorEvaluationsPage() {
       <div className="flex flex-wrap gap-2">
         <input
           type="search"
-          aria-label="Search trainee name or student number"
+          aria-label="Search student name or number"
           value={searchText}
           onChange={e => setSearchText(e.target.value)}
-          placeholder="Search trainee name or ID..."
+          placeholder="Search student name or ID..."
           className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-500"
         />
       </div>
@@ -215,14 +216,14 @@ export default function SupervisorEvaluationsPage() {
           <div className="flex flex-col items-center justify-center py-20 text-slate-400">
             <Star className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">{search ? 'No evaluations match your search' : 'No evaluations submitted yet'}</p>
-            <p className="text-xs text-slate-400 mt-1">Submit competency ratings for your assigned interns.</p>
+            <p className="text-xs text-slate-400 mt-1">Submit competency ratings for your assigned students.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto" role="region" aria-label="Trainee evaluation records" tabIndex={0}>
+          <div className="overflow-x-auto" role="region" aria-label="Student evaluation records" tabIndex={0}>
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-slate-200/80 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th className="text-left px-5 py-3.5">Student Trainee</th>
+                <th className="text-left px-5 py-3.5">Student</th>
                 <th className="text-left px-5 py-3.5">Stage</th>
                 <th className="text-left px-5 py-3.5">Performance Rating</th>
                 <th className="text-left px-5 py-3.5">Supervisor Feedback</th>
@@ -302,13 +303,13 @@ export default function SupervisorEvaluationsPage() {
           {/* Trainee Selection */}
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-slate-700">
-              Assigned Trainee <span className="text-rose-500">*</span>
+              Assigned Student <span className="text-rose-500">*</span>
             </label>
             {students.length === 0 ? (
               <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex flex-col gap-1">
                 <span className="font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  No Trainees Currently Assigned
+                  No Students Currently Assigned
                 </span>
                 <span className="text-amber-800/90 leading-relaxed">
                   You do not have any students assigned to your supervisor account yet, or your company assignment is pending confirmation from the OJT Coordinator.
@@ -316,12 +317,12 @@ export default function SupervisorEvaluationsPage() {
               </div>
             ) : (
               <SearchableSelect
-                aria-label="Trainee to evaluate"
+                aria-label="Student to evaluate"
                 value={studentId}
                 onChange={handleStudentSelect}
-                placeholder={`Select trainee (${eligibleCount} ready for final evaluation)`}
-                searchPlaceholder="Search trainees…"
-                emptyText="No trainees match."
+                placeholder={`Select student (${eligibleCount} ready for final evaluation)`}
+                searchPlaceholder="Search students…"
+                emptyText="No students match."
                 options={students.map(s => ({
                   value: s.student_id,
                   label: s.full_name,
@@ -333,7 +334,7 @@ export default function SupervisorEvaluationsPage() {
             )}
             {students.length > 0 && eligibleCount === 0 && (
               <p className="text-xs text-amber-800">
-                None of your trainees can be evaluated yet. A trainee is evaluated once their Credited Hours reach the required hours.
+                None of your students can be evaluated yet. A trainee is evaluated once their Credited Hours reach the required hours.
               </p>
             )}
             {picked && (

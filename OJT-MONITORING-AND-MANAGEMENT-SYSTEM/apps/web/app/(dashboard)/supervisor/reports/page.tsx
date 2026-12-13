@@ -1,6 +1,7 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
@@ -139,11 +140,11 @@ export default function SupervisorReportsPage() {
   const selectedItems = drawerReports.filter((r) => selected.has(r.report_id));
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto page-fade-in">
+    <div className={SUPERVISOR_PAGE}>
       <header>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Trainee Weekly Journals</h1>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Weekly Journals</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Approve or return the weekly journals (PDF) of your assigned interns, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
+          Approve or return the weekly journals (PDF) of your assigned students, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
           {!loading && reports.length > 0 && (
             <span className="font-semibold text-slate-700"> {waiting === 0 ? 'You are all caught up.' : `${waiting} ${waiting === 1 ? 'is' : 'are'} waiting for your review.`}</span>
           )}
@@ -155,14 +156,14 @@ export default function SupervisorReportsPage() {
 
       {loading && reports.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <RowsLoading label="Loading trainee reports" />
+          <RowsLoading label="Loading student reports" />
         </div>
       ) : reports.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center py-20">
           <FileText className="w-8 h-8 text-slate-300 mb-3" />
           <p className="text-sm font-semibold text-slate-700">No reports submitted yet</p>
           <p className="text-xs text-slate-500 mt-1">
-            Your assigned trainees will submit their weekly journals here.
+            Your assigned students will submit their weekly journals here.
           </p>
         </div>
       ) : (
@@ -302,7 +303,7 @@ export default function SupervisorReportsPage() {
                     <div className="border-t border-slate-100 p-3 space-y-3">
                       {r.remarks && (
                         <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                          <span className="font-bold text-slate-500">Intern note:</span> {r.remarks}
+                          <span className="font-bold text-slate-500">Student note:</span> {r.remarks}
                         </p>
                       )}
                       {r.supervisor_feedback && (
@@ -320,7 +321,7 @@ export default function SupervisorReportsPage() {
                           <textarea
                             value={remarks[r.report_id] ?? ''}
                             onChange={(e) => setRemarks((m) => ({ ...m, [r.report_id]: e.target.value }))}
-                            placeholder="Confirm the intern's tasks for the week, or note what to correct…"
+                            placeholder="Confirm the student's tasks for the week, or note what to correct…"
                             aria-label="Supervisor remarks"
                             rows={3}
                             className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"

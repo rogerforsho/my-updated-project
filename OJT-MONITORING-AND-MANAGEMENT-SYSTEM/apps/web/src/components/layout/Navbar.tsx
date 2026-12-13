@@ -105,7 +105,14 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
   }, [dropdownOpen]);
 
   // Determine current page title
-  const currentTitle = PAGE_TITLES[pathname] || 
+  // Supervisor pages carry their own heading, so the bar names the sidebar group instead of repeating it.
+  const supervisorArea = user.role === 'Supervisor'
+    ? (pathname.startsWith('/supervisor/students') || pathname.startsWith('/supervisor/attendance') || pathname.startsWith('/supervisor/reports') ? 'Monitor'
+      : pathname.startsWith('/supervisor/evaluations') ? 'Review'
+      : pathname.startsWith('/supervisor/messages') ? 'Communicate'
+      : pathname === '/dashboard' ? 'Overview' : null)
+    : null;
+  const currentTitle = supervisorArea || PAGE_TITLES[pathname] ||
     pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard';
 
   const roleColor: Record<string, string> = {

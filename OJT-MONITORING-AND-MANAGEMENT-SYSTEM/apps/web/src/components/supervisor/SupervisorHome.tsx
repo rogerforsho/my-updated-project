@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { useState } from 'react';
 
 export interface HomeTrainee {
@@ -59,7 +60,7 @@ function Profile({ t, updates }: { t: HomeTrainee; updates: HomeUpdate[] }) {
       </div>
       <div>
         <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Latest updates</h3>
-        {mine.length === 0 ? <p className="text-xs text-[var(--text-muted)]">Nothing waiting from this trainee.</p> : (
+        {mine.length === 0 ? <p className="text-xs text-[var(--text-muted)]">Nothing waiting from this student.</p> : (
           <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
             {mine.map((u, i) => <li key={i}><Link href={u.href} className="flex justify-between gap-3 py-2 text-xs hover:bg-[var(--surface-muted)]"><span>{u.text}</span><span className="shrink-0 text-[var(--text-muted)]">{u.when}</span></Link></li>)}
           </ul>
@@ -79,7 +80,7 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
     { href: '/supervisor/messages', label: 'Unread messages', n: counts.messages, tone: 'green' as const },
   ];
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
+    <div className={SUPERVISOR_PAGE}>
       <header className="border-b border-[var(--line)] pb-3">
         <h1 className="text-lg font-semibold">Supervisor overview</h1>
         <p className="text-xs text-[var(--text-muted)]">{name} · {company}</p>
@@ -94,11 +95,11 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className={`${card} overflow-x-auto`} aria-label="Trainee roster">
+        <section className={`${card} overflow-x-auto`} aria-label="Student roster">
           <table className="w-full min-w-[620px] text-sm">
-            <thead className="bg-[var(--surface-muted)]"><tr><th className={th}>Trainee</th><th className={th}>Company</th><th className={th}>Credited hours</th><th className={th}>Pending</th><th className={th}>Status</th></tr></thead>
+            <thead className="bg-[var(--surface-muted)]"><tr><th className={th}>Student</th><th className={th}>Company</th><th className={th}>Credited hours</th><th className={th}>Pending</th><th className={th}>Status</th></tr></thead>
             <tbody className="divide-y divide-[var(--line)]">
-              {trainees.length === 0 && <tr><td colSpan={5} className="p-4 text-[var(--text-muted)]">No trainees are assigned to you yet.</td></tr>}
+              {trainees.length === 0 && <tr><td colSpan={5} className="p-4 text-[var(--text-muted)]">No students are assigned to you yet.</td></tr>}
               {trainees.map((x) => (
                 <tr key={x.id} className={`hover:bg-[var(--surface-muted)] ${x.id === sel ? 'bg-emerald-50/70 dark:bg-emerald-950/20' : ''}`}>
                   <td className="px-3 py-2">
@@ -115,8 +116,8 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
             </tbody>
           </table>
         </section>
-        <aside className={`${card} p-4 lg:sticky lg:top-4`} aria-label="Trainee profile">
-          {t ? <Profile t={t} updates={updates} /> : <p className="text-sm text-[var(--text-muted)]">Select a trainee to see their profile.</p>}
+        <aside className={`${card} p-4 lg:sticky lg:top-4`} aria-label="Student profile">
+          {t ? <Profile t={t} updates={updates} /> : <p className="text-sm text-[var(--text-muted)]">Select a student to see their profile.</p>}
         </aside>
       </div>
     </div>
