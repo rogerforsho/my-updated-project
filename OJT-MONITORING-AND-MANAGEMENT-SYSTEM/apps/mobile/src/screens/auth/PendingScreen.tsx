@@ -20,6 +20,7 @@ export default function PendingScreen({ navigation }: Props) {
         <View style={s.infoBox}>
           <Text style={s.infoTitle}>Verification Steps</Text>
           {[
+            'Confirm your email: open the message we sent and tap "Confirm my email address" (check Spam too). The OJT Coordinator cannot approve you until this is done',
             'OJT Coordinator verifies student number & 4th-year standing (ICS / IBE)',
             'Training company and supervisor assignment will be linked',
             'Sign in to access your attendance and rendered hours dashboard',
