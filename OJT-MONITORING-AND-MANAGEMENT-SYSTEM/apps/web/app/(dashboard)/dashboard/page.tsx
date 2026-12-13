@@ -10,6 +10,9 @@ import { getAuthUser } from '@/src/services/auth';
 import { createClient } from '@/src/lib/supabase/server';
 import { listCohortProgress, type StudentProgressDetail } from '@/src/services/progress';
 import { ArrowRight } from '@/src/components/ui/Icons';
+import { listSupervisedTrainees } from '@/src/services/supervisorTrainees';
+import { getSupervisorPending } from '@/src/services/supervisorPending';
+import SupervisorHome, { type HomeTrainee, type HomeUpdate } from '@/src/components/supervisor/SupervisorHome';
 
 export default async function DashboardPage() {
   const user = await getAuthUser();
@@ -79,6 +82,32 @@ export default async function DashboardPage() {
         completedEvaluations: completedEvaluations || 0,
       };
     }
+  }
+
+  if (user.role === 'Supervisor') {
+    const [tr, counts, att, rep] = await Promise.all([
+      listSupervisedTrainees(),
+      getSupervisorPending(),
+      supabase.from('attendance').select('student_id, attendance_date, late_status').eq('verification_status', 'pending').order('attendance_date', { ascending: false }).limit(200),
+      supabase.from('reports').select('student_id, report_type, submission_date').eq('status', 'submitted').order('submission_date', { ascending: false }).limit(200),
+    ]);
+    const logs = att.data ?? [];
+    const journals = rep.data ?? [];
+    const tally = (rows: { student_id: string }[]) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.student_id]: (m[r.student_id] ?? 0) + 1 }), {});
+    const logBy = tally(logs), jrBy = tally(journals);
+    const trainees: HomeTrainee[] = (tr.data ?? []).map((t) => ({
+      id: t.student_id, name: t.full_name, number: t.student_number, course: t.course,
+      company: t.placement.company_name, branch: t.placement.branch_name,
+      done: t.completed_hours, required: t.required_hours, stale: t.no_recent_attendance, graduated: t.graduated,
+      active: t.placement.assignment_status === 'active', pendingLogs: logBy[t.student_id] ?? 0, pendingJournals: jrBy[t.student_id] ?? 0,
+    }));
+    const fmt = (d: string) => new Date(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+    const updates: HomeUpdate[] = [
+      ...logs.map((l) => ({ sort: l.attendance_date as string, u: { kind: 'attendance' as const, studentId: l.student_id as string, text: `Attendance log ${l.late_status === 'late' ? '(late) ' : ''}to verify`, when: fmt(l.attendance_date as string), href: '/supervisor/attendance' } })),
+      ...journals.map((r) => ({ sort: r.submission_date as string, u: { kind: 'journal' as const, studentId: r.student_id as string, text: `${r.report_type} submitted for review`, when: fmt(r.submission_date as string), href: '/supervisor/reports' } })),
+    ].sort((a, b) => b.sort.localeCompare(a.sort)).map((x) => x.u);
+    const company = (stats.supervisor?.companies as any)?.company_name ?? 'Host company';
+    return <SupervisorHome trainees={trainees} updates={updates} counts={counts} company={company} name={user.full_name} />;
   }
 
   // Fetch Latest Broadcast Announcements

@@ -15,7 +15,7 @@ const KNOWN_PATHS = new Set([
 ]);
 
 function isKnownPath(path: string) {
-  return KNOWN_PATHS.has(path) || /^\/(?:downloads\/[^/]+|verify-certificate\/[^/]+|auth\/supervisor-invite\/[A-Za-z0-9_-]{43})$/.test(path);
+  return KNOWN_PATHS.has(path) || /^\/(?:downloads\/[^/]+|supervisor\/students\/[0-9a-f-]{36}|verify-certificate\/[^/]+|auth\/supervisor-invite\/[A-Za-z0-9_-]{43})$/.test(path);
 }
 
 function redirectToPath(request: NextRequest, path: string) {

@@ -60,6 +60,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents', href: '/coordinator/documents', icon: FileText, section: 'Inbox' },
   ],
   Supervisor: [
+    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'My Students', href: '/supervisor/students', icon: Users },
     { label: 'Attendance', href: '/supervisor/attendance', icon: Clock },
     { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText },

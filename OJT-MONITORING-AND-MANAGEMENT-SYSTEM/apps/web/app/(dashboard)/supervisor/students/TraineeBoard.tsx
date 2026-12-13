@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
 import { getDepartmentFullName } from '@/src/lib/departments';
@@ -214,7 +215,7 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
                 <label className="flex items-start gap-3">
                   <input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="mt-1 h-4 w-4" />
                   <span>
-                    <h3 className="font-bold text-slate-900">{t.full_name}</h3>
+                    <h3 className="font-bold text-slate-900"><Link href={`/supervisor/students/${t.student_id}`} className="hover:underline">{t.full_name}</Link></h3>
                     <p className="text-xs text-slate-500">{t.student_number} · {t.course}</p>
                   </span>
                 </label>
