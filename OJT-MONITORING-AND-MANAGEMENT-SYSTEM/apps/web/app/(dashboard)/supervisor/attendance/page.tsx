@@ -1,6 +1,10 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { PagerBar, SearchBox, usePageSize } from '@/src/components/ui/ListControls';
 import { useEffect, useState, useCallback } from 'react';
 import { listAttendanceForSupervisor, exportAttendanceForSupervisor, verifyAttendance, getSelfieUrl, batchVerifyAttendance, type AttendanceWithStudent } from '@/src/services/attendance';
@@ -62,6 +66,7 @@ export default function SupervisorAttendancePage() {
   const [filter, setFilter] = useState<VerificationStatus | undefined>('pending');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [custom, setCustom] = useState(false); // the From/To pickers only show for a custom range; the chips cover the usual periods
   const [exporting, setExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -71,6 +76,7 @@ export default function SupervisorAttendancePage() {
   const [batchIds, setBatchIds] = useState<string[]>([]);
 
   const [selected, setSelected] = useState<AttendanceWithStudent | null>(null);
+  const photos = useStudentPhotos(records.map((r) => r.students?.user_id));
   const [selfieUrl, setSelfieUrl] = useState('');
   const [timeOutSelfieUrl, setTimeOutSelfieUrl] = useState('');
   const [selfieLoading, setSelfieLoading] = useState(false);
@@ -155,7 +161,7 @@ export default function SupervisorAttendancePage() {
     if (from && to && from > to) { setError('The start date cannot be after the end date.'); return; }
     setError(''); setDateFrom(from); setDateTo(to); setPage(1); setSuccess('');
   }
-  function preset(kind: DatePreset) { setRange(...presetRange(kind)); }
+  function preset(kind: DatePreset) { setCustom(false); setRange(...presetRange(kind)); }
 
   async function handleDownload(kind: 'csv' | 'pdf') {
     setMenuOpen(false);
@@ -197,11 +203,11 @@ export default function SupervisorAttendancePage() {
   );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto page-fade-in">
+    <div className={SUPERVISOR_PAGE}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 font-serif tracking-tight">Attendance Verification</h1>
-          <p className="text-xs text-slate-500 mt-1">Review trainee daily logs, selfie evidence, punctuality, and sync statuses.</p>
+          <h1 className="text-xl font-semibold text-slate-900">Attendance Verification</h1>
+          <p className="text-xs text-slate-500 mt-1">Review student daily logs, selfie evidence, punctuality, and sync statuses.</p>
         </div>
         {/* Flagged, late and auto time-out entries (time_out_flag_reason) must be opened and verified one by one. */}
         {filter === 'pending' && cleanLogs.length > 0 && (
@@ -229,7 +235,7 @@ export default function SupervisorAttendancePage() {
       {/* Smart Compliance Triage Summary */}
       {filter === 'pending' && records.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
-          <div className="p-4 rounded-2xl bg-white border border-emerald-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-emerald-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-emerald-800">Clean Compliant Logs</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -243,7 +249,7 @@ export default function SupervisorAttendancePage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-amber-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-amber-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-amber-800">Field / Errand Work</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -257,7 +263,7 @@ export default function SupervisorAttendancePage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-slate-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-slate-700">Tardy Arrivals</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -275,12 +281,6 @@ export default function SupervisorAttendancePage() {
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1"><SearchBox value={searchText} onChange={setSearchText} placeholder="Search student name or ID..." /></div>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From
-          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setRange(e.target.value, dateTo)} className={dateField} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">To
-          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setRange(dateFrom, e.target.value)} className={dateField} />
-        </label>
         <div className="relative">
           <Button variant="outline" size="sm" loading={exporting} onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen} className="py-2">
             <Download className="w-3.5 h-3.5" aria-hidden="true" /> Download <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -299,48 +299,62 @@ export default function SupervisorAttendancePage() {
           )}
         </div>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="font-semibold text-slate-500 mr-1">Period</span>
-        {([['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All dates']] as const).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => preset(k)}
-            className={`rounded-full border px-3 py-1 font-semibold cursor-pointer transition-colors ${(k === 'all' && !dateFrom && !dateTo) ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
-            {label}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-fit items-center gap-1 rounded-[4px] border border-slate-200 bg-slate-50 p-0.5 select-none" role="tablist" aria-label="Review status">
+          {FILTERS.map(f => (
+            <button
+              key={f.label}
+              role="tab"
+              aria-selected={filter === f.value}
+              onClick={() => { setFilter(f.value); setPage(1); }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[3px] transition-colors cursor-pointer ${
+                filter === f.value
+                  ? 'bg-white text-slate-900 border border-slate-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              {f.label}{filter === f.value && !loading ? <span className="ml-1.5 tabular-nums text-slate-500">{total}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-slate-500 mr-1">Period</span>
+          {([['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All dates']] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => preset(k)}
+              className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${(k === 'all' && !dateFrom && !dateTo && !custom) ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+              {label}
+            </button>
+          ))}
+          <button type="button" onClick={() => setCustom((c) => !c)} aria-pressed={custom}
+            className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${custom ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+            Custom range
           </button>
-        ))}
+        </div>
       </div>
+      {custom && <div className="mb-3 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From
+          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setRange(e.target.value, dateTo)} className={dateField} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">To
+          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setRange(dateFrom, e.target.value)} className={dateField} />
+        </label>
+      </div>}
 
-      {/* Modern Filter Pill Bar */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 w-fit mb-5 select-none">
-        {FILTERS.map(f => (
-          <button
-            key={f.label}
-            onClick={() => { setFilter(f.value); setPage(1); }}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              filter === f.value
-                ? 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/60'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
         {loading ? (
           <RowsLoading label="Loading attendance records" />
         ) : records.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-10 text-slate-400">
             <ClipboardCheck className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">No attendance records found for this filter.</p>
-            <p className="text-xs text-slate-400 mt-1">All trainee attendance submissions are up to date.</p>
+            <p className="text-xs text-slate-400 mt-1">All student attendance submissions are up to date.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200/80 bg-slate-50/75 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 <tr>
-                  <th className="px-5 py-3.5 font-medium text-slate-600">Trainee</th>
+                  <th className="px-5 py-3.5 font-medium text-slate-600">Student</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Date</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Time In</th>
                   <th className="px-5 py-3.5 font-medium text-slate-600">Time Out</th>
@@ -358,9 +372,10 @@ export default function SupervisorAttendancePage() {
                   return (
                     <tr key={r.attendance_id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={r.students?.users?.full_name ?? '?'} url={r.students?.user_id ? photos[r.students.user_id] : null} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} />
                           <div>
-                            <p className="font-semibold text-slate-900">{r.students?.users?.full_name}</p>
+                            <Link href={`/supervisor/students/${r.student_id}`} className="font-semibold text-slate-900 hover:underline">{r.students?.users?.full_name}</Link>
                             <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">{r.students?.student_number}</p>
                           </div>
                           {isOfflineSynced && (
@@ -464,11 +479,11 @@ export default function SupervisorAttendancePage() {
                   </p>
                   {selected.time_in_flag_reason ? (
                     <p className="text-xs text-amber-800 mt-1 italic">
-                      Trainee Note / Activity: &ldquo;{selected.time_in_flag_reason}&rdquo;
+                      Student note / activity: &ldquo;{selected.time_in_flag_reason}&rdquo;
                     </p>
                   ) : (
                     <p className="text-xs text-amber-700 mt-0.5">
-                      Recorded off-site or outside primary office premises. Review the trainee&apos;s coordinates and activity context.
+                      Recorded off-site or outside primary office premises. Review the student&apos;s coordinates and activity context.
                     </p>
                   )}
                   {selected.time_in_lat != null && selected.time_in_lng != null && (
@@ -513,13 +528,13 @@ export default function SupervisorAttendancePage() {
                 <p className="font-bold text-amber-900">
                   {note.label}: {note.status === 'flagged_out_of_bounds' ? 'Outside the geofence' : note.status === 'location_unavailable' ? 'GPS location unavailable' : note.status === 'mock_location' ? 'Mock (fake) location detected' : 'Flagged'}
                 </p>
-                <p className="text-amber-800 mt-1 italic">{note.status === 'mock_location' ? 'System note' : 'Trainee Note / Activity'}: &ldquo;{note.reason}&rdquo;</p>
+                <p className="text-amber-800 mt-1 italic">{note.status === 'mock_location' ? 'System note' : 'Student note / activity'}: &ldquo;{note.reason}&rdquo;</p>
               </div>
             ))}
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <p className="text-xs text-slate-400 mb-0.5">Trainee</p>
+                <p className="text-xs text-slate-400 mb-0.5">Student</p>
                 <p className="font-semibold text-slate-900">{selected.students?.users?.full_name}</p>
                 <p className="text-xs text-slate-500 font-mono">{selected.students?.student_number}</p>
               </div>
@@ -595,7 +610,7 @@ export default function SupervisorAttendancePage() {
                     />
                   ) : (
                     <div className="h-44 bg-slate-100 rounded-lg flex flex-col items-center justify-center text-slate-400 text-xs px-2">
-                      <span>{selected.time_out ? 'No clock-out selfie recorded' : 'Trainee currently on duty'}</span>
+                      <span>{selected.time_out ? 'No clock-out selfie recorded' : 'Student currently on duty'}</span>
                     </div>
                   )}
                 </div>

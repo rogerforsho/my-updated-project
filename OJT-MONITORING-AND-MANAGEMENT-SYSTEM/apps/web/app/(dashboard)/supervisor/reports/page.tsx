@@ -1,6 +1,10 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
+import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
@@ -136,14 +140,17 @@ export default function SupervisorReportsPage() {
 
   const closeDrawer = () => { setDrawer(null); setSelected(new Set()); setExpandedId(null); setBatchRemark(''); };
   const waiting = reports.filter((r) => !isDecided(r)).length;
+  const photos = useStudentPhotos(reports.map((r) => r.students?.user_id));
+  // Approved starts collapsed (it is history); Returned opens only when something was sent back.
+  const [openLanes, setOpenLanes] = useState<Record<string, boolean>>({});
   const selectedItems = drawerReports.filter((r) => selected.has(r.report_id));
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto page-fade-in">
+    <div className={SUPERVISOR_PAGE}>
       <header>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Trainee Weekly Journals</h1>
+        <h1 className="text-xl font-semibold text-slate-900">Weekly Journals</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Approve or return the weekly journals (PDF) of your assigned interns, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
+          Approve or return the weekly journals (PDF) of your assigned students, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
           {!loading && reports.length > 0 && (
             <span className="font-semibold text-slate-700"> {waiting === 0 ? 'You are all caught up.' : `${waiting} ${waiting === 1 ? 'is' : 'are'} waiting for your review.`}</span>
           )}
@@ -154,53 +161,61 @@ export default function SupervisorReportsPage() {
       {error && <Alert type="error" message={error} />}
 
       {loading && reports.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <RowsLoading label="Loading trainee reports" />
+        <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
+          <RowsLoading label="Loading student reports" />
         </div>
       ) : reports.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center py-20">
+        <div className="bg-white rounded-[4px] border border-slate-200 flex flex-col items-center justify-center py-20">
           <FileText className="w-8 h-8 text-slate-300 mb-3" />
           <p className="text-sm font-semibold text-slate-700">No reports submitted yet</p>
           <p className="text-xs text-slate-500 mt-1">
-            Your assigned trainees will submit their weekly journals here.
+            Your assigned students will submit their weekly journals here.
           </p>
         </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchBox value={search} onChange={setSearch} placeholder="Search by student name or ID" />
-            <div role="group" aria-label="Submission date" className="inline-flex rounded-full bg-slate-100 p-1">
+            <div role="group" aria-label="Submission date" className="inline-flex rounded-[4px] bg-slate-100 p-0.5">
               {RANGES.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${range === k ? 'bg-[#0A3824] text-[#E4DBC4] shadow' : 'text-slate-600'}`}>{label}</button>
+                  className={`px-3 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer ${range === k ? 'bg-[#0A3824] text-[#E4DBC4]' : 'text-slate-600'}`}>{label}</button>
               ))}
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {lanes.map(({ lane, count, groups }) => (
-              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className="rounded-2xl bg-slate-50 border border-slate-200/80 dark:border-slate-800 min-w-0">
-                <h2 id={`lane-${lane.key}`} className="px-4 py-3.5 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
-                  {lane.title}
-                  <span className="ml-auto min-w-6 text-center rounded-full bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
+              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className={`rounded-[4px] bg-slate-50 border border-slate-200 dark:border-slate-800 min-w-0 ${lane.key === 'pending' ? 'lg:col-span-3' : ''}`}>
+                {(() => {
+                  const collapsible = lane.key !== 'pending';
+                  const expanded = !collapsible || (openLanes[lane.key] ?? (lane.key === 'returned' && count > 0));
+                  return (<>
+                <h2 id={`lane-${lane.key}`} className="text-sm font-bold text-slate-900 dark:text-white">
+                  <button type="button" disabled={!collapsible} aria-expanded={expanded} onClick={() => collapsible && setOpenLanes((o) => ({ ...o, [lane.key]: !expanded }))}
+                    className={`w-full px-4 py-3.5 flex items-center gap-2 text-left ${collapsible ? 'cursor-pointer' : 'cursor-default'}`}>
+                    <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
+                    {lane.title}
+                    <span className="ml-auto min-w-6 text-center rounded-[3px] bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
+                    {collapsible && <span aria-hidden="true" className="text-slate-400 text-xs">{expanded ? '▲' : '▼'}</span>}
+                  </button>
                 </h2>
-                <ul className="px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto">
+                {expanded && <ul className={lane.key === 'pending' ? 'px-3 pb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto'}>
                   {groups.map((rs) => {
                     const s = rs[0].students;
                     const name = s?.users?.full_name;
                     return (
                       <li key={rs[0].student_id}>
-                        <article className="rounded-xl bg-white border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3 transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm">
+                        <article className="rounded-[4px] bg-white border border-slate-200 dark:border-slate-800 p-4 space-y-3 transition-colors hover:border-slate-300">
                           <div className="flex items-center gap-3">
-                            <span aria-hidden="true" className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-emerald-50 text-xs font-bold text-[#0A3824]">{initials(name)}</span>
+                            <Avatar name={name ?? '?'} url={s?.user_id ? photos[s.user_id] : null} sizeClass="h-9 w-9" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
                             <div className="min-w-0">
-                              <p className="font-bold text-sm text-slate-900 truncate">{name}</p>
+                              <p className="font-bold text-sm text-slate-900 truncate"><Link href={`/supervisor/students/${rs[0].student_id}`} className="hover:underline">{name}</Link></p>
                               <p className="text-xs text-slate-500 font-mono truncate">{s?.student_number} • {s?.course}</p>
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
+                            <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
                             <span className="text-xs text-slate-500">Latest: {shortDate(rs[0].submission_date)}</span>
                           </div>
                           <Button
@@ -216,9 +231,11 @@ export default function SupervisorReportsPage() {
                     );
                   })}
                   {groups.length === 0 && (
-                    <li className="py-8 text-center text-xs text-slate-500">{lane.empty}</li>
+                    <li className={`${lane.key === 'pending' ? 'py-8' : 'py-3'} text-center text-xs text-slate-500`}>{lane.empty}</li>
                   )}
-                </ul>
+                </ul>}
+                  </>);
+                })()}
               </section>
             ))}
           </div>
@@ -302,7 +319,7 @@ export default function SupervisorReportsPage() {
                     <div className="border-t border-slate-100 p-3 space-y-3">
                       {r.remarks && (
                         <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                          <span className="font-bold text-slate-500">Intern note:</span> {r.remarks}
+                          <span className="font-bold text-slate-500">Student note:</span> {r.remarks}
                         </p>
                       )}
                       {r.supervisor_feedback && (
@@ -320,7 +337,7 @@ export default function SupervisorReportsPage() {
                           <textarea
                             value={remarks[r.report_id] ?? ''}
                             onChange={(e) => setRemarks((m) => ({ ...m, [r.report_id]: e.target.value }))}
-                            placeholder="Confirm the intern's tasks for the week, or note what to correct…"
+                            placeholder="Confirm the student's tasks for the week, or note what to correct…"
                             aria-label="Supervisor remarks"
                             rows={3}
                             className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"

@@ -16,6 +16,7 @@ import type { AppResult, DbReport } from '@ojt/shared';
 
 export interface ReportWithStudent extends DbReport {
   students: {
+    user_id?: string; // for the Profile Photo; only the Supervisor list selects it
     student_number: string;
     course: string;
     users: { full_name: string };
@@ -264,7 +265,7 @@ export async function listReportsForSupervisor(
 
   const { data, error, count } = await supabase
     .from('reports')
-    .select(`*, students ( student_number, course, users ( full_name ) )`, { count: 'exact' })
+    .select(`*, students ( user_id, student_number, course, users ( full_name ) )`, { count: 'exact' })
     .in('student_id', studentIds)
     .in('report_type', SUPERVISOR_REVIEW_REPORT_TYPES)
     .order('submission_date', { ascending: false })

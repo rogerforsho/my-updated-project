@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { useState } from 'react';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
 import { getDepartmentFullName } from '@/src/lib/departments';
@@ -46,18 +49,18 @@ function IntakeCard({ intake }: { intake: CompanyIntake }) {
 
   const open = accepting && (max.trim() === '' || intake.active_interns < Number(max));
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3" aria-label="Student intake control">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <details className="group rounded-[4px] border border-slate-200 bg-white p-4 space-y-3" aria-label="Student intake control">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <div>
           <h2 className="font-bold text-slate-900">{intake.company_name}: new student intake</h2>
-          <p className="text-xs text-slate-500">{intake.active_interns} active interns · {intake.company_graduated} graduated at this company</p>
+          <p className="text-xs text-slate-500">{intake.active_interns}{max.trim() === '' ? '' : ` of ${max}`} active students · {intake.company_graduated} graduated at this company · <span className="underline group-open:hidden">Edit intake settings</span></p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${open ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+        <span className={`rounded-[3px] border px-2 py-0.5 text-xs font-semibold ${open ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
           {open ? 'Accepting students' : 'Closed to new students'}
         </span>
-      </div>
+      </summary>
       <div className="flex flex-wrap items-end gap-4 text-sm">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Maximum interns (empty = no limit)
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">Maximum students (empty = no limit)
           <input type="number" min={1} max={500} value={max} onChange={(e) => setMax(e.target.value)} className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" />
         </label>
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
@@ -66,9 +69,9 @@ function IntakeCard({ intake }: { intake: CompanyIntake }) {
         </label>
         <button type="button" onClick={save} disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Save</button>
       </div>
-      <p className="text-xs text-slate-500">When the limit is reached, or the switch is off, coordinators can no longer place new students here. Trainees already placed are not affected.</p>
+      <p className="text-xs text-slate-500">When the limit is reached, or the switch is off, coordinators can no longer place new students here. Students already placed are not affected.</p>
       {msg && <p role="status" className="text-xs font-medium text-slate-700">{msg}</p>}
-    </section>
+    </details>
   );
 }
 
@@ -166,24 +169,25 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
     (t) => `${t.full_name} ${t.student_number} ${t.course} ${t.department ?? ''} ${STATUS_LABEL[t.placement.assignment_status] ?? ''} ${t.graduated ? 'graduated' : ''}`,
   );
   const graduated = trainees.filter((t) => t.graduated).length;
+  const photos = useStudentPhotos(list.visible.map((t) => t.user_id));
 
   return (
     <div className="space-y-4">
       {intake && <IntakeCard intake={intake} />}
-      <p className="text-sm text-slate-600"><strong>{graduated}</strong> of your {trainees.length} trainees have graduated (completed placement with the required hours).</p>
+      <p className="text-sm text-slate-600"><strong>{graduated}</strong> of your {trainees.length} students have graduated (completed placement with the required hours).</p>
       <div className="flex flex-wrap gap-2">
-        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search trainees" />
-        <select aria-label="Filter trainees by status" value={filter} onChange={(e) => { setFilter(e.target.value as Filter); list.setPage(1); }}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+        <SearchBox value={list.search} onChange={list.setSearch} placeholder="Search students" />
+        <select aria-label="Filter students by status" value={filter} onChange={(e) => { setFilter(e.target.value as Filter); list.setPage(1); }}
+          className="rounded-[4px] border border-slate-200 bg-white px-3 py-2 text-sm">
           {FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </div>
 
       {trainees.length > 0 && (
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs" aria-label="Download pack">
+        <div className="flex flex-wrap items-end gap-3 rounded-[4px] border border-slate-200 bg-white p-4 text-xs" aria-label="Download pack">
           <div>
             <p className="font-bold text-slate-800">Download pack (ZIP)</p>
-            <p className="text-slate-500">Each selected trainee&apos;s submitted reports and attendance (CSV) for the dates below, in one file.</p>
+            <p className="text-slate-500">Each selected student&apos;s submitted reports and attendance (CSV) for the dates below, in one file.</p>
           </div>
           <label className="flex flex-col gap-1 font-semibold text-slate-700">From
             <input type="date" value={packFrom} max={packTo} onChange={(e) => setPackFrom(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 font-normal" />
@@ -197,61 +201,79 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
             className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white disabled:opacity-50">
             {packBusy ? 'Preparing…' : `Download pack (${picked.size} selected)`}
           </button>
-          {picked.size > 25 && <p role="alert" className="w-full text-red-700">Select up to 25 trainees per pack.</p>}
+          {picked.size > 25 && <p role="alert" className="w-full text-red-700">Select up to 25 students per pack.</p>}
           {packMsg && <p role="alert" className="w-full text-red-700">{packMsg}</p>}
         </div>
       )}
 
-      {trainees.length === 0 && <p className="rounded-xl bg-slate-50 p-6 text-sm text-slate-600">No trainees are assigned to you yet. Your OJT Coordinator assigns students once their requirements are verified.</p>}
-      {trainees.length > 0 && list.visible.length === 0 && <p className="rounded-xl bg-slate-50 p-6 text-sm text-slate-600">No trainees match your search.</p>}
+      {trainees.length === 0 && <p className="rounded-[4px] bg-slate-50 p-6 text-sm text-slate-600">No students are assigned to you yet. Your OJT Coordinator assigns students once their requirements are verified.</p>}
+      {trainees.length > 0 && list.visible.length === 0 && <p className="rounded-[4px] bg-slate-50 p-6 text-sm text-slate-600">No students match your search.</p>}
 
-      <div className="grid grid-cols-1 gap-4">
-        {list.visible.map((t) => {
-          const pct = Math.min(100, Math.round((t.completed_hours / t.required_hours) * 100));
-          return (
-            <article key={t.student_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <label className="flex items-start gap-3">
-                  <input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="mt-1 h-4 w-4" />
-                  <span>
-                    <h3 className="font-bold text-slate-900">{t.full_name}</h3>
-                    <p className="text-xs text-slate-500">{t.student_number} · {t.course}</p>
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {t.department && <span title={getDepartmentFullName(t.department)} className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">{t.department}</span>}
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">{STATUS_LABEL[t.placement.assignment_status] ?? t.placement.assignment_status}</span>
-                  {t.graduated && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Graduated</span>}
-                  {t.no_recent_attendance && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800">No attendance in 7 days</span>}
-                </div>
-              </div>
-              <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-                <div><dt className="text-slate-400 font-medium">Company</dt><dd className="font-semibold text-slate-700">{t.placement.company_name}</dd></div>
-                <div><dt className="text-slate-400 font-medium">Branch</dt><dd className="font-semibold text-slate-700">{t.placement.branch_name}</dd></div>
-                <div><dt className="text-slate-400 font-medium">Address</dt><dd className="font-semibold text-slate-700">{t.placement.branch_address}</dd></div>
-              </dl>
-              <div className="mt-3">
-                <div className="flex justify-between text-xs text-slate-500">
-                  <span>
-                    {t.completed_hours} / {t.required_hours} Credited Hours ({pct}%)
-                    {' · '}
-                    {t.completed_hours >= t.required_hours
-                      ? <a href="/supervisor/evaluations" className="font-bold text-teal-700 underline">Hours complete · ready for final evaluation</a>
-                      : `${Math.round((t.required_hours - t.completed_hours) * 100) / 100} h left`}
-                  </span>
-                  <span>{t.expected_end ? `Expected end ${t.expected_end}` : 'Expected end: not available'}</span>
-                </div>
-                <div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
-              </div>
-              <button type="button" onClick={() => setOpen(open === t.student_id ? null : t.student_id)} aria-expanded={open === t.student_id}
-                className="mt-3 text-xs font-bold text-teal-700 underline">
-                {open === t.student_id ? 'Hide details' : 'Placement history and downloads'}
-              </button>
-              {open === t.student_id && <TraineeDetails t={t} busy={packBusy} onPack={() => downloadPack([t.student_id])} />}
-            </article>
-          );
-        })}
-      </div>
+      {list.visible.length > 0 && (
+        <div className="overflow-x-auto rounded-[4px] border border-slate-200 bg-white">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="w-10 px-3 py-2"><span className="sr-only">Select for the pack</span></th>
+                <th scope="col" className="px-3 py-2 text-left">Student</th>
+                <th scope="col" className="px-3 py-2 text-left">Company</th>
+                <th scope="col" className="px-3 py-2 text-left">Credited hours</th>
+                <th scope="col" className="px-3 py-2 text-left">Status</th>
+                <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            {list.visible.map((t) => {
+              const pct = Math.min(100, Math.round((t.completed_hours / t.required_hours) * 100));
+              const isOpen = open === t.student_id;
+              return (
+                <tbody key={t.student_id} className="border-t border-slate-200 first:border-t-0">
+                  <tr className="align-top hover:bg-slate-50/60">
+                    <td className="px-3 py-2.5"><input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="h-4 w-4" /></td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <Link href={`/supervisor/students/${t.student_id}`} aria-hidden tabIndex={-1}><Avatar name={t.full_name} url={photos[t.user_id]} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} /></Link>
+                        <div>
+                          <Link href={`/supervisor/students/${t.student_id}`} className="font-semibold text-slate-900 hover:underline">{t.full_name}</Link>
+                          <p className="font-mono text-xs text-slate-500">{t.student_number} · {t.course}{t.department ? ` · ${t.department}` : ''}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs" title={t.placement.branch_address}>
+                      <span className="font-medium text-slate-800">{t.placement.company_name}</span>
+                      <span className="block text-slate-500">{t.placement.branch_name}</span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-24 overflow-hidden rounded-[2px] bg-slate-200"><div className="h-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
+                        <span className="text-xs tabular-nums text-slate-600">{t.completed_hours}/{t.required_hours} h ({pct}%)</span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {t.completed_hours >= t.required_hours
+                          ? <a href="/supervisor/evaluations" className="font-semibold text-teal-700 underline">Ready for final evaluation</a>
+                          : `${Math.round((t.required_hours - t.completed_hours) * 100) / 100} h left`}
+                        {' · '}{t.expected_end ? `Expected end ${t.expected_end}` : 'Expected end not available'}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{STATUS_LABEL[t.placement.assignment_status] ?? t.placement.assignment_status}</span>
+                        {t.graduated && <span className="rounded-[3px] bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Graduated</span>}
+                        {t.no_recent_attendance && <span className="rounded-[3px] bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">No attendance in 7 days</span>}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <button type="button" onClick={() => setOpen(isOpen ? null : t.student_id)} aria-expanded={isOpen} className="text-xs font-semibold text-teal-700 underline">
+                        {isOpen ? 'Hide details' : 'Placement history and downloads'}
+                      </button>
+                    </td>
+                  </tr>
+                  {isOpen && <tr><td colSpan={6} className="bg-slate-50/60 px-4 pb-4"><TraineeDetails t={t} busy={packBusy} onPack={() => downloadPack([t.student_id])} /></td></tr>}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
+      )}
       <PagerBar {...list.pager} />
     </div>
   );

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/src/lib/supabase/client';
 import { PROFILE_PHOTO_BUCKET, profilePhotoPath } from '@ojt/shared';
-import { centredSquare, PROFILE_PHOTO_SIZE } from '@/src/lib/profile-photo';
+import { centredSquare, PROFILE_PHOTO_CHANGED, PROFILE_PHOTO_SIZE } from '@/src/lib/profile-photo';
 import { removeProfilePhoto, uploadProfilePhoto } from '@/src/services/profilePhoto';
 
 /** Crops the chosen picture to a centred 512 px square JPEG, which is all the server accepts. */
@@ -62,7 +62,7 @@ export default function ProfilePhotoPicker({ userId, name }: { userId: string; n
       form.set('photo', new File([blob], 'avatar.jpg', { type: 'image/jpeg' }));
       const result = await uploadProfilePhoto(form);
       if (result.error) { setPreview(null); setMessage({ ok: false, text: result.error.message }); }
-      else { await load(); setPreview(null); setMessage({ ok: true, text: 'Profile photo updated.' }); }
+      else { await load(); setPreview(null); window.dispatchEvent(new Event(PROFILE_PHOTO_CHANGED)); setMessage({ ok: true, text: 'Profile photo updated.' }); }
     } catch {
       setPreview(null);
       setMessage({ ok: false, text: 'That file could not be used. Choose a JPG or PNG picture.' });
@@ -77,7 +77,7 @@ export default function ProfilePhotoPicker({ userId, name }: { userId: string; n
     const result = await removeProfilePhoto();
     setBusy(false);
     if (result.error) setMessage({ ok: false, text: result.error.message });
-    else { setUrl(null); setMessage({ ok: true, text: 'Profile photo removed.' }); }
+    else { setUrl(null); window.dispatchEvent(new Event(PROFILE_PHOTO_CHANGED)); setMessage({ ok: true, text: 'Profile photo removed.' }); }
   };
 
   const shown = preview ?? url;

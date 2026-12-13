@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { AuthUser } from '@ojt/shared';
-import { accountRoleLabel } from '@ojt/shared';
+import { accountRoleLabel, PROFILE_PHOTO_BUCKET, profilePhotoPath } from '@ojt/shared';
+import Avatar from '@/src/components/Avatar';
+import { createClient } from '@/src/lib/supabase/client';
+import { PROFILE_PHOTO_CHANGED } from '@/src/lib/profile-photo';
 import {
   Menu,
   Bell,
@@ -48,11 +51,11 @@ const PAGE_TITLES: Record<string, string> = {
   '/coordinator/what-if': 'Cohort Monitoring',
   '/coordinator/supervisor-evaluations': 'Evaluations',
   '/coordinator/evaluations': 'Evaluations',
-  '/supervisor/students': 'Assigned Interns',
+  '/supervisor/students': 'My Students',
   '/supervisor/messages': 'Messages',
   '/supervisor/notifications': 'Notifications',
   '/supervisor/attendance': 'Attendance Verification',
-  '/supervisor/reports': 'Trainee Weekly Journals',
+  '/supervisor/reports': 'Weekly Journals',
   '/supervisor/evaluations': 'Performance Evaluations',
   '/admin': 'Administrative Console',
   '/map': 'Partner Companies',
@@ -63,6 +66,21 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const supabase = useMemo(() => createClient(), []);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+
+  // Own Profile Photo (ADR 0016); reloads when Account Settings uploads or removes it. Students never see this portal.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const { data } = await supabase.storage.from(PROFILE_PHOTO_BUCKET).createSignedUrl(profilePhotoPath(user.user_id), 3600);
+      // ?v= defeats the browser cache: the object path stays the same when the photo is replaced.
+      if (!cancelled) setPhotoUrl(data?.signedUrl ? `${data.signedUrl}${data.signedUrl.includes('?') ? '&' : '?'}v=${Date.now()}` : null);
+    };
+    void load();
+    window.addEventListener(PROFILE_PHOTO_CHANGED, load);
+    return () => { cancelled = true; window.removeEventListener(PROFILE_PHOTO_CHANGED, load); };
+  }, [supabase, user.user_id]);
 
   // Close dropdown on click outside or escape key
   useEffect(() => {
@@ -87,7 +105,14 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
   }, [dropdownOpen]);
 
   // Determine current page title
-  const currentTitle = PAGE_TITLES[pathname] || 
+  // Supervisor pages carry their own heading, so the bar names the sidebar group instead of repeating it.
+  const supervisorArea = user.role === 'Supervisor'
+    ? (pathname.startsWith('/supervisor/students') || pathname.startsWith('/supervisor/attendance') || pathname.startsWith('/supervisor/reports') ? 'Monitor'
+      : pathname.startsWith('/supervisor/evaluations') ? 'Review'
+      : pathname.startsWith('/supervisor/messages') ? 'Communicate'
+      : pathname === '/dashboard' ? 'Overview' : null)
+    : null;
+  const currentTitle = supervisorArea || PAGE_TITLES[pathname] ||
     pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard';
 
   const roleColor: Record<string, string> = {
@@ -148,9 +173,7 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
             aria-haspopup="true"
             className="flex items-center gap-2.5 p-1 sm:pr-2.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-[var(--cdm-green)]/20 dark:focus:ring-[var(--cdm-green)]"
           >
-            <div className="w-8 h-8 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-xs flex items-center justify-center border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
-              {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
-            </div>
+            <Avatar name={user.full_name ?? 'U'} url={photoUrl} sizeClass="w-8 h-8" textClass="text-xs" tintClass="bg-[var(--cdm-green)] text-[#E4DBC4]" className="border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]" />
             <div className="hidden sm:flex flex-col text-left">
               <span className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-[var(--cdm-green)] dark:group-hover:text-[var(--cdm-green)] transition-colors truncate max-w-[130px] leading-tight">
                 {user.full_name}
@@ -168,9 +191,7 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
               {/* Profile Card Summary Header */}
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--cdm-green)] text-[#E4DBC4] font-bold text-sm flex items-center justify-center shrink-0 border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
-                    {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
-                  </div>
+                  <Avatar name={user.full_name ?? 'U'} url={photoUrl} sizeClass="w-10 h-10" textClass="text-sm" tintClass="bg-[var(--cdm-green)] text-[#E4DBC4]" className="border border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-slate-900 dark:text-white truncate leading-tight">
                       {user.full_name}

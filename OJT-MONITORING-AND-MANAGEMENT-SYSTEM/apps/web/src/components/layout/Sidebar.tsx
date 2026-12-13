@@ -60,11 +60,12 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Documents', href: '/coordinator/documents', icon: FileText, section: 'Inbox' },
   ],
   Supervisor: [
-    { label: 'My Students', href: '/supervisor/students', icon: Users },
-    { label: 'Attendance', href: '/supervisor/attendance', icon: Clock },
-    { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText },
-    { label: 'Evaluations', href: '/supervisor/evaluations', icon: Star },
-    { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare },
+    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'My Students', href: '/supervisor/students', icon: Users, section: 'Monitor' },
+    { label: 'Attendance', href: '/supervisor/attendance', icon: Clock, section: 'Monitor' },
+    { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText, section: 'Monitor' },
+    { label: 'Evaluations', href: '/supervisor/evaluations', icon: Star, section: 'Review' },
+    { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare, section: 'Communicate' },
   ],
   Advisor: [
     { label: 'My Advisees', href: '/advisor', icon: Users, section: 'Advisees' },
@@ -264,8 +265,11 @@ export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: 
                 href={item.href}
                 onClick={onClose}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150 ${
-                  active ? NAV_ACTIVE : NAV_IDLE
+                className={`flex items-center gap-3 px-3 py-2 text-sm transition-colors duration-150 ${
+                  // Supervisor: a thin left bar marks the current page, so the count badge stays the loudest thing in the row.
+                  user.role === 'Supervisor'
+                    ? `rounded-[4px] border-l-[3px] ${active ? 'border-[var(--cdm-green)] bg-[var(--surface-muted)] text-[var(--foreground)] font-semibold' : `border-transparent ${NAV_IDLE}`}`
+                    : `rounded-xl ${active ? NAV_ACTIVE : NAV_IDLE}`
                 }`}
               >
                 <IconComponent className="w-4 h-4 shrink-0" />
@@ -273,7 +277,10 @@ export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: 
                 {(badges[item.href] ?? 0) > 0 && (
                   <span
                     aria-label={`${badges[item.href]} pending`}
-                    className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--cdm-green)] text-white text-xs font-semibold tabular-nums flex items-center justify-center"
+                    className={`min-w-5 h-5 px-1.5 rounded-full text-white text-xs font-semibold tabular-nums flex items-center justify-center ${
+                      // Supervisor: amber = needs your action, slate = unread messages; other roles keep green.
+                      user.role === 'Supervisor' ? (item.href.endsWith('/messages') ? 'bg-slate-600' : 'bg-amber-700') : 'bg-[var(--cdm-green)]'
+                    }`}
                   >
                     {badges[item.href] > 99 ? '99+' : badges[item.href]}
                   </span>
