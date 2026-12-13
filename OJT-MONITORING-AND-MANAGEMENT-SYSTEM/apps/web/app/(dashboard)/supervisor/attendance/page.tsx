@@ -201,7 +201,7 @@ export default function SupervisorAttendancePage() {
     <div className={SUPERVISOR_PAGE}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 font-serif tracking-tight">Attendance Verification</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Attendance Verification</h1>
           <p className="text-xs text-slate-500 mt-1">Review student daily logs, selfie evidence, punctuality, and sync statuses.</p>
         </div>
         {/* Flagged, late and auto time-out entries (time_out_flag_reason) must be opened and verified one by one. */}

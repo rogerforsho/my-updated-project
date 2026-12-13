@@ -35,7 +35,7 @@ export default async function SupervisorStudentProfilePage({ params }: { params:
       <nav aria-label="Breadcrumb" className="text-xs text-[var(--text-muted)]"><Link href="/supervisor/students" className="hover:underline">My Students</Link> / {t.full_name}</nav>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
         <div>
-          <h1 className="text-lg font-semibold">{t.full_name}</h1>
+          <h1 className="text-xl font-semibold">{t.full_name}</h1>
           <p className="font-mono text-xs text-[var(--text-muted)]">{t.student_number} · {t.course}{t.department ? ` · ${t.department}` : ''}</p>
         </div>
         <StatusChip t={{ graduated: t.graduated, active: t.placement.assignment_status === 'active', stale: t.no_recent_attendance }} />

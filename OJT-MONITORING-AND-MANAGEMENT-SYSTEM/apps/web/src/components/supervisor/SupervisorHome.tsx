@@ -82,7 +82,7 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
   return (
     <div className={SUPERVISOR_PAGE}>
       <header className="border-b border-[var(--line)] pb-3">
-        <h1 className="text-lg font-semibold">Supervisor overview</h1>
+        <h1 className="text-xl font-semibold">Supervisor overview</h1>
         <p className="text-xs text-[var(--text-muted)]">{name} · {company}</p>
       </header>
 

@@ -177,7 +177,7 @@ export default function SupervisorEvaluationsPage() {
     <div className={SUPERVISOR_PAGE}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Performance Evaluations</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Performance Evaluations</h1>
           <p className="text-sm text-slate-500 mt-0.5">One final evaluation per student, once they have finished their required practicum hours. Rate each competency on a 5-point scale; a comment is required for any rating below 3.</p>
         </div>
         <Button

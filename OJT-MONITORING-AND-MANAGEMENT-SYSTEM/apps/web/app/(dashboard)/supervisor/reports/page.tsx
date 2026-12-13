@@ -142,7 +142,7 @@ export default function SupervisorReportsPage() {
   return (
     <div className={SUPERVISOR_PAGE}>
       <header>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Weekly Journals</h1>
+        <h1 className="text-xl font-semibold text-slate-900">Weekly Journals</h1>
         <p className="text-sm text-slate-500 mt-0.5">
           Approve or return the weekly journals (PDF) of your assigned students, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
           {!loading && reports.length > 0 && (
