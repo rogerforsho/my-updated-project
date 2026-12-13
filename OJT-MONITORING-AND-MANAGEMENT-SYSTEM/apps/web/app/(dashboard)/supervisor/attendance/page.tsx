@@ -63,6 +63,7 @@ export default function SupervisorAttendancePage() {
   const [filter, setFilter] = useState<VerificationStatus | undefined>('pending');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [custom, setCustom] = useState(false); // the From/To pickers only show for a custom range; the chips cover the usual periods
   const [exporting, setExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -156,7 +157,7 @@ export default function SupervisorAttendancePage() {
     if (from && to && from > to) { setError('The start date cannot be after the end date.'); return; }
     setError(''); setDateFrom(from); setDateTo(to); setPage(1); setSuccess('');
   }
-  function preset(kind: DatePreset) { setRange(...presetRange(kind)); }
+  function preset(kind: DatePreset) { setCustom(false); setRange(...presetRange(kind)); }
 
   async function handleDownload(kind: 'csv' | 'pdf') {
     setMenuOpen(false);
@@ -230,7 +231,7 @@ export default function SupervisorAttendancePage() {
       {/* Smart Compliance Triage Summary */}
       {filter === 'pending' && records.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
-          <div className="p-4 rounded-2xl bg-white border border-emerald-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-emerald-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-emerald-800">Clean Compliant Logs</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -244,7 +245,7 @@ export default function SupervisorAttendancePage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-amber-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-amber-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-amber-800">Field / Errand Work</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -258,7 +259,7 @@ export default function SupervisorAttendancePage() {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between">
+          <div className="p-4 rounded-[4px] bg-white border border-slate-200/90 flex items-center justify-between">
             <div>
               <p className="text-xs font-bold text-slate-700">Tardy Arrivals</p>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -276,12 +277,6 @@ export default function SupervisorAttendancePage() {
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1"><SearchBox value={searchText} onChange={setSearchText} placeholder="Search student name or ID..." /></div>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From
-          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setRange(e.target.value, dateTo)} className={dateField} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">To
-          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setRange(dateFrom, e.target.value)} className={dateField} />
-        </label>
         <div className="relative">
           <Button variant="outline" size="sm" loading={exporting} onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen} className="py-2">
             <Download className="w-3.5 h-3.5" aria-hidden="true" /> Download <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -300,38 +295,52 @@ export default function SupervisorAttendancePage() {
           )}
         </div>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className="font-semibold text-slate-500 mr-1">Period</span>
-        {([['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All dates']] as const).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => preset(k)}
-            className={`rounded-full border px-3 py-1 font-semibold cursor-pointer transition-colors ${(k === 'all' && !dateFrom && !dateTo) ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
-            {label}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-fit items-center gap-1 rounded-[4px] border border-slate-200 bg-slate-50 p-0.5 select-none" role="tablist" aria-label="Review status">
+          {FILTERS.map(f => (
+            <button
+              key={f.label}
+              role="tab"
+              aria-selected={filter === f.value}
+              onClick={() => { setFilter(f.value); setPage(1); }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[3px] transition-colors cursor-pointer ${
+                filter === f.value
+                  ? 'bg-white text-slate-900 border border-slate-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              {f.label}{filter === f.value && !loading ? <span className="ml-1.5 tabular-nums text-slate-500">{total}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-slate-500 mr-1">Period</span>
+          {([['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All dates']] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => preset(k)}
+              className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${(k === 'all' && !dateFrom && !dateTo && !custom) ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+              {label}
+            </button>
+          ))}
+          <button type="button" onClick={() => setCustom((c) => !c)} aria-pressed={custom}
+            className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${custom ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+            Custom range
           </button>
-        ))}
+        </div>
       </div>
+      {custom && <div className="mb-3 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From
+          <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setRange(e.target.value, dateTo)} className={dateField} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">To
+          <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setRange(dateFrom, e.target.value)} className={dateField} />
+        </label>
+      </div>}
 
-      {/* Modern Filter Pill Bar */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 w-fit mb-5 select-none">
-        {FILTERS.map(f => (
-          <button
-            key={f.label}
-            onClick={() => { setFilter(f.value); setPage(1); }}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              filter === f.value
-                ? 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/60'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
         {loading ? (
           <RowsLoading label="Loading attendance records" />
         ) : records.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-10 text-slate-400">
             <ClipboardCheck className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">No attendance records found for this filter.</p>
             <p className="text-xs text-slate-400 mt-1">All student attendance submissions are up to date.</p>

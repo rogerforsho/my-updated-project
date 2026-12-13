@@ -190,7 +190,7 @@ export default function SupervisorEvaluationsPage() {
             const res = await listAssignedStudentsForEvaluation();
             if (res.data) setStudents(res.data);
           }}
-          className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold"
+          className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold whitespace-nowrap shrink-0"
         >
           + Rate a Student
         </Button>
@@ -205,15 +205,34 @@ export default function SupervisorEvaluationsPage() {
           value={searchText}
           onChange={e => setSearchText(e.target.value)}
           placeholder="Search student name or ID..."
-          className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full sm:w-72 rounded-[4px] border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
         />
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      {students.some((x) => !x.already_evaluated) && (
+        <section className="rounded-[4px] border border-slate-200 bg-white" aria-label="Awaiting final evaluation">
+          <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold text-slate-900">Awaiting final evaluation <span className="font-normal text-slate-500">({students.filter((x) => !x.already_evaluated).length})</span></h2>
+          <ul className="divide-y divide-slate-100">
+            {students.filter((x) => !x.already_evaluated).map((x) => (
+              <li key={x.student_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span className="min-w-0"><span className="font-medium text-slate-900">{x.full_name}</span> <span className="font-mono text-xs text-slate-500">{x.student_number}</span></span>
+                <span className="flex items-center gap-3">
+                  <span className="text-xs tabular-nums text-slate-500">{Math.round(x.completed_hours)}/{x.required_hours} h</span>
+                  {isEligible(x)
+                    ? <button type="button" onClick={() => { resetForm(); setStudentId(x.student_id); setFormError(''); setModalOpen(true); }} className="rounded-[4px] bg-[#0A3824] px-3 py-1 text-xs font-semibold text-white hover:bg-[#092E1D] cursor-pointer">Evaluate</button>
+                    : <span className="rounded-[3px] border border-slate-200 px-2 py-0.5 text-xs text-slate-600">{hoursLeft(x)} h left</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
         {loading ? (
           <RowsLoading label="Loading evaluations" />
         ) : evaluations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-10 text-slate-400">
             <Star className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">{search ? 'No evaluations match your search' : 'No evaluations submitted yet'}</p>
             <p className="text-xs text-slate-400 mt-1">Submit competency ratings for your assigned students.</p>
@@ -259,7 +278,7 @@ export default function SupervisorEvaluationsPage() {
                   <td className="px-5 py-4 text-xs">
                     {isTraineeFormScores(e.rubric_scores)
                       ? <a href={`/api/evaluations/${e.evaluation_id}/pdf?type=trainee`} download className="font-semibold text-emerald-800 underline">Download PDF</a>
-                      : <span className="text-slate-400">Legacy</span>}
+                      : <span className="text-slate-400" title="Recorded with the older evaluation form; no PDF is available.">Legacy</span>}
                   </td>
                 </tr>
               ))}

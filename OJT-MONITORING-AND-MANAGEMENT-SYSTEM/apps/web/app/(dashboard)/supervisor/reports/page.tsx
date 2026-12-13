@@ -155,11 +155,11 @@ export default function SupervisorReportsPage() {
       {error && <Alert type="error" message={error} />}
 
       {loading && reports.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
           <RowsLoading label="Loading student reports" />
         </div>
       ) : reports.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center py-20">
+        <div className="bg-white rounded-[4px] border border-slate-200 flex flex-col items-center justify-center py-20">
           <FileText className="w-8 h-8 text-slate-300 mb-3" />
           <p className="text-sm font-semibold text-slate-700">No reports submitted yet</p>
           <p className="text-xs text-slate-500 mt-1">
@@ -170,29 +170,29 @@ export default function SupervisorReportsPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchBox value={search} onChange={setSearch} placeholder="Search by student name or ID" />
-            <div role="group" aria-label="Submission date" className="inline-flex rounded-full bg-slate-100 p-1">
+            <div role="group" aria-label="Submission date" className="inline-flex rounded-[4px] bg-slate-100 p-0.5">
               {RANGES.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${range === k ? 'bg-[#0A3824] text-[#E4DBC4] shadow' : 'text-slate-600'}`}>{label}</button>
+                  className={`px-3 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer ${range === k ? 'bg-[#0A3824] text-[#E4DBC4]' : 'text-slate-600'}`}>{label}</button>
               ))}
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {lanes.map(({ lane, count, groups }) => (
-              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className="rounded-2xl bg-slate-50 border border-slate-200/80 dark:border-slate-800 min-w-0">
+              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className={`rounded-[4px] bg-slate-50 border border-slate-200 dark:border-slate-800 min-w-0 ${lane.key === 'pending' ? 'lg:col-span-3' : ''}`}>
                 <h2 id={`lane-${lane.key}`} className="px-4 py-3.5 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                   <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
                   {lane.title}
                   <span className="ml-auto min-w-6 text-center rounded-full bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
                 </h2>
-                <ul className="px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto">
+                <ul className={lane.key === 'pending' ? 'px-3 pb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto'}>
                   {groups.map((rs) => {
                     const s = rs[0].students;
                     const name = s?.users?.full_name;
                     return (
                       <li key={rs[0].student_id}>
-                        <article className="rounded-xl bg-white border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3 transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-sm">
+                        <article className="rounded-[4px] bg-white border border-slate-200 dark:border-slate-800 p-4 space-y-3 transition-colors hover:border-slate-300">
                           <div className="flex items-center gap-3">
                             <span aria-hidden="true" className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-emerald-50 text-xs font-bold text-[#0A3824]">{initials(name)}</span>
                             <div className="min-w-0">
@@ -201,7 +201,7 @@ export default function SupervisorReportsPage() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
+                            <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
                             <span className="text-xs text-slate-500">Latest: {shortDate(rs[0].submission_date)}</span>
                           </div>
                           <Button
@@ -217,7 +217,7 @@ export default function SupervisorReportsPage() {
                     );
                   })}
                   {groups.length === 0 && (
-                    <li className="py-8 text-center text-xs text-slate-500">{lane.empty}</li>
+                    <li className={`${lane.key === 'pending' ? 'py-8' : 'py-3'} text-center text-xs text-slate-500`}>{lane.empty}</li>
                   )}
                 </ul>
               </section>
