@@ -11,6 +11,7 @@ import { createClient } from '@/src/lib/supabase/server';
 import { listCohortProgress, type StudentProgressDetail } from '@/src/services/progress';
 import { ArrowRight } from '@/src/components/ui/Icons';
 import { listSupervisedTrainees } from '@/src/services/supervisorTrainees';
+import { SUPERVISOR_REVIEW_REPORT_TYPES } from '@ojt/shared';
 import { getSupervisorPending } from '@/src/services/supervisorPending';
 import SupervisorHome, { type HomeTrainee, type HomeUpdate } from '@/src/components/supervisor/SupervisorHome';
 
@@ -85,12 +86,13 @@ export default async function DashboardPage() {
   }
 
   if (user.role === 'Supervisor') {
-    const [tr, counts, att, rep] = await Promise.all([
-      listSupervisedTrainees(),
-      getSupervisorPending(),
-      supabase.from('attendance').select('student_id, attendance_date, late_status').eq('verification_status', 'pending').order('attendance_date', { ascending: false }).limit(200),
-      supabase.from('reports').select('student_id, report_type, submission_date').eq('status', 'submitted').order('submission_date', { ascending: false }).limit(200),
-    ]);
+    const [tr, pending] = await Promise.all([listSupervisedTrainees(), getSupervisorPending()]);
+    const { studentIds, ...counts } = pending;
+    // Same scope as the pages these rows link to: own students, weekly-journal types, no decision yet.
+    const [att, rep] = studentIds.length ? await Promise.all([
+      supabase.from('attendance').select('student_id, attendance_date, late_status').in('student_id', studentIds).eq('verification_status', 'pending').order('attendance_date', { ascending: false }).limit(200),
+      supabase.from('reports').select('student_id, report_type, submission_date').in('student_id', studentIds).in('report_type', SUPERVISOR_REVIEW_REPORT_TYPES).or('supervisor_decision.is.null,supervisor_decision.not.in.(approved,returned)').order('submission_date', { ascending: false }).limit(200),
+    ]) : [{ data: [] }, { data: [] }];
     const logs = att.data ?? [];
     const journals = rep.data ?? [];
     const tally = (rows: { student_id: string }[]) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.student_id]: (m[r.student_id] ?? 0) + 1 }), {});

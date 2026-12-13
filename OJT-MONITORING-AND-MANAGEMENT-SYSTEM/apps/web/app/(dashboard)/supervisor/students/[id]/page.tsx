@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SUPERVISOR_REVIEW_REPORT_TYPES } from '@ojt/shared';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/server';
 import { listSupervisedTrainees } from '@/src/services/supervisorTrainees';
@@ -19,12 +20,12 @@ export default async function SupervisorStudentProfilePage({ params }: { params:
 
   const [att, rep] = await Promise.all([
     supabase.from('attendance').select('attendance_date, time_in, time_out, late_status, verification_status').eq('student_id', id).order('attendance_date', { ascending: false }).limit(8),
-    supabase.from('reports').select('report_type, status, submission_date').eq('student_id', id).order('submission_date', { ascending: false }).limit(8),
+    supabase.from('reports').select('report_type, status, supervisor_decision, submission_date').eq('student_id', id).order('submission_date', { ascending: false }).limit(8),
   ]);
   const logs = att.data ?? [];
   const reports = rep.data ?? [];
   const pendingLogs = logs.filter((l) => l.verification_status === 'pending').length;
-  const pendingJournals = reports.filter((r) => r.status === 'submitted').length;
+  const pendingJournals = reports.filter((r) => (SUPERVISOR_REVIEW_REPORT_TYPES as readonly string[]).some((t) => t.toLowerCase() === String(r.report_type).trim().toLowerCase()) && r.supervisor_decision !== 'approved' && r.supervisor_decision !== 'returned').length;
   const card = 'rounded-[4px] border border-[var(--line)] bg-[var(--surface)]';
   const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]';
 
