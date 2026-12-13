@@ -2,6 +2,9 @@
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { PagerBar, SearchBox, usePageSize } from '@/src/components/ui/ListControls';
 import { useEffect, useState, useCallback } from 'react';
 import { listAttendanceForSupervisor, exportAttendanceForSupervisor, verifyAttendance, getSelfieUrl, batchVerifyAttendance, type AttendanceWithStudent } from '@/src/services/attendance';
@@ -73,6 +76,7 @@ export default function SupervisorAttendancePage() {
   const [batchIds, setBatchIds] = useState<string[]>([]);
 
   const [selected, setSelected] = useState<AttendanceWithStudent | null>(null);
+  const photos = useStudentPhotos(records.map((r) => r.students?.user_id));
   const [selfieUrl, setSelfieUrl] = useState('');
   const [timeOutSelfieUrl, setTimeOutSelfieUrl] = useState('');
   const [selfieLoading, setSelfieLoading] = useState(false);
@@ -368,9 +372,10 @@ export default function SupervisorAttendancePage() {
                   return (
                     <tr key={r.attendance_id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={r.students?.users?.full_name ?? '?'} url={r.students?.user_id ? photos[r.students.user_id] : null} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} />
                           <div>
-                            <p className="font-semibold text-slate-900">{r.students?.users?.full_name}</p>
+                            <Link href={`/supervisor/students/${r.student_id}`} className="font-semibold text-slate-900 hover:underline">{r.students?.users?.full_name}</Link>
                             <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">{r.students?.student_number}</p>
                           </div>
                           {isOfflineSynced && (

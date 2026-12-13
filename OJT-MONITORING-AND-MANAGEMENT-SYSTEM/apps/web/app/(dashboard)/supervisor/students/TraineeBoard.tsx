@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { useState } from 'react';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
 import { getDepartmentFullName } from '@/src/lib/departments';
@@ -167,6 +169,7 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
     (t) => `${t.full_name} ${t.student_number} ${t.course} ${t.department ?? ''} ${STATUS_LABEL[t.placement.assignment_status] ?? ''} ${t.graduated ? 'graduated' : ''}`,
   );
   const graduated = trainees.filter((t) => t.graduated).length;
+  const photos = useStudentPhotos(list.visible.map((t) => t.user_id));
 
   return (
     <div className="space-y-4">
@@ -227,8 +230,13 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
                   <tr className="align-top hover:bg-slate-50/60">
                     <td className="px-3 py-2.5"><input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="h-4 w-4" /></td>
                     <td className="px-3 py-2.5">
-                      <Link href={`/supervisor/students/${t.student_id}`} className="font-semibold text-slate-900 hover:underline">{t.full_name}</Link>
-                      <p className="font-mono text-xs text-slate-500">{t.student_number} · {t.course}{t.department ? ` · ${t.department}` : ''}</p>
+                      <div className="flex items-center gap-2.5">
+                        <Link href={`/supervisor/students/${t.student_id}`} aria-hidden tabIndex={-1}><Avatar name={t.full_name} url={photos[t.user_id]} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} /></Link>
+                        <div>
+                          <Link href={`/supervisor/students/${t.student_id}`} className="font-semibold text-slate-900 hover:underline">{t.full_name}</Link>
+                          <p className="font-mono text-xs text-slate-500">{t.student_number} · {t.course}{t.department ? ` · ${t.department}` : ''}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-xs" title={t.placement.branch_address}>
                       <span className="font-medium text-slate-800">{t.placement.company_name}</span>

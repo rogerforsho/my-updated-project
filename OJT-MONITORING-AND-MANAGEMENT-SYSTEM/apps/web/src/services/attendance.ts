@@ -14,6 +14,7 @@ export interface AttendanceWithStudent extends DbAttendance {
   /** Present on the table and returned by select('*'); not yet on the shared DbAttendance type. */
   credited_hours?: number | null;
   students: {
+    user_id?: string; // for the Profile Photo; only the Supervisor list selects it
     student_number: string;
     course: string;
     users: { full_name: string };
@@ -57,7 +58,7 @@ export async function listAttendanceForSupervisor(
   const q = search?.trim().replace(/[%_,()]/g, '');
   let query = supabase
     .from('attendance')
-    .select(`*, students${q ? '!inner' : ''} ( student_number, course, users${q ? '!inner' : ''} ( full_name ) )`, { count: 'exact' })
+    .select(`*, students${q ? '!inner' : ''} ( user_id, student_number, course, users${q ? '!inner' : ''} ( full_name ) )`, { count: 'exact' })
     .in('student_id', studentIds)
     .order('attendance_date', { ascending: false })
     .order('attendance_id') // tie-break: many rows share a date, so pages must not reshuffle between requests

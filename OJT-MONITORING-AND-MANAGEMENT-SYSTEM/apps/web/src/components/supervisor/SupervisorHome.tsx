@@ -2,9 +2,11 @@
 import Link from 'next/link';
 import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
 import { useState } from 'react';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 
 export interface HomeTrainee {
-  id: string; name: string; number: string; course: string; company: string; branch: string;
+  id: string; userId: string; name: string; number: string; course: string; company: string; branch: string;
   done: number; required: number; stale: boolean; graduated: boolean; active: boolean;
   pendingLogs: number; pendingJournals: number;
 }
@@ -38,13 +40,14 @@ export function StatusChip({ t }: { t: Pick<HomeTrainee, 'graduated' | 'active' 
   return <span className={`inline-block whitespace-nowrap rounded-[3px] border px-1.5 py-0.5 text-[11px] font-semibold ${cls}`}>{label}</span>;
 }
 
-function Profile({ t, updates }: { t: HomeTrainee; updates: HomeUpdate[] }) {
+function Profile({ t, updates, photo }: { t: HomeTrainee; updates: HomeUpdate[]; photo?: string | null }) {
   const mine = updates.filter((u) => u.studentId === t.id).slice(0, 6);
   return (
     <div className="space-y-4 text-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{t.name}</h2>
+      <div className="flex items-start gap-3">
+        <Avatar name={t.name} url={photo} sizeClass="h-12 w-12" textClass="text-lg" tintClass={STUDENT_AVATAR_TINT} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold"><Link href={`/supervisor/students/${t.id}`} className="hover:underline">{t.name}</Link></h2>
           <p className="font-mono text-xs text-[var(--text-muted)]">{t.number} · {t.course}</p>
         </div>
         <StatusChip t={t} />
@@ -74,6 +77,7 @@ function Profile({ t, updates }: { t: HomeTrainee; updates: HomeUpdate[] }) {
 export default function SupervisorHome({ trainees, updates, counts, company, name }: Props) {
   const [sel, setSel] = useState<string | null>(trainees[0]?.id ?? null);
   const t = trainees.find((x) => x.id === sel) ?? null;
+  const photos = useStudentPhotos(trainees.map((x) => x.userId));
   const queue = [
     { href: '/supervisor/attendance', label: 'Attendance logs to verify', n: counts.attendance, tone: 'amber' as const },
     { href: '/supervisor/reports', label: 'Weekly journals to review', n: counts.journals, tone: 'amber' as const },
@@ -104,7 +108,10 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
                 <tr key={x.id} className={`hover:bg-[var(--surface-muted)] ${x.id === sel ? 'bg-emerald-50/70 dark:bg-emerald-950/20' : ''}`}>
                   <td className="px-3 py-2">
                     <button type="button" aria-pressed={x.id === sel} onClick={() => setSel(x.id)} className="text-left">
-                      <span className="block font-medium">{x.name}</span><span className="block font-mono text-xs text-[var(--text-muted)]">{x.number}</span>
+                      <span className="flex items-center gap-2.5">
+                        <Avatar name={x.name} url={photos[x.userId]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
+                        <span><span className="block font-medium">{x.name}</span><span className="block font-mono text-xs text-[var(--text-muted)]">{x.number}</span></span>
+                      </span>
                     </button>
                   </td>
                   <td className="px-3 py-2 text-xs">{x.company}</td>
@@ -117,7 +124,7 @@ export default function SupervisorHome({ trainees, updates, counts, company, nam
           </table>
         </section>
         <aside className={`${card} p-4 lg:sticky lg:top-4`} aria-label="Student profile">
-          {t ? <Profile t={t} updates={updates} /> : <p className="text-sm text-[var(--text-muted)]">Select a student to see their profile.</p>}
+          {t ? <Profile t={t} updates={updates} photo={photos[t.userId]} /> : <p className="text-sm text-[var(--text-muted)]">Select a student to see their profile.</p>}
         </aside>
       </div>
     </div>

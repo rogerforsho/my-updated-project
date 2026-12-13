@@ -2,6 +2,9 @@
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
@@ -137,6 +140,7 @@ export default function SupervisorReportsPage() {
 
   const closeDrawer = () => { setDrawer(null); setSelected(new Set()); setExpandedId(null); setBatchRemark(''); };
   const waiting = reports.filter((r) => !isDecided(r)).length;
+  const photos = useStudentPhotos(reports.map((r) => r.students?.user_id));
   // Approved starts collapsed (it is history); Returned opens only when something was sent back.
   const [openLanes, setOpenLanes] = useState<Record<string, boolean>>({});
   const selectedItems = drawerReports.filter((r) => selected.has(r.report_id));
@@ -204,9 +208,9 @@ export default function SupervisorReportsPage() {
                       <li key={rs[0].student_id}>
                         <article className="rounded-[4px] bg-white border border-slate-200 dark:border-slate-800 p-4 space-y-3 transition-colors hover:border-slate-300">
                           <div className="flex items-center gap-3">
-                            <span aria-hidden="true" className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-emerald-50 text-xs font-bold text-[#0A3824]">{initials(name)}</span>
+                            <Avatar name={name ?? '?'} url={s?.user_id ? photos[s.user_id] : null} sizeClass="h-9 w-9" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
                             <div className="min-w-0">
-                              <p className="font-bold text-sm text-slate-900 truncate">{name}</p>
+                              <p className="font-bold text-sm text-slate-900 truncate"><Link href={`/supervisor/students/${rs[0].student_id}`} className="hover:underline">{name}</Link></p>
                               <p className="text-xs text-slate-500 font-mono truncate">{s?.student_number} • {s?.course}</p>
                             </div>
                           </div>

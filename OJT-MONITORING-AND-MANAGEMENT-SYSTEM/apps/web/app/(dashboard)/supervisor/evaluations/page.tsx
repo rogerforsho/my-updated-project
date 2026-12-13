@@ -2,6 +2,9 @@
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
 import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { useEffect, useState, useCallback } from 'react';
 import Button from '@/src/components/ui/Button';
@@ -44,6 +47,7 @@ export default function SupervisorEvaluationsPage() {
   const hoursLeft = (s: EvaluationCandidate) => Math.max(0, Math.round((s.required_hours - s.completed_hours) * 100) / 100);
   const isEligible = (s: EvaluationCandidate) => hoursLeft(s) === 0 && !s.already_evaluated;
   const eligibleCount = students.filter(isEligible).length;
+  const photos = useStudentPhotos(students.map((x) => x.user_id));
   const picked = students.find(s => s.student_id === studentId);
 
   const computedTotalScore = scoreTraineeEvaluation(ratings);
@@ -215,7 +219,7 @@ export default function SupervisorEvaluationsPage() {
           <ul className="divide-y divide-slate-100">
             {students.filter((x) => !x.already_evaluated).map((x) => (
               <li key={x.student_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="min-w-0"><span className="font-medium text-slate-900">{x.full_name}</span> <span className="font-mono text-xs text-slate-500">{x.student_number}</span></span>
+                <span className="flex min-w-0 items-center gap-2.5"><Avatar name={x.full_name} url={photos[x.user_id]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} /><span className="min-w-0"><Link href={`/supervisor/students/${x.student_id}`} className="font-medium text-slate-900 hover:underline">{x.full_name}</Link> <span className="font-mono text-xs text-slate-500">{x.student_number}</span></span></span>
                 <span className="flex items-center gap-3">
                   <span className="text-xs tabular-nums text-slate-500">{Math.round(x.completed_hours)}/{x.required_hours} h</span>
                   {isEligible(x)

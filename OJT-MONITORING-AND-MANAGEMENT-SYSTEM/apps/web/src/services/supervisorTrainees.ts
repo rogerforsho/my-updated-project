@@ -19,6 +19,8 @@ export interface PlacementEntry {
 
 export interface SupervisedTrainee {
   student_id: string;
+  /** The student's account id, used to look up their Profile Photo. */
+  user_id: string;
   full_name: string;
   student_number: string;
   course: string;
@@ -68,7 +70,7 @@ export async function listSupervisedTrainees(): Promise<AppResult<SupervisedTrai
   const { data: rows, error } = await db.from('student_assignments')
     .select(`assignment_id, student_id, company_id, assignment_status, start_date, end_date,
       companies(company_name), company_branches(branch_name, address),
-      students(student_number, course, required_hours, users(full_name))`)
+      students(user_id, student_number, course, required_hours, users(full_name))`)
     .eq('supervisor_id', ctx.supervisorId).order('start_date', { ascending: false }).limit(1000);
   if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load trainees.' } };
 
@@ -107,7 +109,7 @@ export async function listSupervisedTrainees(): Promise<AppResult<SupervisedTrai
       };
     });
     const current = entries.find((e) => e.entry.assignment_status === 'active') ?? entries[0];
-    const student = one(current.row.students as unknown as { student_number: string; course: string; required_hours: number | null; users: unknown } | null);
+    const student = one(current.row.students as unknown as { user_id: string; student_number: string; course: string; required_hours: number | null; users: unknown } | null);
     const user = one(student?.users as { full_name: string } | { full_name: string }[] | null);
     const required = resolveRequiredHours(student?.required_hours, student?.course);
     const done = hours.get(student_id) ?? 0;
@@ -118,6 +120,7 @@ export async function listSupervisedTrainees(): Promise<AppResult<SupervisedTrai
 
     trainees.push({
       student_id,
+      user_id: student?.user_id ?? '',
       full_name: user?.full_name ?? '',
       student_number: student?.student_number ?? '',
       course: student?.course ?? '',
@@ -134,6 +137,50 @@ export async function listSupervisedTrainees(): Promise<AppResult<SupervisedTrai
     });
   }
   return { data: trainees.sort((a, b) => a.full_name.localeCompare(b.full_name)), error: null };
+}
+
+export interface SupervisedStudentProfile {
+  trainee: SupervisedTrainee;
+  email: string;
+  year_level: number | null;
+  section: string | null;
+  work_days: number[] | null;
+  daily_hours: number | null;
+  last_attendance: string | null;
+  final_evaluation: { score: number | null; date: string } | null;
+}
+
+/**
+ * One assigned student's profile. Built on listSupervisedTrainees, which only returns this Supervisor's own students,
+ * so any other id comes back NOT_FOUND. Only identity and progress fields are read: no address, guardian or birth date.
+ */
+export async function getSupervisedStudentProfile(studentId: string): Promise<AppResult<SupervisedStudentProfile>> {
+  const list = await listSupervisedTrainees();
+  if (list.error) return { data: null, error: list.error };
+  const trainee = list.data?.find((t) => t.student_id === studentId);
+  if (!trainee) return { data: null, error: { code: 'NOT_FOUND', message: 'Student not found.' } };
+
+  const db = getServiceClient();
+  const [stu, sched, lastLog, evalRow] = await Promise.all([
+    db.from('students').select('year_level, section, users(email)').eq('student_id', studentId).maybeSingle(),
+    db.from('practicum_schedules').select('work_days, daily_hours').eq('student_id', studentId).in('status', ['approved', 'modified']).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    db.from('attendance').select('attendance_date').eq('student_id', studentId).order('attendance_date', { ascending: false }).limit(1).maybeSingle(),
+    db.from('evaluations').select('performance_score, evaluation_date').eq('student_id', studentId).eq('evaluation_type', 'final').order('evaluation_date', { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const user = one(stu.data?.users as { email: string } | { email: string }[] | null | undefined);
+  return {
+    data: {
+      trainee,
+      email: user?.email ?? '',
+      year_level: (stu.data?.year_level as number | null | undefined) ?? null,
+      section: (stu.data?.section as string | null | undefined) ?? null,
+      work_days: (sched.data?.work_days as number[] | null | undefined) ?? null,
+      daily_hours: sched.data?.daily_hours != null ? Number(sched.data.daily_hours) : null,
+      last_attendance: (lastLog.data?.attendance_date as string | null | undefined) ?? null,
+      final_evaluation: evalRow.data ? { score: evalRow.data.performance_score != null ? Number(evalRow.data.performance_score) : null, date: evalRow.data.evaluation_date as string } : null,
+    },
+    error: null,
+  };
 }
 
 export async function getMyCompanyIntake(): Promise<AppResult<CompanyIntake>> {

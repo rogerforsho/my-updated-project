@@ -98,7 +98,7 @@ export default async function DashboardPage() {
     const tally = (rows: { student_id: string }[]) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.student_id]: (m[r.student_id] ?? 0) + 1 }), {});
     const logBy = tally(logs), jrBy = tally(journals);
     const trainees: HomeTrainee[] = (tr.data ?? []).map((t) => ({
-      id: t.student_id, name: t.full_name, number: t.student_number, course: t.course,
+      id: t.student_id, userId: t.user_id, name: t.full_name, number: t.student_number, course: t.course,
       company: t.placement.company_name, branch: t.placement.branch_name,
       done: t.completed_hours, required: t.required_hours, stale: t.no_recent_attendance, graduated: t.graduated,
       active: t.placement.assignment_status === 'active', pendingLogs: logBy[t.student_id] ?? 0, pendingJournals: jrBy[t.student_id] ?? 0,

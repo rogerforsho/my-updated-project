@@ -375,7 +375,7 @@ export async function listAssignedStudents(): Promise<AppResult<{ student_id: st
 }
 
 export interface EvaluationCandidate {
-  student_id: string; full_name: string; student_number: string; course: string;
+  student_id: string; user_id: string; full_name: string; student_number: string; course: string;
   completed_hours: number; required_hours: number; already_evaluated: boolean;
   /** Read-only Part I details of the form. */
   company_name: string; start_date: string; end_date: string | null;
@@ -389,7 +389,7 @@ export async function listAssignedStudentsForEvaluation(): Promise<AppResult<Eva
   const done = new Set(evaluated.data!.evaluations.filter(e => e.evaluation_type === 'final').map(e => e.student_id));
   return {
     data: trainees.data!.filter(t => t.placement.assignment_status === 'active').map(t => ({
-      student_id: t.student_id, full_name: t.full_name, student_number: t.student_number, course: t.course,
+      student_id: t.student_id, user_id: t.user_id, full_name: t.full_name, student_number: t.student_number, course: t.course,
       completed_hours: t.completed_hours, required_hours: t.required_hours, already_evaluated: done.has(t.student_id),
       company_name: t.placement.company_name, start_date: t.placement.start_date, end_date: t.placement.end_date,
     })),
