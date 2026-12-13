@@ -181,16 +181,20 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
   const dayKey = (iso: string) => new Date(iso).toDateString();
   const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const tint = 'bg-[color-mix(in_srgb,var(--cdm-green)_12%,transparent)] text-[var(--cdm-green)]';
+  // Supervisors see conversations with unread messages first (stable for the rest); Coordinators keep the server order.
+  const orderedContacts = role === 'Supervisor'
+    ? [...contacts].sort((a, b) => Number(Number(b.unread_count) > 0) - Number(Number(a.unread_count) > 0))
+    : contacts;
 
   const shell = (
-    <div className="grid min-h-[560px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[300px_1fr]">
+    <div className={`grid min-h-[560px] grid-cols-1 overflow-hidden border border-slate-200 bg-white md:grid-cols-[300px_1fr] ${role === 'Supervisor' ? 'rounded-[4px]' : 'rounded-2xl shadow-sm'}`}>
       <aside className="flex flex-col border-b border-slate-200 bg-slate-50/60 dark:bg-black/20 md:border-b-0 md:border-r">
         {railHeader ?? <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-700">Conversations</div>}
         {railHeader && <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Supervisor chats</p>}
         <div className="flex-1 overflow-y-auto">
           {loading ? <p className="p-4 text-sm text-slate-500">Loading contacts…</p> : contacts.length === 0 ? (
             <p className="p-4 text-sm text-slate-500">No eligible counterparts yet. Contacts appear when there is an active shared placement.</p>
-          ) : contacts.map((contact) => {
+          ) : orderedContacts.map((contact) => {
             const active = activeContactId === contact.counterpart_user_id;
             return (
               <button key={contact.counterpart_user_id} type="button" onClick={() => setActiveContactId(contact.counterpart_user_id)} aria-current={active}
@@ -200,7 +204,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
                   <span className="block truncate text-sm font-semibold text-slate-800">{contact.counterpart_name}</span>
                   <span className="block truncate text-xs text-slate-500">{contact.counterpart_role}{contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}</span>
                 </span>
-                {Number(contact.unread_count) > 0 && <span className="rounded-full bg-[var(--cdm-green)] px-2 py-0.5 text-xs font-semibold text-white">{contact.unread_count}</span>}
+                {Number(contact.unread_count) > 0 && <span aria-label={`${contact.unread_count} unread`} className={`px-2 py-0.5 text-xs font-semibold text-white ${role === 'Supervisor' ? 'rounded-[3px] bg-slate-700' : 'rounded-full bg-[var(--cdm-green)]'}`}>{contact.unread_count}</span>}
               </button>
             );
           })}
