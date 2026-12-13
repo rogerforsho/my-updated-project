@@ -16,3 +16,6 @@ export function centredSquare(width: number, height: number) {
   const side = Math.min(width, height);
   return { sx: Math.floor((width - side) / 2), sy: Math.floor((height - side) / 2), side };
 }
+
+/** Fired on window after the signed-in person uploads or removes their own photo, so the header can reload it. */
+export const PROFILE_PHOTO_CHANGED = 'profile-photo-changed';
