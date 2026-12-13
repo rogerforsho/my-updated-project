@@ -203,56 +203,69 @@ export function TraineeBoard({ trainees, intake }: { trainees: SupervisedTrainee
         </div>
       )}
 
-      {trainees.length === 0 && <p className="rounded-xl bg-slate-50 p-6 text-sm text-slate-600">No students are assigned to you yet. Your OJT Coordinator assigns students once their requirements are verified.</p>}
-      {trainees.length > 0 && list.visible.length === 0 && <p className="rounded-xl bg-slate-50 p-6 text-sm text-slate-600">No students match your search.</p>}
+      {trainees.length === 0 && <p className="rounded-[4px] bg-slate-50 p-6 text-sm text-slate-600">No students are assigned to you yet. Your OJT Coordinator assigns students once their requirements are verified.</p>}
+      {trainees.length > 0 && list.visible.length === 0 && <p className="rounded-[4px] bg-slate-50 p-6 text-sm text-slate-600">No students match your search.</p>}
 
-      <div className="grid grid-cols-1 gap-2">
-        {list.visible.map((t) => {
-          const pct = Math.min(100, Math.round((t.completed_hours / t.required_hours) * 100));
-          return (
-            <article key={t.student_id} className="rounded-[4px] border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <label className="flex items-start gap-3">
-                  <input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="mt-1 h-4 w-4" />
-                  <span>
-                    <h3 className="font-bold text-slate-900"><Link href={`/supervisor/students/${t.student_id}`} className="hover:underline">{t.full_name}</Link></h3>
-                    <p className="text-xs text-slate-500">{t.student_number} · {t.course}</p>
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {t.department && <span title={getDepartmentFullName(t.department)} className="rounded-[3px] bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-800">{t.department}</span>}
-                  <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{STATUS_LABEL[t.placement.assignment_status] ?? t.placement.assignment_status}</span>
-                  {t.graduated && <span className="rounded-[3px] bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-800">Graduated</span>}
-                  {t.no_recent_attendance && <span className="rounded-[3px] bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">No attendance in 7 days</span>}
-                </div>
-              </div>
-              <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-                <div><dt className="text-slate-400 font-medium">Company</dt><dd className="font-semibold text-slate-700">{t.placement.company_name}</dd></div>
-                <div><dt className="text-slate-400 font-medium">Branch</dt><dd className="font-semibold text-slate-700">{t.placement.branch_name}</dd></div>
-                <div><dt className="text-slate-400 font-medium">Address</dt><dd className="font-semibold text-slate-700">{t.placement.branch_address}</dd></div>
-              </dl>
-              <div className="mt-3">
-                <div className="flex justify-between text-xs text-slate-500">
-                  <span>
-                    {t.completed_hours} / {t.required_hours} Credited Hours ({pct}%)
-                    {' · '}
-                    {t.completed_hours >= t.required_hours
-                      ? <a href="/supervisor/evaluations" className="font-bold text-teal-700 underline">Hours complete · ready for final evaluation</a>
-                      : `${Math.round((t.required_hours - t.completed_hours) * 100) / 100} h left`}
-                  </span>
-                  <span>{t.expected_end ? `Expected end ${t.expected_end}` : 'Expected end: not available'}</span>
-                </div>
-                <div className="mt-1 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
-              </div>
-              <button type="button" onClick={() => setOpen(open === t.student_id ? null : t.student_id)} aria-expanded={open === t.student_id}
-                className="mt-3 text-xs font-bold text-teal-700 underline">
-                {open === t.student_id ? 'Hide details' : 'Placement history and downloads'}
-              </button>
-              {open === t.student_id && <TraineeDetails t={t} busy={packBusy} onPack={() => downloadPack([t.student_id])} />}
-            </article>
-          );
-        })}
-      </div>
+      {list.visible.length > 0 && (
+        <div className="overflow-x-auto rounded-[4px] border border-slate-200 bg-white">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="w-10 px-3 py-2"><span className="sr-only">Select for the pack</span></th>
+                <th scope="col" className="px-3 py-2 text-left">Student</th>
+                <th scope="col" className="px-3 py-2 text-left">Company</th>
+                <th scope="col" className="px-3 py-2 text-left">Credited hours</th>
+                <th scope="col" className="px-3 py-2 text-left">Status</th>
+                <th scope="col" className="px-3 py-2 text-right"><span className="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            {list.visible.map((t) => {
+              const pct = Math.min(100, Math.round((t.completed_hours / t.required_hours) * 100));
+              const isOpen = open === t.student_id;
+              return (
+                <tbody key={t.student_id} className="border-t border-slate-200 first:border-t-0">
+                  <tr className="align-top hover:bg-slate-50/60">
+                    <td className="px-3 py-2.5"><input type="checkbox" checked={picked.has(t.student_id)} onChange={() => toggle(t.student_id)} aria-label={`Select ${t.full_name} for the pack`} className="h-4 w-4" /></td>
+                    <td className="px-3 py-2.5">
+                      <Link href={`/supervisor/students/${t.student_id}`} className="font-semibold text-slate-900 hover:underline">{t.full_name}</Link>
+                      <p className="font-mono text-xs text-slate-500">{t.student_number} · {t.course}{t.department ? ` · ${t.department}` : ''}</p>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs" title={t.placement.branch_address}>
+                      <span className="font-medium text-slate-800">{t.placement.company_name}</span>
+                      <span className="block text-slate-500">{t.placement.branch_name}</span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-24 overflow-hidden rounded-[2px] bg-slate-200"><div className="h-full bg-teal-600" style={{ width: `${pct}%` }} /></div>
+                        <span className="text-xs tabular-nums text-slate-600">{t.completed_hours}/{t.required_hours} h ({pct}%)</span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {t.completed_hours >= t.required_hours
+                          ? <a href="/supervisor/evaluations" className="font-semibold text-teal-700 underline">Ready for final evaluation</a>
+                          : `${Math.round((t.required_hours - t.completed_hours) * 100) / 100} h left`}
+                        {' · '}{t.expected_end ? `Expected end ${t.expected_end}` : 'Expected end not available'}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex flex-wrap gap-1">
+                        <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{STATUS_LABEL[t.placement.assignment_status] ?? t.placement.assignment_status}</span>
+                        {t.graduated && <span className="rounded-[3px] bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Graduated</span>}
+                        {t.no_recent_attendance && <span className="rounded-[3px] bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">No attendance in 7 days</span>}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <button type="button" onClick={() => setOpen(isOpen ? null : t.student_id)} aria-expanded={isOpen} className="text-xs font-semibold text-teal-700 underline">
+                        {isOpen ? 'Hide details' : 'Placement history and downloads'}
+                      </button>
+                    </td>
+                  </tr>
+                  {isOpen && <tr><td colSpan={6} className="bg-slate-50/60 px-4 pb-4"><TraineeDetails t={t} busy={packBusy} onPack={() => downloadPack([t.student_id])} /></td></tr>}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
+      )}
       <PagerBar {...list.pager} />
     </div>
   );

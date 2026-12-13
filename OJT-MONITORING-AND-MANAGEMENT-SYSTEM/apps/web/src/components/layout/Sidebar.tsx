@@ -265,8 +265,11 @@ export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: 
                 href={item.href}
                 onClick={onClose}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors duration-150 ${
-                  active ? NAV_ACTIVE : NAV_IDLE
+                className={`flex items-center gap-3 px-3 py-2 text-sm transition-colors duration-150 ${
+                  // Supervisor: a thin left bar marks the current page, so the count badge stays the loudest thing in the row.
+                  user.role === 'Supervisor'
+                    ? `rounded-[4px] border-l-[3px] ${active ? 'border-[var(--cdm-green)] bg-[var(--surface-muted)] text-[var(--foreground)] font-semibold' : `border-transparent ${NAV_IDLE}`}`
+                    : `rounded-xl ${active ? NAV_ACTIVE : NAV_IDLE}`
                 }`}
               >
                 <IconComponent className="w-4 h-4 shrink-0" />

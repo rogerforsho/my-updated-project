@@ -137,6 +137,8 @@ export default function SupervisorReportsPage() {
 
   const closeDrawer = () => { setDrawer(null); setSelected(new Set()); setExpandedId(null); setBatchRemark(''); };
   const waiting = reports.filter((r) => !isDecided(r)).length;
+  // Approved starts collapsed (it is history); Returned opens only when something was sent back.
+  const [openLanes, setOpenLanes] = useState<Record<string, boolean>>({});
   const selectedItems = drawerReports.filter((r) => selected.has(r.report_id));
 
   return (
@@ -181,12 +183,20 @@ export default function SupervisorReportsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {lanes.map(({ lane, count, groups }) => (
               <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className={`rounded-[4px] bg-slate-50 border border-slate-200 dark:border-slate-800 min-w-0 ${lane.key === 'pending' ? 'lg:col-span-3' : ''}`}>
-                <h2 id={`lane-${lane.key}`} className="px-4 py-3.5 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
-                  {lane.title}
-                  <span className="ml-auto min-w-6 text-center rounded-full bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
+                {(() => {
+                  const collapsible = lane.key !== 'pending';
+                  const expanded = !collapsible || (openLanes[lane.key] ?? (lane.key === 'returned' && count > 0));
+                  return (<>
+                <h2 id={`lane-${lane.key}`} className="text-sm font-bold text-slate-900 dark:text-white">
+                  <button type="button" disabled={!collapsible} aria-expanded={expanded} onClick={() => collapsible && setOpenLanes((o) => ({ ...o, [lane.key]: !expanded }))}
+                    className={`w-full px-4 py-3.5 flex items-center gap-2 text-left ${collapsible ? 'cursor-pointer' : 'cursor-default'}`}>
+                    <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
+                    {lane.title}
+                    <span className="ml-auto min-w-6 text-center rounded-[3px] bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
+                    {collapsible && <span aria-hidden="true" className="text-slate-400 text-xs">{expanded ? '▲' : '▼'}</span>}
+                  </button>
                 </h2>
-                <ul className={lane.key === 'pending' ? 'px-3 pb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto'}>
+                {expanded && <ul className={lane.key === 'pending' ? 'px-3 pb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto'}>
                   {groups.map((rs) => {
                     const s = rs[0].students;
                     const name = s?.users?.full_name;
@@ -219,7 +229,9 @@ export default function SupervisorReportsPage() {
                   {groups.length === 0 && (
                     <li className={`${lane.key === 'pending' ? 'py-8' : 'py-3'} text-center text-xs text-slate-500`}>{lane.empty}</li>
                   )}
-                </ul>
+                </ul>}
+                  </>);
+                })()}
               </section>
             ))}
           </div>
