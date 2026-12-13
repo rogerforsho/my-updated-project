@@ -45,6 +45,8 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
   const [taggable, setTaggable] = useState<TaggableStudent[]>([]);
   const [tagStudentId, setTagStudentId] = useState('');
   const [attachment, setAttachment] = useState<File | null>(null);
+  // Supervisor list: last message per conversation, read from the same table the thread uses (no new function or column).
+  const [previews, setPreviews] = useState<Record<string, { text: string; at: string; mine: boolean }>>({});
 
   const refreshContacts = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc('list_chat_contacts').abortSignal(AbortSignal.timeout(12000));
@@ -180,6 +182,32 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
 
   const dayKey = (iso: string) => new Date(iso).toDateString();
   const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const contactKey = contacts.map((c) => `${c.conversation_id}:${c.unread_count}`).join('|');
+  useEffect(() => {
+    if (role !== 'Supervisor') return;
+    const ids = contacts.map((c) => c.conversation_id).filter((id): id is string => !!id);
+    if (ids.length === 0) return;
+    let live = true;
+    // shortcut: newest 200 messages across the list; a conversation quiet for longer than that shows no preview. Revisit if lists get busy.
+    void supabase.from('chat_messages').select('conversation_id, content, created_at, attachment_name, sender_user_id')
+      .in('conversation_id', ids).order('created_at', { ascending: false }).limit(200)
+      .then(({ data }) => {
+        if (!live || !data) return;
+        const next: Record<string, { text: string; at: string; mine: boolean }> = {};
+        for (const m of data as { conversation_id: string; content: string; created_at: string; attachment_name: string | null; sender_user_id: string }[]) {
+          if (!next[m.conversation_id]) next[m.conversation_id] = { text: m.content || (m.attachment_name ? `Attachment: ${m.attachment_name}` : ''), at: m.created_at, mine: m.sender_user_id === userId };
+        }
+        setPreviews(next);
+      });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, contactKey, messages.length, supabase, userId]);
+  const shortTime = (iso: string) => {
+    const d = new Date(iso);
+    return d.toDateString() === new Date().toDateString()
+      ? d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
+      : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+  };
   const tint = 'bg-[color-mix(in_srgb,var(--cdm-green)_12%,transparent)] text-[var(--cdm-green)]';
   // Supervisors see conversations with unread messages first (stable for the rest); Coordinators keep the server order.
   const orderedContacts = role === 'Supervisor'
@@ -202,8 +230,12 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
                 <Avatar name={contact.counterpart_name} url={photos[contact.counterpart_user_id]} tintClass={tint} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-800">{contact.counterpart_name}</span>
-                  <span className="block truncate text-xs text-slate-500">{contact.counterpart_role}{contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}</span>
+                  <span className="block truncate text-xs text-slate-500">{(() => {
+                    const pv = role === 'Supervisor' && contact.conversation_id ? previews[contact.conversation_id] : undefined;
+                    return pv?.text ? `${pv.mine ? 'You: ' : ''}${pv.text}` : `${contact.counterpart_role}${contact.conversation_id && !contact.is_eligible ? ' · Archived' : ''}`;
+                  })()}</span>
                 </span>
+                {role === 'Supervisor' && contact.conversation_id && previews[contact.conversation_id] && <span className="shrink-0 self-start pt-0.5 text-[11px] text-slate-400">{shortTime(previews[contact.conversation_id].at)}</span>}
                 {Number(contact.unread_count) > 0 && <span aria-label={`${contact.unread_count} unread`} className={`px-2 py-0.5 text-xs font-semibold text-white ${role === 'Supervisor' ? 'rounded-[3px] bg-slate-700' : 'rounded-full bg-[var(--cdm-green)]'}`}>{contact.unread_count}</span>}
               </button>
             );
@@ -221,7 +253,7 @@ export default function ChatWorkspace({ userId, role, embedded = false, railHead
           </div>
           {videoCalls && <VideoCallPanel supabase={supabase} userId={userId} conversationId={conversationId} counterpartUserId={activeContact.counterpart_user_id} counterpartPhotoUrl={photos[activeContact.counterpart_user_id]}
             counterpartName={activeContact.counterpart_name} counterpartRole={activeContact.counterpart_role} eligible={activeContact.is_eligible}
-            answerCallId={answerCallId} onChanged={() => void refreshContacts()} />}
+            answerCallId={answerCallId} onChanged={() => void refreshContacts()} compact={role === 'Supervisor'} />}
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 dark:bg-black/20 p-4" style={{ maxHeight: '60vh' }}>
             {hasOlderMessages && <div className="text-center"><button type="button" onClick={() => void loadOlderMessages()} disabled={loadingOlder} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50">{loadingOlder ? 'Loading…' : 'Load older messages'}</button></div>}
             {messages.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No messages yet. Send a message to start this conversation.</p> : messages.map((message, index) => {
