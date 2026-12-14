@@ -5,7 +5,7 @@ import { advisorOwnsStudent } from '@/src/lib/advisor-actor';
 import { getServiceClient } from '@/src/lib/supabase/service';
 import { isoDate } from '@/src/lib/manila-date';
 import {
-  classifyAdvisee, getRequirementSteps, resolveRequiredHours,
+  classifyAdvisee, getRequirementSteps, resolveRequiredHours, SUPERVISOR_REVIEW_REPORT_TYPES,
   type AdviseePhase, type AppResult, type RequirementState,
 } from '@ojt/shared';
 
@@ -37,9 +37,16 @@ export interface AdviseeDocument {
   advisor_feedback: string | null; submitted_at: string | null;
 }
 
+/** A Weekly Journal the student submitted, with the Supervisor's decision. Read-only for the Advisor. */
+export interface AdviseeJournal {
+  report_id: string; report_type: string; submitted_at: string | null; file_path: string | null;
+  decision: 'approved' | 'returned' | null; supervisor_feedback: string | null;
+}
+
 export interface AdviseeDetail {
   student_id: string; full_name: string; student_number: string; course: string; section: string | null;
   documents: AdviseeDocument[];
+  journals: AdviseeJournal[];
   attendance: { attendance_date: string; time_in: string | null; time_out: string | null; verification_status: string; credited_hours: number | null }[];
 }
 
@@ -146,13 +153,16 @@ export async function getAdviseeDetail(studentId: string): Promise<AppResult<Adv
   if (!authorized || !user) return { data: null, error: denied };
   if (!UUID.test(studentId) || !(await advisorOwnsStudent(supabase, user.id, studentId))) return { data: null, error: denied };
 
-  const [student, reports, attendance] = await Promise.all([
+  const [student, reports, journalRows, attendance] = await Promise.all([
     supabase.from('students').select('student_id, student_number, course, section, users!inner(full_name)').eq('student_id', studentId).maybeSingle(),
     supabase.from('reports').select('report_id, report_type, status, submission_date, remarks, advisor_feedback, file_path').eq('student_id', studentId).or(DOC_FILTER),
+    // Weekly Journals are read-only for the Advisor; row-level security (advisor_read_advisee_reports) already allows the read.
+    supabase.from('reports').select('report_id, report_type, submission_date, file_path, supervisor_decision, supervisor_feedback')
+      .eq('student_id', studentId).in('report_type', [...SUPERVISOR_REVIEW_REPORT_TYPES]).order('submission_date', { ascending: false }).limit(60),
     // Advisors have no direct read on attendance rows (they hold GPS and selfie paths); this returns hours and times only.
     supabase.rpc('advisor_advisee_attendance', { p_student_id: studentId, p_limit: 30 }),
   ]);
-  if (student.error || reports.error || attendance.error || !student.data) return { data: null, error: failed('The advisee could not be loaded.') };
+  if (student.error || reports.error || journalRows.error || attendance.error || !student.data) return { data: null, error: failed('The advisee could not be loaded.') };
 
   const rows = reports.data ?? [];
   const documents = getRequirementSteps(rows).map((step): AdviseeDocument => {
@@ -167,6 +177,11 @@ export async function getAdviseeDetail(studentId: string): Promise<AppResult<Adv
     data: {
       student_id: s.student_id, full_name: one<{ full_name: string }>(s.users)?.full_name ?? '', student_number: s.student_number,
       course: s.course, section: s.section ?? null, documents, attendance: attendance.data ?? [],
+      journals: (journalRows.data ?? []).map((j): AdviseeJournal => ({
+        report_id: j.report_id, report_type: j.report_type, submitted_at: j.submission_date ?? null, file_path: j.file_path ?? null,
+        decision: j.supervisor_decision === 'approved' || j.supervisor_decision === 'returned' ? j.supervisor_decision : null,
+        supervisor_feedback: j.supervisor_feedback ?? null,
+      })),
     },
     error: null,
   };
