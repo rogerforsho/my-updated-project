@@ -42,7 +42,7 @@ export default function TopBar() {
   return (
     <View style={[s.row, { paddingTop: insets.top + 8, backgroundColor: t.bg }]}>
       {t.department === 'IBE' && (
-        <Image source={require('../../assets/ibe-seal.png')} style={s.seal} resizeMode="contain" accessibilityLabel="Institute of Business and Entrepreneurship Student Council seal" />
+        <Image source={require('../../assets/ibe-seal.png')} style={s.seal} resizeMode="contain" accessibilityLabel="Institute of Business and Entrepreneurship seal" />
       )}
       <View style={{ flex: 1 }}>
         <Text style={[s.kicker, { color: t.accent }]}>Colegio de Montalban OJT</Text>
