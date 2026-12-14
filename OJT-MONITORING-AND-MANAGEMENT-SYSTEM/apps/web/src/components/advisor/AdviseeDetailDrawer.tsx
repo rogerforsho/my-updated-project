@@ -97,6 +97,32 @@ export default function AdviseeDetailDrawer({ studentId, onClose, onMessage }: {
             </ul>
           </section>
 
+          <section aria-label="Weekly Journals">
+            <h3 className="mb-2 text-sm font-bold text-slate-900 dark:text-white">Weekly Journals</h3>
+            {detail.journals.length === 0 ? (
+              <p className="text-sm text-slate-500">No journals submitted yet.</p>
+            ) : (
+              <ul className="space-y-3">
+                {detail.journals.map(j => (
+                  <li key={j.report_id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {j.submitted_at ? new Date(j.submitted_at).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' }) : 'Weekly Journal'}
+                      </p>
+                      <Badge status={j.decision === 'approved' ? 'verified' : j.decision === 'returned' ? 'rejected' : 'pending'}>
+                        {j.decision === 'approved' ? 'Approved' : j.decision === 'returned' ? 'Returned' : 'Awaiting Supervisor'}
+                      </Badge>
+                    </div>
+                    {j.supervisor_feedback && <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300"><span className="font-semibold">Supervisor feedback:</span> {j.supervisor_feedback}</p>}
+                    {j.file_path && !j.file_path.startsWith('http') && (
+                      <button type="button" onClick={() => openDocument(j.file_path)} className="mt-2 text-xs font-semibold text-[var(--cdm-green)] hover:underline">View journal</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section aria-label="Recent attendance">
             <h3 className="mb-2 text-sm font-bold text-slate-900 dark:text-white">Recent attendance</h3>
             {detail.attendance.length === 0 ? (
