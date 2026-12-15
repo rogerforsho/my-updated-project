@@ -281,7 +281,7 @@ export async function overrideEvaluation(
 
 export type EvaluationAppealForCoordinator = DbEvaluationAppeal & {
   evaluations: Pick<DbEvaluation, 'evaluation_type' | 'performance_score' | 'feedback'>;
-  students: { student_number: string; course: string; users: { full_name: string } };
+  students: { user_id?: string; student_number: string; course: string; users: { full_name: string } };
 };
 
 export async function listEvaluationAppeals(): Promise<AppResult<EvaluationAppealForCoordinator[]>> {
@@ -289,7 +289,7 @@ export async function listEvaluationAppeals(): Promise<AppResult<EvaluationAppea
   if (!user || profile?.role !== 'Coordinator' || profile.account_status !== 'active')
     return { data: null, error: { code: 'FORBIDDEN', message: 'OJT Coordinator access required.' } };
   const { data, error } = await supabase.from('evaluation_appeals')
-    .select('*, evaluations!inner(evaluation_type, performance_score, feedback), students!inner(student_number, course, users!inner(full_name))')
+    .select('*, evaluations!inner(evaluation_type, performance_score, feedback), students!inner(user_id, student_number, course, users!inner(full_name))')
     .order('created_at', { ascending: false });
   if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to load evaluation appeals.' } };
   return { data: (data ?? []) as EvaluationAppealForCoordinator[], error: null };

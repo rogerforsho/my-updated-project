@@ -7,10 +7,13 @@ import Button from '@/src/components/ui/Button';
 import { Badge } from '@/src/components/ui/Badge';
 import { decideEvaluationAppeal, listEvaluationAppeals, type EvaluationAppealForCoordinator } from '@/src/services/evaluations';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 
 export default function CoordinatorEvaluationAppealsPage() {
   const [appeals, setAppeals] = useState<EvaluationAppealForCoordinator[]>([]);
   const list = useSearchPaging(appeals, (a) => `${a.students.users.full_name} ${a.students.student_number} ${a.students.course} ${a.status}`);
+  const photos = useStudentPhotos(list.visible.map((a) => a.students?.user_id));
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -61,9 +64,12 @@ export default function CoordinatorEvaluationAppealsPage() {
       ) : list.visible.map(appeal => (
         <article key={appeal.appeal_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="font-bold text-slate-900">{appeal.students.users.full_name}</h2>
-              <p className="text-xs text-slate-500">{appeal.students.student_number} · {appeal.students.course} · {appeal.evaluations.evaluation_type} evaluation</p>
+            <div className="flex items-center gap-3">
+              <Avatar name={appeal.students.users.full_name} url={appeal.students.user_id ? photos[appeal.students.user_id] : null} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+              <div>
+                <h2 className="font-bold text-slate-900">{appeal.students.users.full_name}</h2>
+                <p className="text-xs text-slate-500">{appeal.students.student_number} · {appeal.students.course} · {appeal.evaluations.evaluation_type} evaluation</p>
+              </div>
             </div>
             <Badge className={appeal.status === 'pending' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200'}>{appeal.status}</Badge>
           </div>

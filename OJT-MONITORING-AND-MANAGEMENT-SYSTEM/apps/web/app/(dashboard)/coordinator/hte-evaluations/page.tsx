@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Alert from '@/src/components/ui/Alert';
 import { Badge } from '@/src/components/ui/Badge';
 import CoordinatorSectionNav from '@/src/components/coordinator/CoordinatorSectionNav';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { listHteEvaluations, type HteEvaluationForCoordinator } from '@/src/services/hteEvaluations';
 import { HTE_EVALUATION_SECTIONS, HTE_RATING_MAX, scoreHteSection } from '@ojt/shared';
 
@@ -11,6 +13,7 @@ const average = (values: number[]) => (values.length ? values.reduce((a, b) => a
 
 export default function CoordinatorHteEvaluationsPage() {
   const [rows, setRows] = useState<HteEvaluationForCoordinator[]>([]);
+  const photos = useStudentPhotos(rows.map((r) => r.students?.user_id));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -68,8 +71,9 @@ export default function CoordinatorHteEvaluationsPage() {
             <div className="mt-3 space-y-3">
               {company.items.map(item => (
                 <div key={item.hte_evaluation_id} className="rounded-xl border border-slate-200 p-3 space-y-1">
-                  <p className="font-semibold text-slate-900">
-                    {item.students.users.full_name} <span className="text-xs font-normal text-slate-500">· {item.students.student_number} · {item.students.course}</span>
+                  <p className="flex items-center gap-2 font-semibold text-slate-900">
+                    <Avatar name={item.students.users.full_name} url={item.students.user_id ? photos[item.students.user_id] : null} sizeClass="h-7 w-7" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
+                    <span>{item.students.users.full_name} <span className="text-xs font-normal text-slate-500">· {item.students.student_number} · {item.students.course}</span></span>
                   </p>
                   <p className="text-xs text-slate-500">
                     {item.department_assigned} · {item.field_of_training} · {new Date(item.submitted_at).toLocaleDateString()} · {Number(item.total_score).toFixed(0)} / 100

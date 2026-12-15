@@ -14,6 +14,8 @@ export interface AdvisorOption {
 
 export interface AdvisorAssignmentRow {
   student_id: string;
+  /** users.user_id for the Profile Photo; the overview view does not carry it, so it is looked up per page. */
+  user_id?: string;
   student_number: string;
   full_name: string;
   course: string;
@@ -88,7 +90,14 @@ export async function listStudentsForAdvisors(
     const { data: users } = await getServiceClient().from('users').select('user_id, full_name').in('user_id', advisorIds);
     for (const u of users ?? []) names.set(u.user_id as string, u.full_name as string);
   }
-  const items = (data ?? []).map(r => ({ ...r, advisor_name: r.advisor_user_id ? names.get(r.advisor_user_id) ?? null : null })) as AdvisorAssignmentRow[];
+  const userIds = new Map<string, string>();
+  const studentIds = (data ?? []).map(r => r.student_id as string);
+  if (studentIds.length) {
+    // A failed lookup only means initials instead of photos, so the error is not surfaced.
+    const { data: owners } = await supabase.from('students').select('student_id, user_id').in('student_id', studentIds);
+    for (const o of owners ?? []) userIds.set(o.student_id as string, o.user_id as string);
+  }
+  const items = (data ?? []).map(r => ({ ...r, user_id: userIds.get(r.student_id as string), advisor_name: r.advisor_user_id ? names.get(r.advisor_user_id) ?? null : null })) as AdvisorAssignmentRow[];
   return { data: { items, total: count ?? 0 }, error: null };
 }
 
