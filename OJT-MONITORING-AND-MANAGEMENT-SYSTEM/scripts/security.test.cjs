@@ -78,7 +78,7 @@ function workflowFixture(role = 'Admin', options = {}) {
       in(key, values) { filters.push(row => values.includes(field(row, key))); return this; },
       like(key, pattern) { const prefix = pattern.replace(/%$/, ''); filters.push(row => String(field(row, key) || '').startsWith(prefix)); return this; },
       not(key, operator, value) {
-        if (operator === 'is' && value === 'null') filters.push(row => field(row, key) != null);
+        if (operator === 'is' && (value === null || value === 'null')) filters.push(row => field(row, key) != null);
         else if (operator === 'ilike') filters.push(row => !String(field(row, key) || '').toUpperCase().includes(value.replaceAll('%', '').toUpperCase()));
         else throw new Error('Unsupported mock not filter: ' + operator);
         return this;
@@ -853,9 +853,9 @@ test('batch attendance verification changes only requested pending records assig
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ student_id: 'own-student', supervisor_id: 'supervisor', assignment_status: 'active' }],
     attendance: [
-      { attendance_id: attendanceId(1), student_id: 'own-student', verification_status: 'pending' },
-      { attendance_id: attendanceId(2), student_id: 'own-student', verification_status: 'pending' },
-      { attendance_id: attendanceId(3), student_id: 'other-student', verification_status: 'pending' },
+      { attendance_id: attendanceId(1), student_id: 'own-student', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+      { attendance_id: attendanceId(2), student_id: 'own-student', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+      { attendance_id: attendanceId(3), student_id: 'other-student', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
       { attendance_id: attendanceId(4), student_id: 'own-student', verification_status: 'rejected' },
     ],
   } });
@@ -871,7 +871,7 @@ test('a concurrent attendance decision cannot be overwritten by a stale verifica
   const fixture = workflowFixture('Supervisor', { tables: {
     supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
     student_assignments: [{ assignment_id: 'assignment', student_id: 'student', supervisor_id: 'supervisor', assignment_status: 'active' }],
-    attendance: [{ attendance_id: attendanceId(1), student_id: 'student', verification_status: 'pending' }],
+    attendance: [{ attendance_id: attendanceId(1), student_id: 'student', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' }],
   }, beforeUpdate(table, tables) { if (table === 'attendance') tables.attendance[0].verification_status = 'rejected'; } });
   const result = await fixture.module('attendance').verifyAttendance(attendanceId(1), 'verified');
   assert.equal(result.error.code, 'DUPLICATE_REQUEST');
@@ -886,10 +886,10 @@ test('only the assigned active supervisor can mark attendance verified or disput
       { assignment_id: 'a2', student_id: 'past', supervisor_id: 'supervisor', assignment_status: 'completed' },
     ],
     attendance: [
-      { attendance_id: attendanceId(1), student_id: 'own', verification_status: 'pending' },
-      { attendance_id: attendanceId(2), student_id: 'own', verification_status: 'pending' },
-      { attendance_id: attendanceId(3), student_id: 'other', verification_status: 'pending' },
-      { attendance_id: attendanceId(4), student_id: 'past', verification_status: 'pending' },
+      { attendance_id: attendanceId(1), student_id: 'own', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+      { attendance_id: attendanceId(2), student_id: 'own', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+      { attendance_id: attendanceId(3), student_id: 'other', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+      { attendance_id: attendanceId(4), student_id: 'past', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
     ],
   });
   const fixture = workflowFixture('Supervisor', { tables: tables() });
@@ -2776,4 +2776,20 @@ test('unknown or empty courses have no department and are never treated as IBE',
   }
   assert.equal(departments.getDepartmentByCourse('BSCPE'), 'ICS');
   assert.equal(departments.getDepartmentByCourse('BSA'), 'IBE');
+});
+
+test('a supervisor cannot verify or reject a shift before the student times out', async () => {
+  const fixture = workflowFixture('Supervisor', { tables: {
+    supervisors: [{ user_id: 'actor', supervisor_id: 'supervisor' }],
+    student_assignments: [{ assignment_id: 'a1', student_id: 'own', supervisor_id: 'supervisor', assignment_status: 'active' }],
+    attendance: [
+      { attendance_id: attendanceId(1), student_id: 'own', verification_status: 'pending', time_out: null },
+      { attendance_id: attendanceId(2), student_id: 'own', verification_status: 'pending', time_out: '2026-10-26T10:00:00Z' },
+    ],
+  } });
+  const service = fixture.module('attendance');
+  assert.equal((await service.verifyAttendance(attendanceId(1), 'verified')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await service.verifyAttendance(attendanceId(1), 'rejected')).error.code, 'VALIDATION_FAILURE');
+  assert.equal((await service.batchVerifyAttendance([attendanceId(1), attendanceId(2)])).data.verifiedCount, 1);
+  assert.deepEqual(fixture.tables.attendance.map(row => row.verification_status), ['pending', 'verified']);
 });

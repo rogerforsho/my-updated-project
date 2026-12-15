@@ -97,7 +97,7 @@ export async function verifyAttendance(
   // IDOR check - verify this attendance belongs to an assigned student
   const { data: record } = await supabase
     .from('attendance')
-    .select('student_id, verification_status')
+    .select('student_id, verification_status, time_out')
     .eq('attendance_id', attendance_id)
     .single();
 
@@ -109,6 +109,8 @@ export async function verifyAttendance(
 
   if (record.verification_status !== 'pending')
     return { data: null, error: { code: 'DUPLICATE_REQUEST', message: 'Attendance already verified.' } };
+  if (!record.time_out)
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'The student has not timed out yet. Review this record after the shift ends.' } };
 
   const { data: updated, error } = await supabase
     .from('attendance')
@@ -153,6 +155,7 @@ export async function batchVerifyAttendance(attendanceIds: string[]): Promise<Ap
     .in('attendance_id', requestedIds)
     .in('student_id', studentIds)
     .eq('verification_status', 'pending')
+    .not('time_out', 'is', null)
     .select('attendance_id');
 
   if (error)
@@ -192,6 +195,8 @@ export async function coordinatorOverrideVerifyAttendance(
     return { data: null, error: { code: 'FORBIDDEN', message: 'Attendance is outside your department grants.' } };
   if (error?.code === 'P0002')
     return { data: null, error: { code: 'NOT_FOUND', message: 'Attendance record not found in your department.' } };
+  if (error?.code === '23514')
+    return { data: null, error: { code: 'VALIDATION_FAILURE', message: 'The student has not timed out yet. Review this record after the shift ends.' } };
   if (error)
     return { data: null, error: { code: 'SERVER_FAILURE', message: 'Failed to apply and audit the attendance exception decision.' } };
   return { data: null, error: null };

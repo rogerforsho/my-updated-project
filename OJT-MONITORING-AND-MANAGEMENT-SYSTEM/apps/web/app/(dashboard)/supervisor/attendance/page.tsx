@@ -195,7 +195,7 @@ export default function SupervisorAttendancePage() {
   }
 
   const cleanLogs = records.filter(
-    r => r.verification_status === 'pending' && r.late_status === 'on_time' && !isFieldEntry(r)
+    r => r.verification_status === 'pending' && !!r.time_out && r.late_status === 'on_time' && !isFieldEntry(r)
   );
   const fieldLogs = records.filter(r => r.verification_status === 'pending' && isFieldEntry(r));
   const lateLogs = records.filter(
@@ -619,7 +619,9 @@ export default function SupervisorAttendancePage() {
 
             {verifyError && <Alert type="error" message={verifyError} />}
 
-            {selected.verification_status === 'pending' ? (
+            {selected.verification_status === 'pending' && !selected.time_out ? (
+              <p className="pt-2 text-sm text-gray-600">Available after the student times out.</p>
+            ) : selected.verification_status === 'pending' ? (
               <div className="flex gap-3 pt-2">
                 <Button
                   onClick={() => handleVerify('verified')}
