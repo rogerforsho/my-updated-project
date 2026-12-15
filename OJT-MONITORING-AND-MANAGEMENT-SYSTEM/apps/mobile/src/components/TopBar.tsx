@@ -44,6 +44,9 @@ export default function TopBar() {
       {t.department === 'IBE' && (
         <Image source={require('../../assets/ibe-seal.png')} style={s.seal} resizeMode="contain" accessibilityLabel="Institute of Business and Entrepreneurship seal" />
       )}
+      {t.department === 'ICS' && (
+        <Image source={require('../../assets/ics-seal.png')} style={s.seal} resizeMode="contain" accessibilityLabel="Institute of Computing Studies seal" />
+      )}
       <View style={{ flex: 1 }}>
         <Text style={[s.kicker, { color: t.accent }]}>Colegio de Montalban OJT</Text>
         <Text style={[s.hello, { color: t.ink }]} numberOfLines={1}>{name ? `Hi, ${name}` : 'Welcome'}</Text>
