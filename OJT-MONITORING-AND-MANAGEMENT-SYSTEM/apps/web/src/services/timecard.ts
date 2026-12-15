@@ -8,6 +8,8 @@ import { nonWorkingDatesFor, type AppResult, type NonWorkingDayRow } from '@ojt/
 export interface TimecardRow {
   key: string;
   student_id: string;
+  /** users.user_id, the key Profile Photos are stored under (empty if unknown). */
+  user_id: string;
   full_name: string;
   student_number: string;
   company_name: string;
@@ -58,7 +60,7 @@ export async function listTimecard(page: number, pageSize: number, f: TimecardFi
   let query = supabase.from('attendance')
     .select(`attendance_id, student_id, attendance_date, time_in, time_out, credited_hours, late_status,
       time_in_selfie_path, time_out_selfie_path, time_in_location_status,
-      students${q ? '!inner' : ''}(student_number, course, users${q ? '!inner' : ''}(full_name)),
+      students${q ? '!inner' : ''}(user_id, student_number, course, users${q ? '!inner' : ''}(full_name)),
       student_assignments(company_id, companies(company_name))`, { count: 'exact' })
     .gte('attendance_date', f.from).lte('attendance_date', f.to)
     .order('attendance_date', { ascending: false }).order('time_in', { ascending: false })
@@ -77,11 +79,11 @@ export async function listTimecard(page: number, pageSize: number, f: TimecardFi
   if (error) return { data: null, error: { code: 'SERVER_FAILURE', message: 'Could not load the timecard.' } };
 
   const rows: TimecardRow[] = ((data ?? []) as unknown as Raw[]).map((r) => {
-    const st = one(r.students as { student_number: string; users: { full_name: string } | { full_name: string }[] } | null);
+    const st = one(r.students as { user_id: string; student_number: string; users: { full_name: string } | { full_name: string }[] } | null);
     const user = one(st?.users);
     const asg = one(r.student_assignments as { companies: { company_name: string } | { company_name: string }[] | null } | null);
     return {
-      key: r.attendance_id, student_id: r.student_id,
+      key: r.attendance_id, student_id: r.student_id, user_id: st?.user_id ?? '',
       full_name: user?.full_name ?? '', student_number: st?.student_number ?? '',
       company_name: one(asg?.companies)?.company_name ?? '',
       date: r.attendance_date, time_in: r.time_in, time_out: r.time_out,
@@ -97,10 +99,10 @@ export async function listTimecard(page: number, pageSize: number, f: TimecardFi
     const absent = await absentDays(supabase, f.studentId, f.from, f.to);
     if (absent.length) {
       const who = rows[0];
-      const { data: s } = who ? { data: null } : await supabase.from('students').select('student_number, users(full_name)').eq('student_id', f.studentId).maybeSingle();
+      const { data: s } = who ? { data: null } : await supabase.from('students').select('user_id, student_number, users(full_name)').eq('student_id', f.studentId).maybeSingle();
       const su = one(one(s as { users: { full_name: string } | { full_name: string }[] } | null)?.users);
       for (const date of absent) rows.push({
-        key: `absent-${date}`, student_id: f.studentId,
+        key: `absent-${date}`, student_id: f.studentId, user_id: who?.user_id ?? (s as { user_id?: string } | null)?.user_id ?? '',
         full_name: who?.full_name ?? su?.full_name ?? '', student_number: who?.student_number ?? (s as { student_number?: string } | null)?.student_number ?? '',
         company_name: who?.company_name ?? '', date, time_in: null, time_out: null, hours: 0, late: 'absent', selfie: 'none', gps: 'not_applicable',
       });

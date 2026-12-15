@@ -234,7 +234,7 @@ export async function listAttendanceForCoordinator(
   const to = from + pageSize - 1;
   const overdue = verificationFilter === 'overdue';
   let query = supabase.from('attendance')
-    .select('*, students ( student_number, course, users ( full_name ) )', { count: 'exact' })
+    .select('*, students ( user_id, student_number, course, users ( full_name ) )', { count: 'exact' })
     .order('attendance_date', { ascending: overdue }).range(from, to);
   if (overdue) {
     // Same rule as isOverdueReview in shared: pending, closed, server received the Time Out 3+ days ago (updated_at when no receipt time).

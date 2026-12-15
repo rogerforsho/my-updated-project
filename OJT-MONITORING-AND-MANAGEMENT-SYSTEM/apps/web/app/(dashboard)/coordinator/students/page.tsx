@@ -12,6 +12,8 @@ import Modal from '@/src/components/ui/Modal';
 import { CollapsibleGroup, useGroupFold } from '@/src/components/ui/CollapsibleGroup';
 import { listActiveStudents, listStudentGroups, resetStudentPasswordToDefault } from '@/src/services/auth';
 import Link from 'next/link';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 
 type ActiveStudent = {
   user_id: string;
@@ -31,6 +33,7 @@ function GroupRows({ course, search, onReset }: { course: string; search: string
     search,
     'Failed to load students.',
   );
+  const photos = useStudentPhotos(students.map((s) => s.user_id));
 
   if (loading && students.length === 0) return <div className="p-5 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full rounded" />)}</div>;
   if (error) return <div className="p-4"><Alert type="error" message={error} /></div>;
@@ -56,12 +59,17 @@ function GroupRows({ course, search, onReset }: { course: string; search: string
                 className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <td className="px-5 py-4">
-                  <p className="font-semibold text-slate-900 dark:text-white leading-tight">
-                    {student.full_name}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
-                    {student.student_number}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={student.full_name} url={photos[student.user_id]} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-white leading-tight">
+                        {student.full_name}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                        {student.student_number}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td data-label="Email" className="px-5 py-4 text-slate-600 dark:text-slate-300 font-mono text-xs">
                   {student.email}

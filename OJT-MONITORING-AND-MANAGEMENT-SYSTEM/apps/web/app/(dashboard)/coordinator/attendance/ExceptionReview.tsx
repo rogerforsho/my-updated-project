@@ -7,6 +7,8 @@ import Alert from '@/src/components/ui/Alert';
 import Badge from '@/src/components/ui/Badge';
 import Button from '@/src/components/ui/Button';
 import Modal from '@/src/components/ui/Modal';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { coordinatorOverrideVerifyAttendance, getSelfieUrl, listAttendanceForCoordinator, type AttendanceWithStudent } from '@/src/services/attendance';
 
 const PAGE_SIZE = 20;
@@ -69,6 +71,7 @@ export function ExceptionReview() {
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const photos = useStudentPhotos(records.map((r) => r.students?.user_id));
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 page-fade-in">
@@ -89,7 +92,7 @@ export function ExceptionReview() {
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="p-4">Student</th><th className="p-4">Date</th><th className="p-4">Captured</th><th className="p-4">Received by server</th><th className="p-4">Review</th><th className="p-4 text-right">Evidence</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{records.map(record => <tr key={record.attendance_id}>
-              <td className="p-4"><p className="font-semibold text-slate-900">{record.students?.users?.full_name || 'Student'}</p><p className="text-xs text-slate-500">{record.students?.student_number}</p></td>
+              <td className="p-4"><div className="flex items-center gap-3"><Avatar name={record.students?.users?.full_name || 'Student'} url={record.students?.user_id ? photos[record.students.user_id] : null} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} /><div><p className="font-semibold text-slate-900">{record.students?.users?.full_name || 'Student'}</p><p className="text-xs text-slate-500">{record.students?.student_number}</p></div></div></td>
               <td className="p-4 whitespace-nowrap">{record.attendance_date}</td>
               <td className="p-4 text-xs"><div>In: {timestamp(record.time_in)}</div><div>Out: {timestamp(record.time_out)}</div></td>
               <td className="p-4 text-xs"><div>In: {timestamp(record.time_in_received_at)}</div><div>Out: {timestamp(record.time_out_received_at)}</div></td>
@@ -107,7 +110,7 @@ export function ExceptionReview() {
 
       <Modal title="Review attendance exception" open={Boolean(selected)} onClose={() => { if (!saving) { photoRequest.current++; setSelected(null); } }} size="xl">
         {selected && <div className="space-y-5">
-          <div className="rounded-xl bg-slate-50 p-4 text-sm"><p className="font-semibold text-slate-900">{selected.students?.users?.full_name} · {selected.students?.student_number}</p><p className="mt-1 text-slate-600">Attendance date: {selected.attendance_date}</p>
+          <div className="rounded-xl bg-slate-50 p-4 text-sm"><div className="flex items-center gap-3"><Avatar name={selected.students?.users?.full_name || 'Student'} url={selected.students?.user_id ? photos[selected.students.user_id] : null} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} /><p className="font-semibold text-slate-900">{selected.students?.users?.full_name} · {selected.students?.student_number}</p></div><p className="mt-1 text-slate-600">Attendance date: {selected.attendance_date}</p>
             <dl className="mt-3 grid gap-3 sm:grid-cols-2"><div><dt className="text-xs font-semibold text-slate-500">Time in captured</dt><dd>{timestamp(selected.time_in)}</dd><dt className="mt-1 text-xs text-slate-500">Server received</dt><dd>{timestamp(selected.time_in_received_at)}</dd></div><div><dt className="text-xs font-semibold text-slate-500">Time out captured</dt><dd>{timestamp(selected.time_out)}</dd><dt className="mt-1 text-xs text-slate-500">Server received</dt><dd>{timestamp(selected.time_out_received_at)}</dd></div></dl>
             {(selected.time_in_flag_reason || selected.time_out_flag_reason) && <p className="mt-3 text-amber-800">Flag: {selected.time_in_flag_reason || selected.time_out_flag_reason}</p>}
           </div>

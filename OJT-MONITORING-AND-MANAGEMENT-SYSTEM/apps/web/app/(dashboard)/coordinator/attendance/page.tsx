@@ -3,6 +3,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { CompanyPicker } from '@/src/components/ui/CompanyPicker';
 import { exportTimecardCsv, listTimecard, type TimecardRow } from '@/src/services/timecard';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { ExceptionReview } from './ExceptionReview';
 import { DtrSheet } from './DtrSheet';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
@@ -71,9 +73,9 @@ function Timecard() {
   }
 
   const groups = useMemo(() => {
-    const m = new Map<string, { student_id: string; full_name: string; student_number: string; company_name: string; logs: TimecardRow[]; hours: number; days: number; counts: Partial<Record<TimecardRow['late'], number>> }>();
+    const m = new Map<string, { student_id: string; user_id: string; full_name: string; student_number: string; company_name: string; logs: TimecardRow[]; hours: number; days: number; counts: Partial<Record<TimecardRow['late'], number>> }>();
     for (const r of rows) { // rows arrive newest first
-      const g = m.get(r.student_id) ?? { student_id: r.student_id, full_name: r.full_name, student_number: r.student_number, company_name: r.company_name, logs: [], hours: 0, days: 0, counts: {} };
+      const g = m.get(r.student_id) ?? { student_id: r.student_id, user_id: r.user_id, full_name: r.full_name, student_number: r.student_number, company_name: r.company_name, logs: [], hours: 0, days: 0, counts: {} };
       g.logs.push(r);
       g.hours += r.hours ?? 0;
       if (r.late !== 'absent') g.days += 1;
@@ -83,6 +85,7 @@ function Timecard() {
     return [...m.values()];
   }, [rows]);
   const pagedGroups = groups.slice((page - 1) * pageSize, page * pageSize);
+  const photos = useStudentPhotos(pagedGroups.map((g) => g.user_id));
   const toggle = (id: string) => setExpanded((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const totalPages = Math.max(1, Math.ceil(groups.length / pageSize));
   const field = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal';
@@ -137,8 +140,13 @@ function Timecard() {
                   <Fragment key={g.student_id}>
                     <tr onClick={() => toggle(g.student_id)} className="cursor-pointer hover:bg-slate-50">
                       <td className="p-3">
-                        <p className="font-semibold text-slate-900">{g.full_name || 'Student'}</p>
-                        <p className="text-xs text-slate-500 tabular-nums">{g.student_number}{g.company_name ? ` · ${g.company_name}` : ''}</p>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={g.full_name || 'Student'} url={photos[g.user_id]} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                          <div>
+                            <p className="font-semibold text-slate-900">{g.full_name || 'Student'}</p>
+                            <p className="text-xs text-slate-500 tabular-nums">{g.student_number}{g.company_name ? ` · ${g.company_name}` : ''}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="p-3 whitespace-nowrap">{g.days} {g.days === 1 ? 'day' : 'days'}</td>
                       <td className="p-3 whitespace-nowrap tabular-nums">{Math.round(g.hours * 100) / 100} hrs</td>
