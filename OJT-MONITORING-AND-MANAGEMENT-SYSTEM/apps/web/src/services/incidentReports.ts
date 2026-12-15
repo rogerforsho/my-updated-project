@@ -12,6 +12,7 @@ export interface IncidentReportRow {
   coordinator_response: string | null;
   created_at: string;
   reviewed_at: string | null;
+  user_id?: string;
   student_name: string;
   student_number: string;
   course: string;
@@ -34,7 +35,7 @@ export async function listIncidentReports(filter: 'open' | 'all' = 'open'): Prom
   const { supabase, allowed } = await coordinatorClient();
   if (!allowed) return { data: null, error: { code: 'FORBIDDEN', message: 'Access denied.' } };
   let query = supabase.from('incident_reports')
-    .select('incident_id, category, description, status, coordinator_response, created_at, reviewed_at, students(student_number, course, users(full_name))')
+    .select('incident_id, category, description, status, coordinator_response, created_at, reviewed_at, students(user_id, student_number, course, users(full_name))')
     .order('created_at', { ascending: false }).limit(200);
   if (filter === 'open') query = query.neq('status', 'closed');
   const { data, error } = await query;
@@ -42,12 +43,12 @@ export async function listIncidentReports(filter: 'open' | 'all' = 'open'): Prom
   const one = <T,>(value: T | T[] | null | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;
   return {
     data: (data ?? []).map((row: any) => {
-      const student = one(row.students) as { student_number?: string; course?: string; users?: unknown } | null;
+      const student = one(row.students) as { user_id?: string; student_number?: string; course?: string; users?: unknown } | null;
       const user = one(student?.users as { full_name?: string } | { full_name?: string }[] | null);
       return {
         incident_id: row.incident_id, category: row.category, description: row.description, status: row.status,
         coordinator_response: row.coordinator_response, created_at: row.created_at, reviewed_at: row.reviewed_at,
-        student_name: user?.full_name ?? '', student_number: student?.student_number ?? '', course: student?.course ?? '',
+        user_id: student?.user_id, student_name: user?.full_name ?? '', student_number: student?.student_number ?? '', course: student?.course ?? '',
       };
     }),
     error: null,

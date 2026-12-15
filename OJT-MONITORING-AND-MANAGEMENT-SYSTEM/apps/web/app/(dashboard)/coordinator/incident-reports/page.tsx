@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchPaging, SearchBox, PagerBar } from '@/src/components/ui/ListControls';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { listIncidentReports, reviewIncidentReport, type IncidentReportRow } from '@/src/services/incidentReports';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -17,6 +19,7 @@ export default function IncidentReportsPage() {
   const [rows, setRows] = useState<IncidentReportRow[]>([]);
   const [selected, setSelected] = useState<IncidentReportRow | null>(null);
   const list = useSearchPaging(rows, (r) => `${r.student_name} ${r.student_number} ${r.course} ${CATEGORY_LABELS[r.category] ?? r.category}`);
+  const photos = useStudentPhotos(list.visible.map((r) => r.user_id));
   const [response, setResponse] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -55,7 +58,10 @@ export default function IncidentReportsPage() {
       {list.visible.map((row) => <button key={row.incident_id} type="button" onClick={() => { setSelected(row); setResponse(row.coordinator_response ?? ''); }}
         className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-[color-mix(in_srgb,var(--cdm-green)_30%,transparent)]">
         <span className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-slate-900">{CATEGORY_LABELS[row.category] ?? row.category} · {row.student_name} ({row.student_number})</span>
+          <span className="flex items-center gap-3">
+            <Avatar name={row.student_name} url={row.user_id ? photos[row.user_id] : null} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} />
+            <span className="font-semibold text-slate-900">{CATEGORY_LABELS[row.category] ?? row.category} · {row.student_name} ({row.student_number})</span>
+          </span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{row.status}</span>
         </span>
         <span className="mt-1 block truncate text-sm text-slate-600">{row.description}</span>

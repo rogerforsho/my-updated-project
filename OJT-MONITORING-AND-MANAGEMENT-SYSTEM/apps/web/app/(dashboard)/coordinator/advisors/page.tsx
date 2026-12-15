@@ -10,6 +10,8 @@ import { Users, UserMinus } from '@/src/components/ui/Icons';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { AdvisorSelect } from '@/src/components/coordinator/AdvisorSelect';
 import { STUDENT_REGISTRATION_COURSES } from '@ojt/shared';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import {
   assignAdvisor, assignAdvisorBySection, listAdvisorOptions, listAdvisorPrograms, listStudentsForAdvisors, setStudentSection, unassignAdvisor,
   type AdvisorAssignmentRow, type AdvisorOption,
@@ -32,6 +34,7 @@ export default function CoordinatorAdvisorsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [advisorId, setAdvisorId] = useState('');
   const [busy, setBusy] = useState(false);
+  const photos = useStudentPhotos(rows.map(r => r.user_id));
   const [programs, setPrograms] = useState<string[]>([]);
   const [bulkCourse, setBulkCourse] = useState<string>('');
   const courses = STUDENT_REGISTRATION_COURSES.filter(c => programs.includes(c));
@@ -179,8 +182,13 @@ export default function CoordinatorAdvisorsPage() {
                   <tr key={r.student_id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-5 py-3"><input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.student_id)} onChange={() => toggle(r.student_id)} /></td>
                     <td data-label="Student" className="px-5 py-3">
-                      <p className="font-medium text-slate-900">{r.full_name}</p>
-                      <p className="text-xs text-slate-500">{r.student_number}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={r.full_name} url={r.user_id ? photos[r.user_id] : null} sizeClass="h-9 w-9" textClass="text-sm" tintClass={STUDENT_AVATAR_TINT} />
+                        <div>
+                          <p className="font-medium text-slate-900">{r.full_name}</p>
+                          <p className="text-xs text-slate-500">{r.student_number}</p>
+                        </div>
+                      </div>
                     </td>
                     <td data-label="Course" className="px-5 py-3 text-slate-700">{r.course}</td>
                     <td data-label="Section" className="px-5 py-3">
