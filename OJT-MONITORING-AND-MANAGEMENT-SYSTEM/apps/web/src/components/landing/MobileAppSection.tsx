@@ -7,7 +7,7 @@ import { Download, Smartphone } from '@/src/components/ui/Icons';
 const APK_PATH = '/downloads/CdM-OJT-Mobile.apk';
 // shortcut: hand-copied from the build behind MOBILE_APK_URL in app/downloads/[filename]/route.ts; update both when a new mobile build ships.
 // File hash: `certutil -hashfile CdM-OJT-Mobile.apk SHA256`. Signer: `apksigner verify --print-certs CdM-OJT-Mobile.apk`.
-const APK_SHA256 = '871e504b07348cd08dd6f40d7e7645ff4c29b3a4f782750b479d803e5ac410d6';
+const APK_SHA256 = '8b2e5d3523cfd785f27a2d24b638b78e31c91a19856061a2ab97dbd4b76cec6c';
 const APK_SIGNING_SHA256 = '29bbb90de5b8ec048437f1e06b2039c383b17ebfcf933bc66b05dc9f6713af18';
 
 const steps = [
