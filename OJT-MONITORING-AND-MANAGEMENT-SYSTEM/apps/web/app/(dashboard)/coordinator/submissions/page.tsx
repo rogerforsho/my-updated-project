@@ -21,6 +21,8 @@ import { PagerBar, usePagedList } from '@/src/components/ui/ListControls';
 import RequirementsTracker from '@/src/components/coordinator/RequirementsTracker';
 import { describeReportType, GATEWAY_DOCUMENT_SPECS, isBundleType, isCoordinatorReviewType } from '@ojt/shared';
 import { FileText } from '@/src/components/ui/Icons';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 
 const STUCK_AFTER_MS = 7 * 24 * 60 * 60 * 1000; // mirrors the 7 days in coordinator_override_stuck_document
 
@@ -43,6 +45,7 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview, o
     null,
     'Failed to load submissions.',
   );
+  const photos = useStudentPhotos(reports.map((r) => r.students?.user_id));
 
   if (loading && reports.length === 0) return <div className="flex items-center justify-center py-10 text-slate-400 text-sm">Loading submissions...</div>;
   if (error) return <div className="p-4"><Alert type="error" message={error} /></div>;
@@ -64,10 +67,15 @@ function ReportGroupRows({ status, refreshKey, openingDocId, onOpen, onReview, o
             {reports.map(r => (
               <tr key={r.report_id} className="hover:bg-slate-50/60 transition-colors">
                 <td className="px-5 py-4">
-                  <p className="font-bold text-slate-900">{r.students?.users?.full_name}</p>
-                  <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                    {r.students?.student_number} • {r.students?.course}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={r.students?.users?.full_name || 'Student'} url={r.students?.user_id ? photos[r.students.user_id] : null} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                    <div>
+                      <p className="font-bold text-slate-900">{r.students?.users?.full_name}</p>
+                      <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                        {r.students?.student_number} • {r.students?.course}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-5 py-4">
                   <span className="font-semibold text-slate-800 capitalize">

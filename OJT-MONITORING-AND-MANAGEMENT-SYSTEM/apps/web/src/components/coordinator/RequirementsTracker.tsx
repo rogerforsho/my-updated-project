@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Button from '@/src/components/ui/Button';
 import Modal from '@/src/components/ui/Modal';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import { PagerBar, usePageSize } from '@/src/components/ui/ListControls';
 import { AlertTriangle, CheckCircle2, GraduationCap, Hourglass, Search } from '@/src/components/ui/Icons';
 import { reviewReport, sendRequirementReminder, type GatewayComplianceSummary, type StudentGatewayStatus } from '@/src/services/reports';
@@ -60,6 +62,7 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
     all: scoped.length,
   }), [scoped]);
   const shown = useMemo(() => scoped.filter(s => tab === 'all' || tabOf(s) === tab), [scoped, tab]);
+  const photos = useStudentPhotos(shown.slice((page - 1) * pageSize, page * pageSize).map(s => s.user_id));
   const open = data?.students.find(s => s.student_id === openId) ?? null;
 
   async function openFile(filePath: string) {
@@ -144,7 +147,8 @@ export default function RequirementsTracker({ data, loading, onChanged, onNotice
             return (
               <article key={student.student_id} className={`bg-white rounded-2xl border shadow-sm p-4 flex flex-col gap-3 ${waiting ? 'border-amber-300 ring-1 ring-amber-200' : 'border-slate-200/80'}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <Avatar name={student.full_name} url={photos[student.user_id]} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-bold text-slate-900 truncate">{student.full_name}</h3>
                     <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">{student.student_number} • {programForCourse(student.course) ?? student.course} (Yr {student.year_level})</p>
                     <p className="text-xs text-slate-500 mt-0.5 truncate">{student.target_company ? `Company: ${student.target_company}` : 'Company: not chosen yet'}</p>

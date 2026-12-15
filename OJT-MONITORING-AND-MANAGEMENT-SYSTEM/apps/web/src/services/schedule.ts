@@ -28,6 +28,7 @@ export interface PracticumScheduleInput {
 export type ScheduleDetail = Omit<DbPracticumSchedule, 'students' | 'companies'> & {
   students?: {
     student_id: string;
+    user_id?: string;
     student_number: string;
     course: string;
     year_level: number;
@@ -202,7 +203,7 @@ export async function listPracticumSchedules(
     .select(`
       *,
       students (
-        student_id, student_number, course, year_level,
+        student_id, user_id, student_number, course, year_level,
         users ( full_name, email )
       ),
       companies ( company_id, company_name, address )

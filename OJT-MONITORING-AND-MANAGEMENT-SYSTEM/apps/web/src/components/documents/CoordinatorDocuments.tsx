@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import { FilePicker } from '@/src/components/ui/FilePicker';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/src/lib/supabase/client';
+import Avatar from '@/src/components/Avatar';
+import { useProfilePhotos } from '@/src/components/useProfilePhotos';
+import { STUDENT_AVATAR_TINT } from '@/src/components/supervisor/studentPhotos';
 import { createChatAttachmentUpload } from '@/src/services/chatAttachments';
 import { getCoordinatorDocumentUrl, sendCoordinatorDocument } from '@/src/services/coordinatorDocuments';
 
@@ -27,6 +30,8 @@ export default function CoordinatorDocuments({ departments, students, documents 
   const [notice, setNotice] = useState('');
 
   const deptStudents = students.filter((student) => student.department === department);
+  // Photos are only looked up while the pick-students list is open.
+  const photos = useProfilePhotos(supabase, everyone ? [] : deptStudents.map((student) => student.user_id));
 
   function toggle(userId: string) {
     setPicked((current) => { const next = new Set(current); if (next.has(userId)) next.delete(userId); else next.add(userId); return next; });
@@ -100,6 +105,7 @@ export default function CoordinatorDocuments({ departments, students, documents 
                 <li key={student.user_id}>
                   <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-slate-50">
                     <input type="checkbox" checked={picked.has(student.user_id)} onChange={() => toggle(student.user_id)} />
+                    <Avatar name={student.name} url={photos[student.user_id]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
                     <span>{student.name}</span><span className="text-xs text-slate-500">{student.student_number}</span>
                   </label>
                 </li>

@@ -10,6 +10,8 @@ import { resolveRequiredHours, type AppResult, type ProgressStatus } from '@ojt/
 
 export interface StudentProgressDetail {
   student_id: string;
+  /** users.user_id, the key Profile Photos are stored under. */
+  user_id?: string;
   full_name: string;
   student_number: string;
   course: string;
@@ -78,6 +80,7 @@ export async function listCohortProgress(
     .from('students')
     .select(`
       student_id,
+      user_id,
       student_number,
       course,
       year_level,
@@ -121,6 +124,7 @@ export async function listCohortProgress(
 
     return {
       student_id: s.student_id,
+      user_id: s.user_id,
       full_name: user?.full_name || '',
       student_number: s.student_number,
       course: s.course,

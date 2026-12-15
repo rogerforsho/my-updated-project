@@ -130,7 +130,7 @@ export async function listReportsForCoordinator(page = 1, pageSize = 20, status?
 
   let query = supabase
     .from('reports')
-    .select(`*, students ( student_number, course, users ( full_name ) )`, { count: 'exact' })
+    .select(`*, students ( user_id, student_number, course, users ( full_name ) )`, { count: 'exact' })
     .order('submission_date', { ascending: false })
     .range(from, to);
   if (status && status !== 'all') query = query.eq('status', status);
