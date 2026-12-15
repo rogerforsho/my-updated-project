@@ -5,6 +5,7 @@ import { Card } from '@/src/components/ui/Card';
 import { Badge } from '@/src/components/ui/Badge';
 import { Users } from '@/src/components/ui/Icons';
 import Link from 'next/link';
+import StudentAvatar from '@/src/components/supervisor/studentPhotos';
 import ClearanceActionModal from '@/src/components/coordinator/ClearanceActionModal';
 import { departmentScope } from '@/src/lib/department-scope';
 import { STUDENT_REGISTRATION_COURSES, accessPrograms } from '@ojt/shared';
@@ -152,8 +153,13 @@ export default async function CoordinatorProgressPage({ searchParams }: Props) {
                   return (
                     <tr key={s.student_id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="py-4 px-5">
-                        <div className="font-semibold text-slate-900">{s.full_name}</div>
-                        <div className="text-xs text-slate-400 font-mono mt-0.5">{s.student_number}</div>
+                        <div className="flex items-center gap-3">
+                          {s.user_id && <StudentAvatar userId={s.user_id} name={s.full_name} />}
+                          <div>
+                            <div className="font-semibold text-slate-900">{s.full_name}</div>
+                            <div className="text-xs text-slate-400 font-mono mt-0.5">{s.student_number}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-4 px-4">
                         <Badge variant="outline" className="text-xs font-semibold bg-slate-50">

@@ -26,7 +26,7 @@ export interface AssignmentInput {
 }
 
 export interface AssignmentDetail extends DbStudentAssignment {
-  students: { student_number: string; course: string; year_level: number; status: StudentStatus; users: { full_name: string; email: string } };
+  students: { user_id?: string; student_number: string; course: string; year_level: number; status: StudentStatus; users: { full_name: string; email: string } };
   companies: { company_name: string };
   company_branches?: { branch_name: string; address: string };
   supervisors: { position: string; users: { full_name: string; email: string } };
@@ -85,7 +85,7 @@ export async function listAssignments(
     .select(`
       *,
       students${q ? '!inner' : ''} (
-        student_number, course, year_level, status,
+        user_id, student_number, course, year_level, status,
         users${q ? '!inner' : ''} ( full_name, email )
       ),
       companies ( company_name ),
@@ -372,6 +372,7 @@ export async function reassignStudent(
 
 export interface StudentAssignmentOption {
   student_id: string;
+  user_id: string;
   student_number: string;
   full_name: string;
   course: string;
@@ -390,7 +391,7 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
   const { data, error } = await supabase
     .from('students')
     .select(`
-      student_id, student_number, course, status,
+      student_id, user_id, student_number, course, status,
       users!inner ( full_name, account_status )
     `)
     .eq('users.account_status', 'active');
@@ -418,6 +419,7 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
 
   interface AssignmentStudentRow {
     student_id: string;
+    user_id: string;
     student_number: string;
     course: string;
     status: string;
@@ -433,6 +435,7 @@ export async function listStudentsForAssignment(): Promise<AppResult<StudentAssi
 
     return {
       student_id: s.student_id,
+      user_id: s.user_id,
       student_number: s.student_number,
       full_name: user?.full_name ?? '',
       course: s.course,

@@ -5,10 +5,11 @@ import { GATEWAY_DOCUMENT_SPECS } from '@ojt/shared';
 import type { StudentAssignmentOption } from '@/src/services/assignments';
 import { SearchableSelect, type SelectOption, type SelectTab } from '@/src/components/ui/SearchableSelect';
 import { Check } from '@/src/components/ui/Icons';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 
 interface TraineeOption extends SelectOption { s: StudentAssignmentOption }
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 const rank = (s: StudentAssignmentOption) => (s.has_active_assignment ? 2 : s.is_gateway_cleared ? 0 : 1);
 
 const TABS: SelectTab<TraineeOption>[] = [
@@ -29,6 +30,7 @@ function StatusPill({ s }: { s: StudentAssignmentOption }) {
 export function TraineePicker({ students, value, onChange }: {
   students: StudentAssignmentOption[]; value: string; onChange: (studentId: string) => void;
 }) {
+  const photos = useStudentPhotos(students.map((s) => s.user_id));
   const options = useMemo<TraineeOption[]>(() => [...students].sort((a, b) => rank(a) - rank(b) || a.full_name.localeCompare(b.full_name)).map((s) => ({
     s,
     value: s.student_id,
@@ -53,7 +55,7 @@ export function TraineePicker({ students, value, onChange }: {
       defaultTab="ready"
       emptyText="No trainees match."
       leading={(o) => (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-700" aria-hidden="true">{initials(o.label)}</span>
+        <Avatar name={o.label} url={photos[o.s.user_id]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
       )}
       trailing={(o) => <StatusPill s={o.s} />}
       footer={({ shown, tab }) => (tab === 'ready' ? `Showing ${shown} eligible trainee${shown === 1 ? '' : 's'}` : `Showing ${shown} trainee${shown === 1 ? '' : 's'}`)}

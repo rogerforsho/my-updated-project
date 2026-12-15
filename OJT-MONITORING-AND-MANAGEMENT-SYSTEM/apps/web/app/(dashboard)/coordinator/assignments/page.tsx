@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
+import Avatar from '@/src/components/Avatar';
+import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
 import Badge from '@/src/components/ui/Badge';
 import Modal from '@/src/components/ui/Modal';
 import { useConfirm } from '@/src/components/ui/ConfirmDialog';
@@ -40,6 +42,7 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
     search,
     'Failed to load assignments.',
   );
+  const photos = useStudentPhotos(assignments.map((a) => a.students?.user_id));
 
   if (loading && assignments.length === 0) return <div className="flex items-center justify-center py-10 text-slate-400 text-sm">Loading...</div>;
   if (error) return <div className="p-4"><Alert type="error" message={error} /></div>;
@@ -61,6 +64,9 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
           {assignments.map(a => (
             <tr key={a.assignment_id} className="hover:bg-slate-50/50 transition-colors">
               <td className="px-5 py-4">
+                <div className="flex items-center gap-3">
+                <Avatar name={a.students?.users?.full_name || 'Student'} url={a.students?.user_id ? photos[a.students.user_id] : null} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                <div className="min-w-0">
                 <p className="font-medium text-slate-900">{a.students?.users?.full_name}</p>
                 <p className="text-xs text-slate-500 tabular-nums">{a.students?.student_number} • {a.students?.course}</p>
                 <div className="mt-1 flex items-center gap-2">
@@ -76,6 +82,8 @@ function AssignmentGroupRows({ companyId, search, refreshKey, onComplete, onTerm
                     <option value="inc">INC</option>
                     <option value="terminated">TERMINATED</option>
                   </select>
+                </div>
+                </div>
                 </div>
               </td>
               <td data-label="Host" className="px-5 py-4 text-slate-700 font-medium">{a.companies?.company_name}<span className="block text-xs font-normal text-slate-500">{a.company_branches?.branch_name || 'Branch unavailable'}</span></td>
@@ -124,6 +132,7 @@ export default function AssignmentsPage() {
   const [proposalsTotal, setProposalsTotal] = useState(0);
   const [proposalsLoading, setProposalsLoading] = useState(false);
   const [proposalsFilter, setProposalsFilter] = useState<'pending' | 'all'>('pending');
+  const proposalPhotos = useStudentPhotos(proposals.map((p) => p.students?.user_id));
 
   // Manual Assignment Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -565,8 +574,13 @@ export default function AssignmentsPage() {
                     return (
                       <tr key={p.schedule_id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-5 py-4">
-                          <p className="font-medium text-slate-900">{p.students?.users?.full_name}</p>
-                          <p className="text-xs text-slate-500 tabular-nums">{p.students?.student_number} • {p.students?.course}</p>
+                          <div className="flex items-center gap-3">
+                            <Avatar name={p.students?.users?.full_name || 'Student'} url={p.students?.user_id ? proposalPhotos[p.students.user_id] : null} sizeClass="h-10 w-10" textClass="text-base" tintClass={STUDENT_AVATAR_TINT} />
+                            <div>
+                              <p className="font-medium text-slate-900">{p.students?.users?.full_name}</p>
+                              <p className="text-xs text-slate-500 tabular-nums">{p.students?.student_number} • {p.students?.course}</p>
+                            </div>
+                          </div>
                         </td>
                         <td data-label="HTE" className="px-5 py-4">
                           <p className="text-slate-800 font-medium">
