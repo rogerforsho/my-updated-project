@@ -1,11 +1,9 @@
-import { PDFDocument, StandardFonts, type PDFImage } from 'pdf-lib';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import {
   HTE_EVALUATION_SECTIONS, TRAINEE_EVALUATION_SECTIONS, programWording, scoreHteEvaluation,
   type HteCriterion, type HteRatings,
 } from '@ojt/shared';
-import { H, INK, latin1, M, MUTED, RULE, Sheet, W, manilaLongDate } from '@/src/lib/requirementPdfs';
+import { H, INK, drawHeaderSeals, latin1, M, MUTED, RULE, Sheet, W, manilaLongDate } from '@/src/lib/requirementPdfs';
 
 // Filled-in copies of the two ICS evaluation forms, laid out like the paper originals. Built on demand from the saved
 // record, so nothing is stored. One A4 page each.
@@ -15,19 +13,14 @@ import { H, INK, latin1, M, MUTED, RULE, Sheet, W, manilaLongDate } from '@/src/
 const FOOTER = ['(028) 395-9731  colegiodemontalban.official@gmail.com / pnm.edu.ph / portal.pnm.edu.ph', 'THE PIONEER LUC IN THE PROVINCE OF RIZAL'];
 const MAX_TEXT_LINES = 6;
 
-/** The CDM seal, if it can be read (public files are not always on the server's disk); the header is text only without it. */
-async function loadSeal(doc: PDFDocument): Promise<PDFImage | null> {
-  try { return await doc.embedPng(await readFile(path.join(process.cwd(), 'public', 'logo.png'))); } catch { return null; }
-}
-
 async function newFormSheet(institute: string, title: string, subtitle?: string) {
   const doc = await PDFDocument.create();
   const s = new Sheet(doc, doc.addPage([W, H]), await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold));
-  const seal = await loadSeal(doc);
-  if (seal) s.page.drawImage(seal, { x: M, y: H - M - 52, width: 52, height: 52 });
-  s.para('Colegio de Montalban', { size: 16, bold: true, center: true });
-  s.para('Kasiglahan Village, San Jose, Rodriguez, Rizal', { size: 8.5, center: true, color: MUTED });
-  s.para(institute, { size: 12, bold: true, center: true });
+  await drawHeaderSeals(s, institute, 52);
+  const side = M + 52 + 8, text = { x: side, width: W - 2 * side };
+  s.para('Colegio de Montalban', { size: 16, bold: true, center: true, ...text });
+  s.para('Kasiglahan Village, San Jose, Rodriguez, Rizal', { size: 8.5, center: true, color: MUTED, ...text });
+  s.para(institute, { size: 12, bold: true, center: true, ...text });
   s.y = Math.min(s.y, H - M - 56);
   s.rule(6);
   s.para(title, { size: 12, bold: true, center: true, gap: subtitle ? 0 : 6 });

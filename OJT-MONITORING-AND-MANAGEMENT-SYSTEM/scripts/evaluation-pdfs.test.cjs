@@ -56,3 +56,15 @@ test('the PDF route reads through the signed-in user (RLS) and keeps HTE answers
   assert.doesNotMatch(route, /getServiceClient/, 'the route itself never reads with the service role');
   assert.match(route, /type === 'trainee' \? profile\.role === 'Supervisor' \|\| profile\.role === 'Coordinator' : profile\.role === 'Coordinator'/);
 });
+
+test('evaluation forms print the institute seal next to the CDM seal, per department', async () => {
+  const { PDFName } = require('pdf-lib');
+  const images = async bytes => {
+    const x = (await PDFDocument.load(bytes)).getPage(0).node.Resources().lookup(PDFName.of('XObject'));
+    return x.keys().length;
+  };
+  for (const course of ['BSIT', 'BSBA-HRM']) {
+    assert.equal(await images(await pdfs.buildTraineeEvaluationPdf({ ...trainee, course })), 2, course);
+    assert.equal(await images(await pdfs.buildHteEvaluationPdf({ ...hte, course })), 2, course);
+  }
+});

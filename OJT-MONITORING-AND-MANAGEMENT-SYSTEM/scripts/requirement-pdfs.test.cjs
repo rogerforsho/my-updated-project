@@ -47,3 +47,31 @@ test('endorsement and waiver drafts are filled from the student, company and pro
   const src = require('node:fs').readFileSync(path.join(__dirname, '..', 'apps/web/src/lib/requirementPdfs.ts'), 'utf8');
   assert.equal(/NIEVES|Joshua/i.test(src), false);
 });
+
+// Seal mapping: each institute prints the CDM seal plus only its own seal (pngjs makes sentinel PNGs of width 1/2/3).
+const { PNG } = require('pngjs');
+const sentinel = n => PNG.sync.write(Object.assign(new PNG({ width: n, height: n }), { data: Buffer.alloc(n * n * 4, 255) })).toString('base64');
+const sealWidths = async bytes => {
+  const doc = await PDFDocument.load(bytes);
+  const xobjects = doc.getPage(0).node.Resources().lookup(require('pdf-lib').PDFName.of('XObject'));
+  return xobjects.keys().map(k => xobjects.lookup(k).dict.get(require('pdf-lib').PDFName.of('Width')).asNumber()).sort();
+};
+const mockedLogos = { './pdfLogos': { LOGO_PNG_BASE64: { cdm: sentinel(1), ics: sentinel(2), ibe: sentinel(3) } } };
+
+test('each institute prints the CDM seal and only its own seal', async () => {
+  const mocked = loadTs(path.join(__dirname, '..', 'apps/web/src/lib/requirementPdfs.ts'), mockedLogos);
+  const cases = [['BSIT', [1, 2]], ['BSBA-HRM', [1, 3]]];
+  for (const [course, expected] of cases) {
+    assert.deepEqual(await sealWidths(await mocked.buildEndorsementDraftPdf({ ...student, course }, placement)), expected, course);
+  }
+});
+
+test('the IBE seal is the current Institute seal, resized, not the old Student Council seal', () => {
+  const { LOGO_PNG_BASE64 } = loadTs(path.join(__dirname, '..', 'apps/web/src/lib/pdfLogos.ts'));
+  const embedded = PNG.sync.read(Buffer.from(LOGO_PNG_BASE64.ibe, 'base64'));
+  const source = PNG.sync.read(require('node:fs').readFileSync(path.join(__dirname, '..', 'apps/web/public/brand/ibe-seal.png')));
+  assert.equal(embedded.width, 240);
+  // Average colour of the resized copy must match the source image (a different seal would not).
+  const mean = img => { const t = [0, 0, 0]; for (let i = 0; i < img.data.length; i += 4) for (let c = 0; c < 3; c++) t[c] += img.data[i + c]; return t.map(v => v / (img.data.length / 4)); };
+  mean(embedded).forEach((v, c) => assert.ok(Math.abs(v - mean(source)[c]) < 6, `channel ${c}: ${v} vs ${mean(source)[c]}`));
+});

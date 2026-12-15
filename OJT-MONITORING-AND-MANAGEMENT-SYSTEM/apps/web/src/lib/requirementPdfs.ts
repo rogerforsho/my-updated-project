@@ -69,15 +69,21 @@ export class Sheet {
   }
 }
 
+/** CDM seal left, institute seal right (none when the institute is not ICS or IBE). Shared by every generated PDF so the mapping lives in one place. */
+export async function drawHeaderSeals(sheet: Sheet, institute: string, size: number) {
+  const top = sheet.y;
+  const seal = async (b64: string, x: number) => sheet.page.drawImage(await sheet.doc.embedPng(Buffer.from(b64, 'base64')), { x, y: top - size, width: size, height: size });
+  await seal(LOGO_PNG_BASE64.cdm, M);
+  if (/business/i.test(institute)) await seal(LOGO_PNG_BASE64.ibe, W - M - size);
+  else if (/computing|computer/i.test(institute)) await seal(LOGO_PNG_BASE64.ics, W - M - size);
+}
+
 async function newSheet(institute: string) {
   const doc = await PDFDocument.create();
   const sheet = new Sheet(doc, doc.addPage([W, H]), await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold));
-  // CDM seal left, institute seal right (none when the institute is not ICS or IBE); text stays centred between them.
+  // Text stays centred between the seals.
   const LOGO = 54, top = sheet.y;
-  const seal = async (b64: string, x: number) => sheet.page.drawImage(await doc.embedPng(Buffer.from(b64, 'base64')), { x, y: top - LOGO, width: LOGO, height: LOGO });
-  await seal(LOGO_PNG_BASE64.cdm, M);
-  if (/business/i.test(institute)) await seal(LOGO_PNG_BASE64.ibe, W - M - LOGO);
-  else if (/computing|computer/i.test(institute)) await seal(LOGO_PNG_BASE64.ics, W - M - LOGO);
+  await drawHeaderSeals(sheet, institute, LOGO);
   sheet.para('Colegio de Montalban', { size: 17, bold: true, center: true, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
   sheet.para('Kasiglahan Village, San Jose, Rodriguez, Rizal', { size: 9, center: true, color: MUTED, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
   sheet.para(institute, { size: 13, bold: true, center: true, x: M + LOGO + 8, width: W - 2 * (M + LOGO + 8) });
