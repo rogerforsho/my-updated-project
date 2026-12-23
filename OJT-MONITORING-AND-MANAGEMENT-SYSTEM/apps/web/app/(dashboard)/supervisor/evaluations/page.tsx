@@ -1,7 +1,8 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
-import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import { SUPERVISOR_PAGE, SV_BTN, SV_CARD } from '@/src/components/supervisor/pageWidth';
+import { PageHeader } from '@/src/components/supervisor/PageHeader';
 import Link from 'next/link';
 import Avatar from '@/src/components/Avatar';
 import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
@@ -172,18 +173,14 @@ export default function SupervisorEvaluationsPage() {
   function getScoreBadge(score: number | null) {
     if (score === null) return <span className="text-slate-400">—</span>;
     if (score >= 90) return <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-bold">{score}% (Outstanding)</Badge>;
-    if (score >= 80) return <Badge className="bg-teal-50 text-teal-700 border-teal-200 text-xs font-bold">{score}% (Very Satisfactory)</Badge>;
+    if (score >= 80) return <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200 text-xs font-bold">{score}% (Very Satisfactory)</Badge>;
     if (score >= 75) return <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-xs font-bold">{score}% (Satisfactory - Passed)</Badge>;
     return <Badge className="bg-red-50 text-red-700 border-red-200 text-xs font-bold">{score}% (Needs Improvement)</Badge>;
   }
 
   return (
     <div className={SUPERVISOR_PAGE}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Performance Evaluations</h1>
-          <p className="text-sm text-slate-500 mt-0.5">One final evaluation per student, once they have finished their required practicum hours. Rate each competency on a 5-point scale; a comment is required for any rating below 3.</p>
-        </div>
+      <PageHeader eyebrow="Review" title="Evaluations" action={
         <Button
           onClick={async () => {
             setStudentId('');
@@ -194,11 +191,12 @@ export default function SupervisorEvaluationsPage() {
             const res = await listAssignedStudentsForEvaluation();
             if (res.data) setStudents(res.data);
           }}
-          className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold whitespace-nowrap shrink-0"
+          className="rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold whitespace-nowrap shrink-0"
         >
           + Rate a Student
-        </Button>
-      </div>
+        </Button>}>
+        Each student gets one final evaluation after finishing their required hours. Rate each skill from 1 to 5; any rating below 3 needs a comment.
+      </PageHeader>
 
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
 
@@ -209,22 +207,22 @@ export default function SupervisorEvaluationsPage() {
           value={searchText}
           onChange={e => setSearchText(e.target.value)}
           placeholder="Search student name or ID..."
-          className="w-full sm:w-72 rounded-[4px] border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-olive)]"
         />
       </div>
 
       {students.some((x) => !x.already_evaluated) && (
-        <section className="rounded-[4px] border border-slate-200 bg-white" aria-label="Awaiting final evaluation">
-          <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold text-slate-900">Awaiting final evaluation <span className="font-normal text-slate-500">({students.filter((x) => !x.already_evaluated).length})</span></h2>
+        <section className={`${SV_CARD} overflow-hidden`} aria-label="Awaiting final evaluation">
+          <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-bold text-slate-900">Awaiting final evaluation <span className="font-normal text-slate-500">({students.filter((x) => !x.already_evaluated).length})</span></h2>
           <ul className="divide-y divide-slate-100">
             {students.filter((x) => !x.already_evaluated).map((x) => (
-              <li key={x.student_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+              <li key={x.student_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span className="flex min-w-0 items-center gap-2.5"><Avatar name={x.full_name} url={photos[x.user_id]} sizeClass="h-8 w-8" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} /><span className="min-w-0"><Link href={`/supervisor/students/${x.student_id}`} className="font-medium text-slate-900 hover:underline">{x.full_name}</Link> <span className="font-mono text-xs text-slate-500">{x.student_number}</span></span></span>
                 <span className="flex items-center gap-3">
                   <span className="text-xs tabular-nums text-slate-500">{Math.round(x.completed_hours)}/{x.required_hours} h</span>
                   {isEligible(x)
-                    ? <button type="button" onClick={() => { resetForm(); setStudentId(x.student_id); setFormError(''); setModalOpen(true); }} className="rounded-[4px] bg-[#0A3824] px-3 py-1 text-xs font-semibold text-white hover:bg-[#092E1D] cursor-pointer">Evaluate</button>
-                    : <span className="rounded-[3px] border border-slate-200 px-2 py-0.5 text-xs text-slate-600">{hoursLeft(x)} h left</span>}
+                    ? <button type="button" onClick={() => { resetForm(); setStudentId(x.student_id); setFormError(''); setModalOpen(true); }} className={`${SV_BTN} py-2`}>Evaluate</button>
+                    : <span className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs text-slate-600">{hoursLeft(x)} h left</span>}
                 </span>
               </li>
             ))}
@@ -232,7 +230,8 @@ export default function SupervisorEvaluationsPage() {
         </section>
       )}
 
-      <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
+      <div className={`${SV_CARD} overflow-hidden`}>
+        <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-bold text-slate-900">Submitted evaluations</h2>
         {loading ? (
           <RowsLoading label="Loading evaluations" />
         ) : evaluations.length === 0 ? (
@@ -314,7 +313,7 @@ export default function SupervisorEvaluationsPage() {
                 onClick={handleSave}
                 loading={saving}
                 disabled={!picked || !isEligible(picked)}
-                className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold shadow-md px-5"
+                className="rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold shadow-md px-5"
               >
                 Submit Official Evaluation
               </Button>
@@ -367,7 +366,7 @@ export default function SupervisorEvaluationsPage() {
                   <span>{hoursLeft(picked) === 0 ? 'Hours complete' : `${hoursLeft(picked)} h left`}</span>
                 </div>
                 <div className="mt-1 h-2 rounded-full bg-slate-100">
-                  <div className="h-2 rounded-full bg-teal-600" style={{ width: `${Math.min(100, Math.round((picked.completed_hours / picked.required_hours) * 100))}%` }} />
+                  <div className="h-2 rounded-full bg-[var(--cdm-green)]" style={{ width: `${Math.min(100, Math.round((picked.completed_hours / picked.required_hours) * 100))}%` }} />
                 </div>
               </div>
             )}
@@ -406,12 +405,12 @@ export default function SupervisorEvaluationsPage() {
                 <label className="flex flex-col gap-1 text-xs font-bold text-slate-700">
                   Division assigned <span className="text-rose-500">*</span>
                   <input value={division} onChange={e => setDivision(e.target.value)} maxLength={TRAINEE_DIVISION_MAX} placeholder="e.g. IT Department"
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]" />
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-olive)]" />
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-bold text-slate-700">
                   Field of training given <span className="text-rose-500">*</span>
                   <input value={field} onChange={e => setField(e.target.value)} maxLength={TRAINEE_DIVISION_MAX} placeholder="e.g. Web development"
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]" />
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-olive)]" />
                 </label>
               </div>
             </div>
@@ -437,7 +436,7 @@ export default function SupervisorEvaluationsPage() {
                         id={`rating-${criterion.id}`}
                         value={ratings[criterion.id]}
                         onChange={e => setRatings(r => ({ ...r, [criterion.id]: Number(e.target.value) }))}
-                        className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#0A3824] ${ratings[criterion.id] < 3 ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-900'}`}
+                        className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--cdm-olive)] ${ratings[criterion.id] < 3 ? 'border-red-300 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-900'}`}
                       >
                         {[5, 4, 3, 2, 1].map(r => <option key={r} value={r}>{r} - {RATING_LABELS[r]} ({traineePoints(criterion.weight, r)} / {criterion.weight})</option>)}
                       </select>
@@ -457,7 +456,7 @@ export default function SupervisorEvaluationsPage() {
                 <span className="text-2xl font-black font-mono text-[#0A3824]">{computedTotalScore}%</span>
                 <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${
                   computedTotalScore >= 90 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                  computedTotalScore >= 80 ? 'bg-teal-50 text-teal-700 border-teal-200' :
+                  computedTotalScore >= 80 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
                   computedTotalScore >= 75 ? 'bg-amber-50 text-amber-700 border-amber-200' :
                   'bg-red-50 text-red-700 border-red-200'
                 }`}>
@@ -482,7 +481,7 @@ export default function SupervisorEvaluationsPage() {
               onChange={e => setFeedback(e.target.value)}
               rows={3}
               placeholder="Detail the trainee's technical strengths, key contributions during their practicum shift, and recommended areas for continuous improvement..."
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824] shadow-xs"
+              className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-olive)] shadow-xs"
               required={commentRequired}
               aria-required={commentRequired}
             />

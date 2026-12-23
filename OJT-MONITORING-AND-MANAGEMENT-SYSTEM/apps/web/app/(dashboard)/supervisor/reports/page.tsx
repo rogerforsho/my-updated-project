@@ -1,7 +1,8 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
-import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import { SUPERVISOR_PAGE, SV_CARD, svPill } from '@/src/components/supervisor/pageWidth';
+import { PageHeader } from '@/src/components/supervisor/PageHeader';
 import Link from 'next/link';
 import Avatar from '@/src/components/Avatar';
 import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
@@ -10,7 +11,7 @@ import Button from '@/src/components/ui/Button';
 import Alert from '@/src/components/ui/Alert';
 import Modal from '@/src/components/ui/Modal';
 import { SearchBox } from '@/src/components/ui/ListControls';
-import { FileText } from '@/src/components/ui/Icons';
+import { ChevronDown, FileText } from '@/src/components/ui/Icons';
 import {
   listReportsForSupervisor,
   endorseReportBySupervisor,
@@ -147,25 +148,22 @@ export default function SupervisorReportsPage() {
 
   return (
     <div className={SUPERVISOR_PAGE}>
-      <header>
-        <h1 className="text-xl font-semibold text-slate-900">Weekly Journals</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Approve or return the weekly journals (PDF) of your assigned students, one card per student. Each submission receives one recorded decision. Approved journals are later merged into one PDF for the OJT Coordinator.
-          {!loading && reports.length > 0 && (
-            <span className="font-semibold text-slate-700"> {waiting === 0 ? 'You are all caught up.' : `${waiting} ${waiting === 1 ? 'is' : 'are'} waiting for your review.`}</span>
-          )}
-        </p>
-      </header>
+      <PageHeader eyebrow="Monitor" title="Weekly Journals">
+        Open a student&apos;s card, read each weekly journal (PDF), then approve it or return it with a note. Each journal gets one decision.
+        {!loading && reports.length > 0 && (
+          <span className="font-semibold text-slate-700"> {waiting === 0 ? 'You are all caught up.' : `${waiting} ${waiting === 1 ? 'is' : 'are'} waiting for your review.`}</span>
+        )}
+      </PageHeader>
 
       {success && <Alert type="info" message={success} />}
       {error && <Alert type="error" message={error} />}
 
       {loading && reports.length === 0 ? (
-        <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
+        <div className={`${SV_CARD} overflow-hidden`}>
           <RowsLoading label="Loading student reports" />
         </div>
       ) : reports.length === 0 ? (
-        <div className="bg-white rounded-[4px] border border-slate-200 flex flex-col items-center justify-center py-20">
+        <div className={`${SV_CARD} flex flex-col items-center justify-center py-20`}>
           <FileText className="w-8 h-8 text-slate-300 mb-3" />
           <p className="text-sm font-semibold text-slate-700">No reports submitted yet</p>
           <p className="text-xs text-slate-500 mt-1">
@@ -176,17 +174,17 @@ export default function SupervisorReportsPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchBox value={search} onChange={setSearch} placeholder="Search by student name or ID" />
-            <div role="group" aria-label="Submission date" className="inline-flex rounded-[4px] bg-slate-100 p-0.5">
+            <div role="group" aria-label="Submission date" className={`${SV_CARD} inline-flex gap-1 rounded-full p-1`}>
               {RANGES.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}
-                  className={`px-3 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer ${range === k ? 'bg-[#0A3824] text-[#E4DBC4]' : 'text-slate-600'}`}>{label}</button>
+                  className={svPill(range === k)}>{label}</button>
               ))}
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
             {lanes.map(({ lane, count, groups }) => (
-              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className={`rounded-[4px] bg-slate-50 border border-slate-200 dark:border-slate-800 min-w-0 ${lane.key === 'pending' ? 'lg:col-span-3' : ''}`}>
+              <section key={lane.key} aria-labelledby={`lane-${lane.key}`} className={`${SV_CARD} min-w-0 ${lane.key === 'pending' ? 'lg:col-span-3' : ''}`}>
                 {(() => {
                   const collapsible = lane.key !== 'pending';
                   const expanded = !collapsible || (openLanes[lane.key] ?? (lane.key === 'returned' && count > 0));
@@ -196,8 +194,8 @@ export default function SupervisorReportsPage() {
                     className={`w-full px-4 py-3.5 flex items-center gap-2 text-left ${collapsible ? 'cursor-pointer' : 'cursor-default'}`}>
                     <span className={`w-2.5 h-2.5 rounded-full ${lane.dot}`} aria-hidden="true" />
                     {lane.title}
-                    <span className="ml-auto min-w-6 text-center rounded-[3px] bg-white border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
-                    {collapsible && <span aria-hidden="true" className="text-slate-400 text-xs">{expanded ? '▲' : '▼'}</span>}
+                    <span className="ml-auto min-w-6 text-center rounded-full bg-slate-50 border border-slate-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-600">{count}</span>
+                    {collapsible && <ChevronDown aria-hidden="true" className={`h-4 w-4 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
                   </button>
                 </h2>
                 {expanded && <ul className={lane.key === 'pending' ? 'px-3 pb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3' : 'px-3 pb-3 space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto'}>
@@ -206,7 +204,7 @@ export default function SupervisorReportsPage() {
                     const name = s?.users?.full_name;
                     return (
                       <li key={rs[0].student_id}>
-                        <article className="rounded-[4px] bg-white border border-slate-200 dark:border-slate-800 p-4 space-y-3 transition-colors hover:border-slate-300">
+                        <article className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(24,39,29,0.08)]">
                           <div className="flex items-center gap-3">
                             <Avatar name={name ?? '?'} url={s?.user_id ? photos[s.user_id] : null} sizeClass="h-9 w-9" textClass="text-xs" tintClass={STUDENT_AVATAR_TINT} />
                             <div className="min-w-0">
@@ -215,7 +213,7 @@ export default function SupervisorReportsPage() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-[3px] bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
+                            <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-700">{rs.length} {lane.pill === 'to review' ? 'to review' : lane.pill}</span>
                             <span className="text-xs text-slate-500">Latest: {shortDate(rs[0].submission_date)}</span>
                           </div>
                           <Button
@@ -224,7 +222,7 @@ export default function SupervisorReportsPage() {
                             className="w-full"
                             onClick={() => { setDrawer({ studentId: rs[0].student_id, lane: lane.key }); setSelected(new Set()); setExpandedId(null); }}
                           >
-                            {lane.key === 'pending' ? `Review Reports (${rs.length})` : `View History (${rs.length})`}
+                            {lane.key === 'pending' ? `Review journals (${rs.length})` : `View history (${rs.length})`}
                           </Button>
                         </article>
                       </li>
@@ -265,14 +263,14 @@ export default function SupervisorReportsPage() {
                 placeholder="One remark applied to every selected journal"
                 aria-label="Remark for batch approval"
                 rows={2}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-olive)]"
               />
               <Button
                 size="sm"
                 loading={busy}
                 disabled={selected.size === 0 || !batchRemark.trim()}
                 onClick={() => decide(selectedItems, 'approved', () => batchRemark)}
-                className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold"
+                className="rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold"
               >
                 Batch Approve Selected ({selected.size})
               </Button>
@@ -340,11 +338,11 @@ export default function SupervisorReportsPage() {
                             placeholder="Confirm the student's tasks for the week, or note what to correct…"
                             aria-label="Supervisor remarks"
                             rows={3}
-                            className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0A3824]"
+                            className="w-full rounded-xl border border-slate-200 p-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[var(--cdm-olive)]"
                           />
                           <div className="flex justify-end gap-2">
                             <Button size="sm" loading={busy} disabled={!(remarks[r.report_id] ?? '').trim()} onClick={() => decide([r], 'returned', (x) => remarks[x.report_id] ?? '')} className="bg-rose-600 hover:bg-rose-700 text-white font-bold">Return</Button>
-                            <Button size="sm" loading={busy} disabled={!(remarks[r.report_id] ?? '').trim()} onClick={() => decide([r], 'approved', (x) => remarks[x.report_id] ?? '')} className="bg-[#0A3824] hover:bg-[#092E1D] text-[var(--cdm-sand)] font-bold">Approve</Button>
+                            <Button size="sm" loading={busy} disabled={!(remarks[r.report_id] ?? '').trim()} onClick={() => decide([r], 'approved', (x) => remarks[x.report_id] ?? '')} className="rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-[var(--cdm-sand)] font-bold">Approve</Button>
                           </div>
                         </div>
                       )}
