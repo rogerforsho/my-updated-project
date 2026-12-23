@@ -57,4 +57,4 @@ Other scripts of note: `scripts/seed-local-accounts.mjs` / `seed-local-students.
 - ADRs in `docs/adr/`; system diagrams in `docs/system-diagrams/`, `docs/dfd.md`, `docs/erd.dbml`; feature inventory in `docs/system-features.md`.
 - Issues and specs live in GitHub Issues (`gh`); labels in `docs/agents/`.
 - `.claude/agents/` (repo root) defines the feature loop (auditor, fixer, verifier, orchestrator) which works from `docs/testing/feature-matrix.md` and commits to `loop/<slug>` branches.
-- The worktree can be shared with another session: stage only your own hunks, never stage `.env*` files, and verify `tsc` from a clean checkout before pushing.
+- The worktree can be shared with another session: stage only your own hunks, never stage `.env*` files, and after pushing confirm the CI run passed (`gh run list --workflow ci.yml`) before merging to `production-ready`.
