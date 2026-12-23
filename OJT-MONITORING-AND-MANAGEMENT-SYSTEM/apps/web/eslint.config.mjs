@@ -27,6 +27,16 @@ const eslintConfig = [
         },
       ],
       "@typescript-eslint/triple-slash-reference": "off",
+      // A `${x}` inside plain quotes prints literally; it needs backticks.
+      "no-template-curly-in-string": "error",
+      // HTML entities are only decoded in JSX text, so inside a JS string they show on screen.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: ":not(JSXAttribute) > Literal[value=/&(amp|lt|gt|quot|apos|nbsp);/]",
+          message: "HTML entities are not decoded in JS strings; write the character itself.",
+        },
+      ],
     },
   },
 ];

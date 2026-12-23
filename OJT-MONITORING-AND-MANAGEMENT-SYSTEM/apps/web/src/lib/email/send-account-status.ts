@@ -109,5 +109,6 @@ export async function sendSupervisorWelcomeEmail({ to, fullName, companyName, po
 }
 
 function escapeHtml(str: string): string {
+  // eslint-disable-next-line no-restricted-syntax -- these entities are the output: this builds HTML email.
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
