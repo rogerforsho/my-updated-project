@@ -1,7 +1,8 @@
 'use client';
 
 import { RowsLoading } from '@/src/components/ui/RowsLoading';
-import { SUPERVISOR_PAGE } from '@/src/components/supervisor/pageWidth';
+import { SUPERVISOR_PAGE, SV_BTN_OUTLINE, SV_CARD, SV_INPUT, svPill } from '@/src/components/supervisor/pageWidth';
+import { PageHeader } from '@/src/components/supervisor/PageHeader';
 import Link from 'next/link';
 import Avatar from '@/src/components/Avatar';
 import { STUDENT_AVATAR_TINT, useStudentPhotos } from '@/src/components/supervisor/studentPhotos';
@@ -54,7 +55,7 @@ function saveFile(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const dateField = 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800';
+const dateField = `${SV_INPUT} text-xs`;
 
 export default function SupervisorAttendancePage() {
   const [records, setRecords] = useState<AttendanceWithStudent[]>([]);
@@ -204,23 +205,21 @@ export default function SupervisorAttendancePage() {
 
   return (
     <div className={SUPERVISOR_PAGE}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Attendance Verification</h1>
-          <p className="text-xs text-slate-500 mt-1">Review student daily logs, selfie evidence, punctuality, and sync statuses.</p>
-        </div>
+      <PageHeader eyebrow="Monitor" title="Attendance" action={<>
         {/* Flagged, late and auto time-out entries (time_out_flag_reason) must be opened and verified one by one. */}
         {filter === 'pending' && cleanLogs.length > 0 && (
           <Button
             onClick={() => setBatchIds(cleanLogs.map(record => record.attendance_id))}
             loading={batchLoading}
             disabled={loading}
-            className="bg-[#0A3824] hover:bg-[#092E1D] text-white font-bold text-xs shadow-2xs py-2 px-4 whitespace-nowrap"
+            className="rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white font-bold text-xs py-2.5 px-4 whitespace-nowrap active:scale-[0.98]"
           >
             Verify clean logs ({cleanLogs.length})
           </Button>
         )}
-      </div>
+      </>}>
+        Check each day&apos;s time in, time out and selfie, then verify it. Logs that are on time and on-site can be verified together.
+      </PageHeader>
 
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
       {success && <div className="mb-4"><Alert type="success" message={success} /></div>}
@@ -234,59 +233,59 @@ export default function SupervisorAttendancePage() {
 
       {/* Smart Compliance Triage Summary */}
       {filter === 'pending' && records.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
-          <div className="p-4 rounded-[4px] bg-white border border-emerald-200/90 flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className={`${SV_CARD} p-5 flex items-center justify-between`}>
             <div>
-              <p className="text-xs font-bold text-emerald-800">Clean Compliant Logs</p>
+              <p className="text-xs font-bold text-emerald-800">Ready to verify</p>
               <div className="flex items-baseline gap-2 mt-0.5">
-                <span className="text-2xl font-black tabular-nums text-slate-900">{cleanLogs.length}</span>
+                <span className="text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-slate-900">{cleanLogs.length}</span>
                 <span className="text-xs text-slate-400">/ {records.length} pending</span>
               </div>
-              <p className="text-xs text-emerald-700 font-medium mt-0.5">Live selfie &amp; on-site GPS verified</p>
+              <p className="text-xs text-emerald-700 font-medium mt-0.5">On time, on-site, timed out</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-base">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-base">
               ✓
             </div>
           </div>
 
-          <div className="p-4 rounded-[4px] bg-white border border-amber-200/90 flex items-center justify-between">
+          <div className={`${SV_CARD} p-5 flex items-center justify-between`}>
             <div>
-              <p className="text-xs font-bold text-amber-800">Field / Errand Work</p>
+              <p className="text-xs font-bold text-amber-800">Worked off-site</p>
               <div className="flex items-baseline gap-2 mt-0.5">
-                <span className="text-2xl font-black tabular-nums text-slate-900">{fieldLogs.length}</span>
-                <span className="text-xs text-slate-400">require note review</span>
+                <span className="text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-slate-900">{fieldLogs.length}</span>
+                <span className="text-xs text-slate-400">read the note first</span>
               </div>
-              <p className="text-xs text-amber-700 font-medium mt-0.5">Recorded outside primary facility</p>
+              <p className="text-xs text-amber-700 font-medium mt-0.5">Outside the workplace or no GPS</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-base">
+            <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-base">
               <MapPin className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
 
-          <div className="p-4 rounded-[4px] bg-white border border-slate-200/90 flex items-center justify-between">
+          <div className={`${SV_CARD} p-5 flex items-center justify-between`}>
             <div>
-              <p className="text-xs font-bold text-slate-700">Tardy Arrivals</p>
+              <p className="text-xs font-bold text-slate-700">Late arrivals</p>
               <div className="flex items-baseline gap-2 mt-0.5">
-                <span className="text-2xl font-black tabular-nums text-slate-900">{lateLogs.length}</span>
-                <span className="text-xs text-slate-400">exceeded grace period</span>
+                <span className="text-3xl font-extrabold tracking-[-0.04em] tabular-nums text-slate-900">{lateLogs.length}</span>
+                <span className="text-xs text-slate-400">past the grace period</span>
               </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">Clocked past schedule cutoff</p>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">Timed in after the schedule</p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-base">
+            <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-base">
               <Clock className="w-5 h-5" aria-hidden="true" />
             </div>
           </div>
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1"><SearchBox value={searchText} onChange={setSearchText} placeholder="Search student name or ID..." /></div>
         <div className="relative">
           <Button variant="outline" size="sm" loading={exporting} onClick={() => setMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={menuOpen} className="py-2">
             <Download className="w-3.5 h-3.5" aria-hidden="true" /> Download <ChevronDown className="w-3 h-3" aria-hidden="true" />
           </Button>
           {menuOpen && (
-            <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+            <div role="menu" className="absolute right-0 z-20 mt-1.5 w-60 rounded-2xl border border-slate-200 bg-white p-1 shadow-lg">
               <button role="menuitem" type="button" onClick={() => handleDownload('csv')} className="w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer">
                 <span className="block font-semibold text-slate-800">Spreadsheet (.csv)</span>
                 <span className="block text-slate-500">Opens in Excel or Google Sheets</span>
@@ -299,21 +298,17 @@ export default function SupervisorAttendancePage() {
           )}
         </div>
       </div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex w-fit items-center gap-1 rounded-[4px] border border-slate-200 bg-slate-50 p-0.5 select-none" role="tablist" aria-label="Review status">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={`${SV_CARD} flex w-fit items-center gap-1 rounded-full p-1 select-none`} role="tablist" aria-label="Review status">
           {FILTERS.map(f => (
             <button
               key={f.label}
               role="tab"
               aria-selected={filter === f.value}
               onClick={() => { setFilter(f.value); setPage(1); }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-[3px] transition-colors cursor-pointer ${
-                filter === f.value
-                  ? 'bg-white text-slate-900 border border-slate-200'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
+              className={svPill(filter === f.value)}
             >
-              {f.label}{filter === f.value && !loading ? <span className="ml-1.5 tabular-nums text-slate-500">{total}</span> : null}
+              {f.label}{filter === f.value && !loading ? <span className="ml-1.5 tabular-nums opacity-80">{total}</span> : null}
             </button>
           ))}
         </div>
@@ -321,17 +316,18 @@ export default function SupervisorAttendancePage() {
           <span className="font-semibold text-slate-500 mr-1">Period</span>
           {([['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All dates']] as const).map(([k, label]) => (
             <button key={k} type="button" onClick={() => preset(k)}
-              className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${(k === 'all' && !dateFrom && !dateTo && !custom) ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+              aria-pressed={!custom && presetRange(k).join() === `${dateFrom},${dateTo}`}
+              className={svPill(!custom && presetRange(k).join() === `${dateFrom},${dateTo}`)}>
               {label}
             </button>
           ))}
           <button type="button" onClick={() => setCustom((c) => !c)} aria-pressed={custom}
-            className={`rounded-[4px] border px-2.5 py-1 font-semibold cursor-pointer transition-colors ${custom ? 'border-[#0A3824] bg-[#0A3824] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+            className={svPill(custom)}>
             Custom range
           </button>
         </div>
       </div>
-      {custom && <div className="mb-3 flex flex-wrap items-end gap-3">
+      {custom && <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">From
           <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setRange(e.target.value, dateTo)} className={dateField} />
         </label>
@@ -340,14 +336,14 @@ export default function SupervisorAttendancePage() {
         </label>
       </div>}
 
-      <div className="bg-white rounded-[4px] border border-slate-200 overflow-hidden">
+      <div className={`${SV_CARD} overflow-hidden`}>
         {loading ? (
           <RowsLoading label="Loading attendance records" />
         ) : records.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-slate-400">
             <ClipboardCheck className="mb-3 w-9 h-9 text-slate-300" aria-hidden="true" />
-            <p className="text-sm font-semibold text-slate-700">No attendance records found for this filter.</p>
-            <p className="text-xs text-slate-400 mt-1">All student attendance submissions are up to date.</p>
+            <p className="text-sm font-semibold text-slate-700">No attendance logs here.</p>
+            <p className="text-xs text-slate-400 mt-1">Try another status or period above.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -436,9 +432,9 @@ export default function SupervisorAttendancePage() {
                         <Button
                           variant="ghost"
                           onClick={() => openRecord(r)}
-                          className="bg-slate-50 hover:bg-slate-100 text-[#0A3824] text-xs font-semibold px-3 py-1.5 border border-slate-200"
+                          className={`${SV_BTN_OUTLINE} py-2`}
                         >
-                          Inspect & Verify
+                          {r.verification_status === 'pending' ? 'Review' : 'View'}
                         </Button>
                       </td>
                     </tr>
@@ -450,7 +446,7 @@ export default function SupervisorAttendancePage() {
         )}
       </div>
 
-      <div className="mt-4"><PagerBar page={page} totalPages={totalPages} total={total} setPage={setPage} pageSize={pageSize} setPageSize={(n) => { changePageSize(n); setPage(1); }} /></div>
+      <div><PagerBar page={page} totalPages={totalPages} total={total} setPage={setPage} pageSize={pageSize} setPageSize={(n) => { changePageSize(n); setPage(1); }} /></div>
 
       {/* Review Modal */}
       <Modal title="Inspect Attendance & Selfie Evidence" open={!!selected} onClose={() => setSelected(null)}>
@@ -626,7 +622,7 @@ export default function SupervisorAttendancePage() {
                 <Button
                   onClick={() => handleVerify('verified')}
                   loading={verifying}
-                  className="flex-1 bg-[#0A3824] hover:bg-[#092E1D] text-white py-2 font-medium"
+                  className="flex-1 rounded-xl bg-[var(--cdm-green)] hover:bg-[var(--cdm-green-light)] text-white py-2.5 font-bold"
                 >
                   ✓ Verify Attendance
                 </Button>
@@ -634,7 +630,7 @@ export default function SupervisorAttendancePage() {
                   onClick={() => handleVerify('rejected')}
                   loading={verifying}
                   variant="ghost"
-                  className="flex-1 text-red-600 hover:bg-red-50 border border-red-200 py-2 font-medium"
+                  className="flex-1 rounded-xl text-red-600 hover:bg-red-50 border border-red-200 py-2.5 font-bold"
                 >
                   ✕ Mark Disputed
                 </Button>
