@@ -34,6 +34,7 @@ async function main() {
     ${courseDepartment}
     GRANT USAGE ON SCHEMA auth, private TO authenticated;
     GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+    GRANT INSERT ON public.announcements TO authenticated;
     ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
     INSERT INTO public.users VALUES ('${ICS_STUDENT}', 'Student'), ('${IBE_STUDENT}', 'Student'), ('${NO_COURSE}', 'Student'),
       ('${ICS_COORD}', 'Coordinator'), ('${SUPERVISOR}', 'Supervisor'), ('${ADMIN}', 'Admin');
@@ -55,10 +56,15 @@ async function main() {
   assert.deepEqual(await titles(IBE_STUDENT), ['Everyone', 'IBE all roles', 'IBE students'], 'an IBE student does not see ICS announcements');
   assert.deepEqual(await titles(NO_COURSE), ['Everyone'], 'a student with no known course sees institution-wide announcements only');
   // Other roles are unchanged by the student boundary.
-  // Only the boundary is asserted: 'Everyone' is currently hidden from Coordinators by ojt_staff_announcement_write (FOR ALL), a separate bug.
-  assert.ok(!(await titles(ICS_COORD)).some(t => t.startsWith('IBE')), 'an ICS Coordinator keeps the department boundary');
+  assert.deepEqual(await titles(ICS_COORD), ['Everyone', 'ICS students'], 'an ICS Coordinator reads institution-wide and own-department announcements');
   assert.deepEqual(await titles(SUPERVISOR), ['Everyone', 'IBE all roles'], 'Supervisor reads are unchanged');
   assert.deepEqual(await titles(ADMIN), ['Everyone', 'IBE all roles', 'IBE students', 'ICS students'], 'the Super Admin reads all');
+
+  // The Coordinator write rule still binds after it stopped filtering reads.
+  await db.exec(`SET test.uid = '${ICS_COORD}'; SET ROLE authenticated;`);
+  await assert.rejects(db.exec(`INSERT INTO public.announcements(title, target_department) VALUES ('Sneaky', 'IBE')`), /row-level security/);
+  await db.exec(`INSERT INTO public.announcements(title, target_department) VALUES ('Own', 'ICS')`);
+  await db.exec('RESET ROLE;');
   console.log('announcement department check passed');
 }
 
