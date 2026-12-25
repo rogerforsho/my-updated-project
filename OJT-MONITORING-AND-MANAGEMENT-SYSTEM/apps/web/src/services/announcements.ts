@@ -101,18 +101,31 @@ export async function createAnnouncement(input: AnnouncementInput): Promise<AppR
       if (targetDept === 'All') {
         recipientUserIds = targetUsers.map((u) => u.user_id);
       } else {
-        const [{ data: students }, { data: staffGrants }] = await Promise.all([
-          service.from('students').select('user_id, course'),
+        const [{ data: students }, { data: staffGrants }, { data: placements }, { data: advisors }, { data: advisees }] = await Promise.all([
+          service.from('students').select('student_id, user_id, course'),
           service.from('staff_capability_grants').select('user_id, department_scope, program_scope')
             .eq('capability', 'academic_workflows').is('revoked_at', null),
+          service.from('student_assignments').select('student_id, supervisors(user_id)').eq('assignment_status', 'active'),
+          service.from('advisors').select('user_id').eq('department', targetDept),
+          service.from('advisor_students').select('student_id, advisor_user_id').is('ended_at', null),
         ]);
 
         const deptUserIds = new Set<string>();
+        const deptStudentIds = new Set<string>();
         (students ?? []).forEach((s) => {
           if (targetProgram && programForCourse(s.course) !== targetProgram) return;
-          if (targetDept === 'ICS' && isICSCourse(s.course)) deptUserIds.add(s.user_id);
-          if (targetDept === 'IBE' && isIBECourse(s.course)) deptUserIds.add(s.user_id);
+          if ((targetDept === 'ICS' && isICSCourse(s.course)) || (targetDept === 'IBE' && isIBECourse(s.course))) {
+            deptUserIds.add(s.user_id);
+            deptStudentIds.add(s.student_id);
+          }
         });
+        // Supervisors mentoring a student of the target; Advisors of the department (only those advising the program, when one is set).
+        (placements ?? []).forEach((p: { student_id: string; supervisors: { user_id: string } | { user_id: string }[] | null }) => {
+          const sup = Array.isArray(p.supervisors) ? p.supervisors[0] : p.supervisors;
+          if (sup && deptStudentIds.has(p.student_id)) deptUserIds.add(sup.user_id);
+        });
+        if (targetProgram) (advisees ?? []).forEach((a) => { if (deptStudentIds.has(a.student_id)) deptUserIds.add(a.advisor_user_id); });
+        else (advisors ?? []).forEach((a) => deptUserIds.add(a.user_id));
         (staffGrants ?? []).forEach((grant) => {
           if (grant.department_scope !== targetDept) return;
           if (targetProgram && grant.program_scope && !grant.program_scope.includes(targetProgram)) return;
