@@ -18,49 +18,13 @@ import {
 import SignOutButton from '@/src/components/layout/SignOutButton';
 import ThemeToggle from '@/src/components/theme/ThemeToggle';
 import StaffNotificationBell from '@/src/components/notifications/StaffNotificationBell';
+import { routeFor } from '@/src/lib/role-routes';
 
 interface NavbarProps {
   user: AuthUser;
   isMenuOpen?: boolean;
   onMenuToggle: () => void;
 }
-
-const PAGE_TITLES: Record<string, string> = {
-  '/dashboard': 'Dashboard Overview',
-  '/coordinator/approvals': 'Trainee Approvals',
-  '/coordinator/messages': 'Chat',
-  '/coordinator/chat': 'Chat',
-  '/coordinator/group-chat': 'Group Chat',
-  '/coordinator/documents': 'Documents',
-  '/coordinator/notifications': 'Notifications',
-  '/coordinator/reports': 'Progress & Reports',
-  '/coordinator/students': 'Trainee Roster',
-  '/coordinator/import': 'Import Students',
-  '/coordinator/incident-reports': 'Incident Reports',
-  '/coordinator/companies': 'Partner Companies (HTEs)',
-  '/coordinator/branches': 'Partner Companies (HTEs)',
-  '/coordinator/company-requests': 'Partner Companies (HTEs)',
-  '/coordinator/map': 'Partner Companies (HTEs)',
-  '/coordinator/supervisors': 'Company Supervisors',
-  '/coordinator/advisors': 'Advisors',
-  '/advisor': 'My Advisees',
-  '/advisor/messages': 'Messages',
-  '/coordinator/assignments': 'Student Placements',
-  '/coordinator/submissions': 'Document Review',
-  '/coordinator/progress': 'Cohort Monitoring',
-  '/coordinator/what-if': 'Cohort Monitoring',
-  '/coordinator/supervisor-evaluations': 'Evaluations',
-  '/coordinator/evaluations': 'Evaluations',
-  '/supervisor/students': 'My Students',
-  '/supervisor/messages': 'Messages',
-  '/supervisor/notifications': 'Notifications',
-  '/supervisor/attendance': 'Attendance Verification',
-  '/supervisor/reports': 'Weekly Journals',
-  '/supervisor/evaluations': 'Performance Evaluations',
-  '/admin': 'Administrative Console',
-  '/map': 'Partner Companies',
-  '/settings': 'Account & Security Settings',
-};
 
 export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: NavbarProps) {
   const pathname = usePathname();
@@ -106,13 +70,9 @@ export default function Navbar({ user, isMenuOpen = false, onMenuToggle }: Navba
 
   // Determine current page title
   // Supervisor pages carry their own heading, so the bar names the sidebar group instead of repeating it.
-  const supervisorArea = user.role === 'Supervisor'
-    ? (pathname.startsWith('/supervisor/students') || pathname.startsWith('/supervisor/attendance') || pathname.startsWith('/supervisor/reports') ? 'Monitor'
-      : pathname.startsWith('/supervisor/evaluations') ? 'Review'
-      : pathname.startsWith('/supervisor/messages') ? 'Communicate'
-      : pathname === '/dashboard' ? 'Overview' : null)
-    : null;
-  const currentTitle = supervisorArea || PAGE_TITLES[pathname] ||
+  const route = routeFor(pathname);
+  const supervisorArea = user.role === 'Supervisor' ? (pathname === '/dashboard' ? 'Overview' : route?.section) : null;
+  const currentTitle = supervisorArea || route?.title ||
     pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard';
 
   const roleColor: Record<string, string> = {

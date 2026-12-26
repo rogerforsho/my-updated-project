@@ -1,21 +1,18 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { authCookieOptions } from './src/lib/supabase/auth-cookie';
+import { PORTAL_PATHS, requiredRole } from './src/lib/role-routes';
 
 const PUBLIC_PATHS = ['/privacy', '/auth/sign-in', '/auth/register', '/auth/mobile-only', '/auth/email-confirmed', '/auth/pending', '/auth/reset-password', '/auth/set-password', '/auth/callback', '/auth/supervisor-invite'];
+// Non-portal paths. Portal pages are listed in src/lib/role-routes.ts.
 const KNOWN_PATHS = new Set([
-  '/', '/admin', '/advisor', '/advisor/messages', '/coordinator/advisors', '/api/internal/auto-time-out', '/api/internal/import-holidays', '/api/internal/privacy-purge', '/api/internal/process-transactional-email', '/api/internal/video-call-housekeeping', '/api/mobile/attendance', '/api/mobile/notifications', '/api/mobile/reports', '/api/mobile/registration/resubmit', '/api/mobile/schedule-proposals', '/api/registration/id-card', '/api/registration/submit', '/auth/callback', '/auth/callback/finish', '/auth/pending',
+  '/', '/api/internal/auto-time-out', '/api/internal/import-holidays', '/api/internal/privacy-purge', '/api/internal/process-transactional-email', '/api/internal/video-call-housekeeping', '/api/mobile/attendance', '/api/mobile/notifications', '/api/mobile/reports', '/api/mobile/registration/resubmit', '/api/mobile/schedule-proposals', '/api/registration/id-card', '/api/registration/submit', '/auth/callback', '/auth/callback/finish', '/auth/pending',
   '/auth/register', '/auth/mobile-only', '/auth/email-confirmed', '/auth/reset-password', '/auth/set-password', '/auth/sign-in',
-  '/coordinator/approvals', '/coordinator/assignments', '/coordinator/companies', '/coordinator/hte-evaluations',
-  '/coordinator/progress', '/coordinator/reports', '/coordinator/students', '/coordinator/import', '/coordinator/incident-reports', '/coordinator/submissions', '/coordinator/messages', '/coordinator/chat', '/coordinator/group-chat', '/coordinator/documents', '/coordinator/notifications', '/coordinator/what-if', '/coordinator/map',
-  '/coordinator/supervisors', '/coordinator/non-working-days', '/coordinator/target-hours', '/dashboard', '/health', '/map', '/program-head',
-  '/program-head/reports', '/ready', '/privacy', '/robots.txt', '/settings', '/sitemap.xml',
-  '/supervisor/attendance', '/supervisor/evaluations', '/supervisor/reports',
-  '/supervisor/students', '/supervisor/messages', '/supervisor/notifications', '/verify-certificate', '/verify-certificate/search',
+  '/health', '/ready', '/privacy', '/robots.txt', '/sitemap.xml', '/verify-certificate', '/verify-certificate/search',
 ]);
 
 function isKnownPath(path: string) {
-  return KNOWN_PATHS.has(path) || /^\/(?:downloads\/[^/]+|supervisor\/students\/[0-9a-f-]{36}|verify-certificate\/[^/]+|auth\/supervisor-invite\/[A-Za-z0-9_-]{43})$/.test(path);
+  return KNOWN_PATHS.has(path) || PORTAL_PATHS.has(path) || /^\/(?:downloads\/[^/]+|verify-certificate\/[^/]+|auth\/supervisor-invite\/[A-Za-z0-9_-]{43})$/.test(path);
 }
 
 function redirectToPath(request: NextRequest, path: string) {
@@ -90,7 +87,8 @@ export async function middleware(request: NextRequest) {
 
   // Let Next render its real not-found response for unknown URLs. Auth redirects
   // should protect existing routes without disguising broken links as sign-in.
-  if (!isKnownPath(path)) return supabaseResponse;
+  // Anything under a role prefix is guarded even when unlisted.
+  if (!isKnownPath(path) && !requiredRole(path)) return supabaseResponse;
   
   // Public routes: root landing page, credential verification, public downloads, and auth screens
   const isPublic = 
@@ -157,40 +155,8 @@ export async function middleware(request: NextRequest) {
     if (role === 'Student' && !isPublic) {
       return redirectToPath(request, '/auth/mobile-only');
     }
-    const isRoleGuardedPath =
-      path.startsWith('/admin') ||
-      path.startsWith('/advisor') ||
-      path.startsWith('/coordinator') ||
-      path.startsWith('/supervisor') ||
-      path.startsWith('/program-head') ||
-      path.startsWith('/student');
-
-    if (!role && isRoleGuardedPath) {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-
-    if (path.startsWith('/admin') && role !== 'Admin') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if (path.startsWith('/advisor') && role !== 'Advisor') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if (path.startsWith('/coordinator') && role !== 'Coordinator') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if ((path === '/coordinator/messages' || path === '/coordinator/notifications') && role !== 'Coordinator') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if (path.startsWith('/supervisor') && role !== 'Supervisor') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if ((path === '/supervisor/messages' || path === '/supervisor/notifications') && role !== 'Supervisor') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if (path.startsWith('/program-head') && role !== 'Coordinator') {
-      return redirectToPath(request, '/dashboard?reason=unauthorized');
-    }
-    if (path.startsWith('/student') && role !== 'Student') {
+    const needed = requiredRole(path);
+    if (needed && role !== needed) {
       return redirectToPath(request, '/dashboard?reason=unauthorized');
     }
   }

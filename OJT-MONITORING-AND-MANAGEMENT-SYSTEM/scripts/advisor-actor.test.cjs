@@ -50,11 +50,11 @@ test('role labels include the OJT Advisor', async () => {
   assert.equal(accountRoleLabel('Advisor'), 'OJT Advisor');
 });
 
-test('middleware lists and guards /advisor', () => {
-  const mw = read('apps/web/middleware.ts');
-  assert.match(mw, /'\/advisor'/, 'KNOWN_PATHS has /advisor');
-  assert.match(mw, /path\.startsWith\('\/advisor'\) && role !== 'Advisor'/);
-  assert.match(mw, /path\.startsWith\('\/advisor'\) \|\|/, 'guarded path list');
+test('middleware lets only an Advisor into /advisor', async () => {
+  const { webFixture, signedIn } = require('./web-fixture.cjs');
+  assert.equal((await signedIn('Advisor')('http://localhost/advisor')).headers.get('x-middleware-next'), '1');
+  assert.match((await signedIn('Coordinator')('http://localhost/advisor/messages')).headers.get('location'), /reason=unauthorized/);
+  assert.match((await webFixture()('http://localhost/advisor')).headers.get('location'), /\/auth\/sign-in$/);
 });
 
 test('the advisor layout and the migration agree on the role', () => {

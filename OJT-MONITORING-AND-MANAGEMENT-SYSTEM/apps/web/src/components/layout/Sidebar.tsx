@@ -8,73 +8,10 @@ import type { AuthUser } from '@ojt/shared';
 import SignOutButton from '@/src/components/layout/SignOutButton';
 import { useDesktop } from '@/src/hooks/useDesktop';
 import { activeHref } from '@/src/lib/nav-active';
-import {
-  LayoutDashboard,
-  Clock,
-  Hourglass,
-  CalendarCheck,
-  GraduationCap,
-  FileText,
-  UserCheck,
-  Users,
-  Building2,
-  FileSignature,
-  ClipboardCheck,
-  Star,
-  Settings,
-  ShieldCheck,
-  MessagesSquare,
-  type IconProps,
-  User,
-  TrendingUp,
-  ShieldAlert,
-  ChevronDown,
-  Megaphone,
-  Shield,
-} from '@/src/components/ui/Icons';
+import * as Icons from '@/src/components/ui/Icons';
+import { sidebarRoutes } from '@/src/lib/role-routes';
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<IconProps>;
-  section?: string;
-}
-
-const NAV_ITEMS: Record<string, NavItem[]> = {
-  Coordinator: [
-    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'Approvals', href: '/coordinator/approvals', icon: UserCheck, section: 'Students' },
-    { label: 'Students', href: '/coordinator/students', icon: Users, section: 'Students' },
-    { label: 'Advisors', href: '/coordinator/advisors', icon: GraduationCap, section: 'Partners' },
-    { label: 'Companies', href: '/coordinator/companies', icon: Building2, section: 'Partners' },
-    { label: 'Supervisors', href: '/coordinator/supervisors', icon: User, section: 'Partners' },
-    { label: 'Placements', href: '/coordinator/assignments', icon: FileSignature, section: 'Monitoring' },
-    { label: 'Document Review', href: '/coordinator/submissions', icon: ClipboardCheck, section: 'Monitoring' },
-    { label: 'Attendance', href: '/coordinator/attendance', icon: Clock, section: 'Monitoring' },
-    { label: 'Progress & Reports', href: '/coordinator/progress', icon: TrendingUp, section: 'Monitoring' },
-    { label: 'Target Hours', href: '/coordinator/target-hours', icon: Hourglass, section: 'Monitoring' },
-    { label: 'Holidays & Days Off', href: '/coordinator/non-working-days', icon: CalendarCheck, section: 'Monitoring' },
-    { label: 'Incident Reports', href: '/coordinator/incident-reports', icon: ShieldAlert, section: 'Monitoring' },
-    { label: 'Evaluations', href: '/coordinator/supervisor-evaluations', icon: Star, section: 'Evaluation' },
-    { label: 'Chat', href: '/coordinator/chat', icon: MessagesSquare, section: 'Inbox' },
-    { label: 'Documents', href: '/coordinator/documents', icon: FileText, section: 'Inbox' },
-  ],
-  Supervisor: [
-    { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'My Students', href: '/supervisor/students', icon: Users, section: 'Monitor' },
-    { label: 'Attendance', href: '/supervisor/attendance', icon: Clock, section: 'Monitor' },
-    { label: 'Weekly Journals', href: '/supervisor/reports', icon: FileText, section: 'Monitor' },
-    { label: 'Evaluations', href: '/supervisor/evaluations', icon: Star, section: 'Review' },
-    { label: 'Messages', href: '/supervisor/messages', icon: MessagesSquare, section: 'Communicate' },
-  ],
-  Advisor: [
-    { label: 'My Advisees', href: '/advisor', icon: Users, section: 'Advisees' },
-    { label: 'Messages', href: '/advisor/messages', icon: MessagesSquare, section: 'Advisees' },
-  ],
-  Admin: [
-    { label: 'Administration', href: '/admin', icon: ShieldCheck },
-  ],
-};
+const { ChevronDown, Clock, Megaphone, Settings, Shield, ShieldCheck, Users } = Icons;
 
 // Super Admin sections live on /admin and switch with ?tab=.
 const ADMIN_SECTIONS = [
@@ -104,7 +41,7 @@ export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: 
   const toggleSection = (section: string) =>
     setCollapsed((prev) => (prev.includes(section) ? prev.filter((name) => name !== section) : [...prev, section]));
   const { isDesktop, toggleMiniWidget } = useDesktop();
-  const items = NAV_ITEMS[user.role] ?? [];
+  const items = sidebarRoutes(user.role);
   const sidebarRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -244,7 +181,7 @@ export default function Sidebar({ user, isOpen = false, onClose, badges = {} }: 
             </div>
           ) : items.map((item, index, all) => {
             const current = activeHref(pathname, all.map((i) => i.href));
-            const IconComponent = item.icon;
+            const IconComponent = Icons[item.icon!];
             const active = item.href === current;
             const startsSection = item.section && item.section !== items[index - 1]?.section;
             return (
