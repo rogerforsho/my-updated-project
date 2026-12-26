@@ -1,20 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
-const root = path.resolve(__dirname, '..');
+const { loadTs } = require('./ts-load.cjs');
 const { mobileBffMock } = require('./mobile-bff-harness.cjs');
 
 function loadRoute(mocks) {
-  const filename = path.join(root, 'apps/web/app/api/mobile/notifications/route.ts');
-  const js = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, { exports, Response, Date, require: name => mocks[name] }, { filename });
-  return exports;
+  return loadTs('apps/web/app/api/mobile/notifications/route.ts', mocks, { strict: true, globals: { Response, Date } });
 }
 
 // Records every update chain so tests can assert exactly which rows a request may touch.

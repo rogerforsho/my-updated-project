@@ -1,6 +1,7 @@
 // Loads a .ts/.tsx file for a plain-Node test: transpiles it, resolves extensionless relative imports and @ojt/shared.
 // mocks: keyed by import specifier or absolute file path. opts.jsx: transpile JSX. opts.globals: run in a fresh vm
-// context with these globals (e.g. a sandboxed process.env) instead of this realm.
+// context with these globals (e.g. a sandboxed process.env) instead of this realm. opts.strict: an unmocked package
+// import throws instead of loading the real package. '@/...' resolves to apps/web/...; 'server-only' is a no-op.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -29,6 +30,9 @@ function loadTs(file, mocks = {}, opts = {}) {
     if (Object.hasOwn(mocks, spec)) return mocks[spec];
     if (spec === '@ojt/shared') return loadTs(path.join(root, 'shared', 'index.ts'), mocks, opts);
     if (spec.startsWith('.')) return loadTs(path.resolve(path.dirname(file), spec), mocks, opts);
+    if (spec.startsWith('@/')) return loadTs(path.join(root, 'apps/web', spec.slice(2)), mocks, opts);
+    if (spec === 'server-only') return {};
+    if (opts.strict) throw new Error(`unmocked import ${spec}`);
     // pdf-lib and other packages live in the web app's node_modules.
     return require(require.resolve(spec, { paths: [path.join(root, 'apps/web'), root] }));
   };

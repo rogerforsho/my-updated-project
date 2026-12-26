@@ -2,8 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const { TextDecoder } = require('node:util');
 const { mobileBffMock } = require('./mobile-bff-harness.cjs');
 
@@ -1867,36 +1866,14 @@ test('role boundaries reject other roles, anonymous users, and inactive users be
 });
 
 function load(relative, mocks = {}, env = {}, globals = {}) {
-  const filename = path.resolve(root, relative);
-  const js = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, {
-    exports, Buffer, File, FormData, Date, URL, URLSearchParams, Request, Response, AbortSignal, TextDecoder,
+  return loadTs(relative, mocks, { jsx: true, globals: {
+    Buffer, File, FormData, Date, URL, URLSearchParams, Request, Response, AbortSignal, TextDecoder,
     setTimeout: globals.setTimeout || setTimeout, clearTimeout: globals.clearTimeout || clearTimeout,
     __DEV__: globals.__DEV__ || false, process: { env, cwd: () => path.join(root, 'apps/web') },
     document: globals.document,
     console: globals.console || console,
     fetch: globals.fetch || fetch,
-    require(name) {
-      if (Object.hasOwn(mocks, name)) return mocks[name];
-      if (name === 'server-only') return {};
-      if (name === '@ojt/shared') return load('shared/index.ts', mocks, env, globals);
-      if (name.startsWith('@/src/')) return load(path.join('apps/web/src', name.slice('@/src/'.length) + '.ts'), mocks, env, globals);
-      if (name.startsWith('.')) {
-        let target = path.resolve(path.dirname(filename), name);
-        if (!path.extname(target)) target += '.ts';
-        return load(path.relative(root, target), mocks, env, globals);
-      }
-      if (name === '@/src/lib/supabase/public-url') return load('apps/web/src/lib/supabase/public-url.ts');
-      if (name === '@/src/lib/department-scope') return load('apps/web/src/lib/department-scope.ts', { 'server-only': {} });
-      if (name === '@/src/lib/uploadValidation')
-        return load('apps/web/src/lib/uploadValidation.ts');
-      return require(name);
-    },
-  }, { filename });
-  return exports;
+  } });
 }
 
 test('trusted web actor requires an active public profile matching the Auth user', async () => {

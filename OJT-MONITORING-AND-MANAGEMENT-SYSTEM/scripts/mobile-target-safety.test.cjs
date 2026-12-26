@@ -2,55 +2,21 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 
 const repoRoot = path.join(__dirname, '..');
-const mobileSource = fs.readFileSync(
-  path.join(repoRoot, 'apps', 'mobile', 'src', 'lib', 'supabase.ts'),
-  'utf8',
-);
-const mobileJavaScript = ts.transpileModule(mobileSource, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
 
 function initializeSupabase(url, environment = 'preview', anonKey = 'test-anon-key') {
-  const module = { exports: {} };
-  const context = {
-    module,
-    exports: module.exports,
-    URL,
-    Set,
-    Error,
-    process: {
-      env: {
-        EXPO_PUBLIC_SUPABASE_URL: url,
-        EXPO_PUBLIC_SUPABASE_ANON_KEY: anonKey,
-        EXPO_PUBLIC_APP_ENV: environment,
-      },
-    },
-    require(name) {
-      if (name === '@supabase/supabase-js') {
-        return { createClient: (...args) => ({ args }) };
-      }
-      if (name === 'expo-secure-store') {
-        return {
-          getItemAsync() {},
-          setItemAsync() {},
-          deleteItemAsync() {},
-        };
-      }
-      if (name === 'react-native') return { AppState: { addEventListener() {} } };
-      if (name === './fetchWithTimeout') return { fetchWithTimeout() {} };
-      throw new Error(`Unexpected import: ${name}`);
-    },
-  };
-
-  vm.runInNewContext(mobileJavaScript, context);
-  return module.exports.supabase;
+  return loadTs('apps/mobile/src/lib/supabase.ts', {
+    '@supabase/supabase-js': { createClient: (...args) => ({ args }) },
+    'expo-secure-store': { getItemAsync() {}, setItemAsync() {}, deleteItemAsync() {} },
+    'react-native': { AppState: { addEventListener() {} } },
+    './fetchWithTimeout': { fetchWithTimeout() {} },
+  }, { strict: true, globals: { URL, Set, Error, process: { env: {
+    EXPO_PUBLIC_SUPABASE_URL: url,
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: anonKey,
+    EXPO_PUBLIC_APP_ENV: environment,
+  } } } }).supabase;
 }
 
 test('non-production mobile environments refuse the production project but allow staging', () => {
