@@ -1,15 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const ts = require('typescript');
+const { loadShared } = require('./ts-load.cjs');
 
-const file = path.resolve(__dirname, '..', 'shared', 'attendanceReminders.ts');
-const exports_ = {};
-new Function('exports', ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText)(exports_);
-const { planAttendanceReminders } = exports_;
+const { planAttendanceReminders } = loadShared('attendanceReminders');
 
 // 2026-11-23 is a Monday. Manila 06:00 = 22:00 UTC the day before.
 const monday6am = new Date('2026-11-22T22:00:00Z');

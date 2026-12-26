@@ -2,31 +2,26 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const { createHash, randomBytes } = require('node:crypto');
 
 function fixture() {
   const values = new Map();
-  const source = fs.readFileSync(path.join(__dirname, '../apps/mobile/src/lib/pinAuth.ts'), 'utf8');
-  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
   const crypto = {
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
     digestStringAsync: async (_algorithm, value) => createHash('sha256').update(value).digest('hex'),
     getRandomBytesAsync: async count => randomBytes(count),
   };
-  vm.runInNewContext(code, { module, exports: module.exports, require(name) {
-    if (name === 'expo-secure-store') return {
+  const pin = loadTs('apps/mobile/src/lib/pinAuth.ts', {
+    'expo-secure-store': {
       getItemAsync: async key => values.get(key) ?? null,
       setItemAsync: async (key, value) => { values.set(key, value); },
       deleteItemAsync: async key => { values.delete(key); },
-    };
-    if (name === 'expo-crypto') return crypto;
-    if (name === 'expo-local-authentication') return { hasHardwareAsync: async () => false, isEnrolledAsync: async () => false };
-    throw Error(name);
-  } });
-  return { pin: module.exports, values };
+    },
+    'expo-crypto': crypto,
+    'expo-local-authentication': { hasHardwareAsync: async () => false, isEnrolledAsync: async () => false },
+  });
+  return { pin, values };
 }
 
 test('PIN is salted, scoped to the student, and locks after five failures', async () => {

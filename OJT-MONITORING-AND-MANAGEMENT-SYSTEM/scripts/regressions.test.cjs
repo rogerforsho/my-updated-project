@@ -465,22 +465,7 @@ test('Philippine attendance date and weekday are correct at UTC and local midnig
   assert.equal(getPhilippineClock(new Date('2026-10-05T07:30:00+08:00')).getUTCDay(), 1);
 });
 
-function webFixture({ profile, user = null, production = false } = {}) {
-  const { NextRequest, NextResponse } = require('next/server');
-  const load = loader({
-    'next/server': { NextResponse },
-    '@supabase/ssr': { createServerClient() { return {
-      auth: { async getUser() { return { data: { user } }; } },
-      from() { return { select() { return this; }, eq() { return this; },
-        async single() { return { data: profile ?? null, error: null }; } }; },
-    }; } },
-  }, { process: { env: {
-    NODE_ENV: production ? 'production' : 'test',
-    NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-key',
-  } } });
-  const { middleware } = load('apps/web/middleware.ts');
-  return (url, headers) => middleware(new NextRequest(url, { headers }));
-}
+const { webFixture } = require('./web-fixture.cjs');
 
 test('middleware enforces a per-response CSP nonce and forwards it to the rendered request', async () => {
   const request = webFixture();

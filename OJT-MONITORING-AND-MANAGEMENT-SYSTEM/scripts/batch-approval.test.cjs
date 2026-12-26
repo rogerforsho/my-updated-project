@@ -2,16 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 
 const web = path.resolve(__dirname, '../apps/web');
-const mod = {};
-vm.runInNewContext(
-  ts.transpileModule(fs.readFileSync(path.join(web, 'src/lib/batch-approval.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
-  { exports: mod },
-);
-const { summarizeBatchApproval, batchApprovalMessages } = mod;
+const { summarizeBatchApproval, batchApprovalMessages } = loadTs(path.join(web, 'src/lib/batch-approval.ts'));
 
 const ok = (data = null) => ({ status: 'fulfilled', value: { data, error: null } });
 const fail = (message) => ({ status: 'fulfilled', value: { data: null, error: { message } } });

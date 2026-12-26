@@ -1,27 +1,11 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
-const ts = require('typescript');
-
-const source = fs.readFileSync(
-  path.join(__dirname, '..', 'apps', 'web', 'src', 'lib', 'email', 'send-account-status.ts'),
-  'utf8',
-);
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+const { loadTs } = require('./ts-load.cjs');
 
 function load(sent) {
-  const module = { exports: {} };
-  vm.runInNewContext(js, {
-    module,
-    exports: module.exports,
-    console,
-    require: () => ({ deliverEmail: async (message) => { sent.push(message); return { success: true }; } }),
-  });
-  return module.exports.sendAccountStatusEmail;
+  return loadTs('apps/web/src/lib/email/send-account-status.ts', {
+    './deliver': { deliverEmail: async (message) => { sent.push(message); return { success: true }; } },
+  }).sendAccountStatusEmail;
 }
 
 test('approved account email uses the CdM visual system', async () => {
