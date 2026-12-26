@@ -2,24 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const root = path.resolve(__dirname, '..');
 
-function load(relative, mocks = {}, cache = new Map()) {
-  let filename = path.resolve(root, relative);
-  if (!path.extname(filename)) filename += '.ts';
-  if (cache.has(filename)) return cache.get(filename);
-  const exports = {}; cache.set(filename, exports);
-  const out = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, fileName: filename }).outputText;
-  vm.runInNewContext(out, { exports, console, Date, process: { env: {} }, require(name) {
-    if (mocks[name]) return mocks[name];
-    if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name), mocks, cache);
-    return require(name);
-  } }, { filename });
-  return exports;
-}
+const load = (relative, mocks = {}) => loadTs(relative, mocks, { globals: { Date, process: { env: {} } } });
 const shared = { ...load('shared/attendanceDate.ts'), ...load('shared/geo.ts') };
 const flow = load('apps/web/src/lib/attendance-flow.ts', { '@ojt/shared': shared });
 const { MemoryAttendanceAdapter } = load('apps/web/src/lib/attendance-flow-memory.ts', { '@ojt/shared': shared });

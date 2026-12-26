@@ -16,9 +16,8 @@ test('the route needs the cron secret and calls only the housekeeping function',
   assert.match(route, /status: 503/);
 });
 
-test('the route is an allowed path that skips the session redirect, like the other cron routes', () => {
-  const middleware = read('apps/web/middleware.ts');
-  assert.equal(middleware.split("'/api/internal/video-call-housekeeping'").length - 1, 2, 'KNOWN_PATHS and the no-session bypass');
+test('the route is an allowed path that skips the session redirect, like the other cron routes', async () => {
+  assert.equal((await require('./web-fixture.cjs').webFixture()('http://localhost/api/internal/video-call-housekeeping')).headers.get('x-middleware-next'), '1');
 });
 
 test('the scheduled workflow calls it every 5 minutes, same as the email queue', () => {

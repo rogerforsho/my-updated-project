@@ -20,10 +20,10 @@ test('registration rejects missing consent and stores it with the notice version
   assert.match(read('apps/mobile/src/screens/auth/RegisterScreen.tsx'), /privacy_consent: dataPrivacyConsent/);
 });
 
-test('/privacy and the purge route are reachable and the purge is scheduled', () => {
-  const mw = read('apps/web/middleware.ts');
-  assert.match(mw, /KNOWN_PATHS = new Set\([\s\S]*'\/privacy'/);
-  assert.match(mw, /path === '\/api\/internal\/privacy-purge'/);
+test('/privacy and the purge route are reachable and the purge is scheduled', async () => {
+  // Signed out, both are served instead of redirected to sign-in.
+  assert.equal((await require('./web-fixture.cjs').webFixture()('http://localhost/privacy')).headers.get('x-middleware-next'), '1');
+  assert.equal((await require('./web-fixture.cjs').webFixture()('http://localhost/api/internal/privacy-purge')).headers.get('x-middleware-next'), '1');
   assert.match(read('../.github/workflows/cron.yml'), /api\/internal\/privacy-purge/); // workflow lives at the git root
   assert.match(read('apps/web/app/api/internal/privacy-purge/route.ts'), /storage\.from\('attendance-selfies'\)\.remove[\s\S]*scrub_attendance_media/);
 });

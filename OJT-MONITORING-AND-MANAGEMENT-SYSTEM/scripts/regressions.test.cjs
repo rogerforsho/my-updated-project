@@ -5,39 +5,14 @@ const path = require('node:path');
 const os = require('node:os');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 
-// Execute the real TypeScript services, replacing only device/backend APIs.
 function loader(mocks, globals = {}) {
-  const modules = new Map();
-  function load(relative) {
-    let filename = path.resolve(root, relative);
-    if (!path.extname(filename)) filename += '.ts';
-    if (mocks[filename]) return mocks[filename];
-    if (modules.has(filename)) return modules.get(filename);
-    const exports = {};
-    modules.set(filename, exports);
-    const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-      fileName: filename,
-    }).outputText;
-    vm.runInNewContext(output, {
-      exports, console, setTimeout, clearTimeout, Date, Buffer, URL, crypto: require('node:crypto').webcrypto, Headers,
-      process: { env: {} },
-      require(name) {
-        if (mocks[name]) return mocks[name];
-        if (name === '@ojt/shared') return {
-          ...load('shared/attendanceDate.ts'),
-          ...load('shared/schedulePolicy.ts'),
-        };
-        if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name));
-        return require(name);
-      },
-      ...globals,
-    }, { filename });
-    return exports;
-  }
-  return load;
+  const opts = { jsx: true, cache: new Map(), globals: {
+    setTimeout, clearTimeout, Date, Buffer, URL, crypto: require('node:crypto').webcrypto, Headers, process: { env: {} }, ...globals,
+  } };
+  const shared = { ...loadTs('shared/attendanceDate.ts', mocks, opts), ...loadTs('shared/schedulePolicy.ts', mocks, opts) };
+  return relative => loadTs(relative, { '@ojt/shared': shared, ...mocks }, opts);
 }
 
 function mobileFixture() {
@@ -465,22 +440,7 @@ test('Philippine attendance date and weekday are correct at UTC and local midnig
   assert.equal(getPhilippineClock(new Date('2026-10-05T07:30:00+08:00')).getUTCDay(), 1);
 });
 
-function webFixture({ profile, user = null, production = false } = {}) {
-  const { NextRequest, NextResponse } = require('next/server');
-  const load = loader({
-    'next/server': { NextResponse },
-    '@supabase/ssr': { createServerClient() { return {
-      auth: { async getUser() { return { data: { user } }; } },
-      from() { return { select() { return this; }, eq() { return this; },
-        async single() { return { data: profile ?? null, error: null }; } }; },
-    }; } },
-  }, { process: { env: {
-    NODE_ENV: production ? 'production' : 'test',
-    NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-key',
-  } } });
-  const { middleware } = load('apps/web/middleware.ts');
-  return (url, headers) => middleware(new NextRequest(url, { headers }));
-}
+const { webFixture } = require('./web-fixture.cjs');
 
 test('middleware enforces a per-response CSP nonce and forwards it to the rendered request', async () => {
   const request = webFixture();
@@ -784,11 +744,10 @@ test('Vercel traces from the Git root so the builder finds apps/web (MODULE_NOT_
   assert.match(config, /outputFileTracingRoot: path\.resolve\(__dirname, process\.env\.VERCEL \? '\.\.\/\.\.\/\.\.' : '\.\.\/\.\.'\)/);
 });
 
-test('student email confirmation lands on the public email-confirmed page, not sign-in', () => {
+test('student email confirmation lands on the public email-confirmed page, not sign-in', async () => {
   const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
   assert.match(read('apps/web/src/services/auth/registration.ts'), /emailRedirectTo: new URL\('\/auth\/email-confirmed'/);
-  const middleware = read('apps/web/middleware.ts');
-  assert.equal(middleware.split("'/auth/email-confirmed'").length - 1, 2, 'listed in PUBLIC_PATHS and KNOWN_PATHS');
+  assert.equal((await webFixture()('http://localhost/auth/email-confirmed')).headers.get('x-middleware-next'), '1', 'served signed out');
   assert.ok(fs.existsSync(path.join(root, 'apps/web/app/auth/email-confirmed/page.tsx')));
 });
 

@@ -2,35 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const root = path.resolve(__dirname, '..');
 
 // Runs the real route TypeScript; only the backend, fetch and the clock-free helpers are replaced.
 function loader(mocks, globals) {
-  const modules = new Map();
-  function load(relative) {
-    let filename = path.resolve(root, relative);
-    if (!path.extname(filename)) filename += '.ts';
-    if (modules.has(filename)) return modules.get(filename);
-    const exports = {};
-    modules.set(filename, exports);
-    const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-      fileName: filename,
-    }).outputText;
-    vm.runInNewContext(output, {
-      exports, console, setTimeout, clearTimeout, Date, Buffer, URL, Headers,
-      require(name) {
-        if (mocks[name]) return mocks[name];
-        if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name));
-        return require(name);
-      },
-      ...globals,
-    }, { filename });
-    return exports;
-  }
-  return load;
+  const opts = { globals: { setTimeout, clearTimeout, Date, Buffer, URL, Headers, ...globals }, cache: new Map() };
+  return relative => loadTs(relative, mocks, opts);
 }
 
 const nowYear = Number(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).slice(0, 4));
@@ -144,9 +122,8 @@ test('holiday import reports a failed year and still processes the other', async
   assert.deepEqual((await (await s2.call()).json()).failed, [thisYear]);
 });
 
-test('holiday import is wired into middleware and the scheduler', () => {
-  const mw = fs.readFileSync(path.join(root, 'apps/web/middleware.ts'), 'utf8');
-  assert.equal((mw.match(/\/api\/internal\/import-holidays/g) || []).length >= 2, true, 'in KNOWN_PATHS and the auth bypass');
+test('holiday import is wired into middleware and the scheduler', async () => {
+  assert.equal((await require('./web-fixture.cjs').webFixture()('http://localhost/api/internal/import-holidays')).headers.get('x-middleware-next'), '1', 'served without a session');
   const cron = fs.readFileSync(path.resolve(root, '..', '.github/workflows/cron.yml'), 'utf8');
   assert.match(cron, /import-holidays/);
 });

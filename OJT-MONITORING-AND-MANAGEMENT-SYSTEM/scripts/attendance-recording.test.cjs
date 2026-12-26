@@ -2,34 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const root = path.resolve(__dirname, '..');
 
 // Runs the real mobile attendance service with only device/backend edges faked.
 function loader(mocks) {
-  const modules = new Map();
-  function load(relative) {
-    let filename = path.resolve(root, relative);
-    if (!path.extname(filename)) filename += '.ts';
-    if (mocks[filename]) return mocks[filename];
-    if (modules.has(filename)) return modules.get(filename);
-    const exports = {};
-    modules.set(filename, exports);
-    const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, fileName: filename,
-    }).outputText;
-    vm.runInNewContext(output, {
-      exports, console, Date, process: { env: {} },
-      require(name) {
-        if (mocks[name]) return mocks[name];
-        if (name === '@ojt/shared') return load('shared/attendanceDate.ts');
-        if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name));
-        return require(name);
-      },
-    }, { filename });
-    return exports;
-  }
+  const opts = { globals: { Date, process: { env: {} } }, cache: new Map() };
+  const shared = loadTs('shared/attendanceDate.ts', mocks, opts);
+  const load = relative => loadTs(relative, { '@ojt/shared': shared, ...mocks }, opts);
   return load;
 }
 

@@ -2,21 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadShared } = require('./ts-load.cjs');
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-function loadShared() {
-  const exports = {};
-  const output = ts.transpileModule(read('shared/attendanceDate.ts'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  vm.runInNewContext(output, { exports, Date });
-  return exports;
-}
-
-const { OVERDUE_REVIEW_DAYS, daysPendingReview, isOverdueReview } = loadShared();
+const { OVERDUE_REVIEW_DAYS, daysPendingReview, isOverdueReview } = loadShared('attendanceDate');
 const DAY = 86_400_000;
 const now = new Date('2026-11-16T08:00:00Z');
 const ago = ms => new Date(now.getTime() - ms).toISOString();

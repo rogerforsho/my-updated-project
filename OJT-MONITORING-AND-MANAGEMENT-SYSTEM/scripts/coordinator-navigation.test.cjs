@@ -1,25 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
 function renderNavigation(section, pathname) {
-  const filename = path.resolve(__dirname, '../apps/web/src/components/coordinator/CoordinatorSectionNav.tsx');
-  const exports = {};
-  const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-    fileName: filename,
-  }).outputText;
-  vm.runInNewContext(output, { exports, require(name) {
-    if (name === 'next/navigation') return { usePathname: () => pathname };
-    if (name === 'next/link') return ({ children, ...props }) => React.createElement('a', props, children);
-    return require(name);
-  } });
-  return renderToStaticMarkup(React.createElement(exports.default, { section }));
+  const nav = loadTs('apps/web/src/components/coordinator/CoordinatorSectionNav.tsx', {
+    'next/navigation': { usePathname: () => pathname },
+    'next/link': ({ children, ...props }) => React.createElement('a', props, children),
+  }, { jsx: true });
+  return renderToStaticMarkup(React.createElement(nav.default, { section }));
 }
 
 test('Partners tabs reach company, branch, request and map workflows and identify the current page', () => {

@@ -2,16 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const ts = require('typescript');
+const { loadTs } = require('./ts-load.cjs');
 
-const file = path.resolve(__dirname, '../apps/web/src/lib/paging.ts');
-const mod = {};
-vm.runInNewContext(
-  ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText,
-  { exports: mod },
-);
-const { rangeText, pageItems, PAGE_SIZES, outOfRangePage } = mod;
+const { rangeText, pageItems, PAGE_SIZES, outOfRangePage } = loadTs('apps/web/src/lib/paging.ts');
 
 test('range text shows the visible slice of the total', () => {
   assert.equal(rangeText(1, 10, 432), 'Showing 1–10 of 432 results');

@@ -26,5 +26,6 @@ test('the prototype is gone from main', () => {
 });
 
 test('the Advisor menu groups its items under Advisees', () => {
-  assert.match(read('src/components/layout/Sidebar.tsx'), /label: 'Messages', href: '\/advisor\/messages', icon: MessagesSquare, section: 'Advisees'/);
+  const { sidebarRoutes } = require('./ts-load.cjs').loadTs('apps/web/src/lib/role-routes.ts');
+  assert.deepEqual(sidebarRoutes('Advisor').map(r => [r.href, r.section]), [['/advisor', 'Advisees'], ['/advisor/messages', 'Advisees']]);
 });

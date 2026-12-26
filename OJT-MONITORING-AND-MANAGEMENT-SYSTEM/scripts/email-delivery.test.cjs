@@ -1,24 +1,12 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
-const ts = require('typescript');
-
-const source = fs.readFileSync(path.join(__dirname, '..', 'apps', 'web', 'src', 'lib', 'email', 'deliver.ts'), 'utf8');
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
-}).outputText;
+const { loadTs } = require('./ts-load.cjs');
 
 function load(env, fetchImpl, sent = []) {
-  const module = { exports: {} };
   const nodemailer = { createTransport: () => ({ sendMail: async (m) => sent.push(m) }) };
-  vm.runInNewContext(js, {
-    module, exports: module.exports, console: { error() {} }, AbortSignal,
-    process: { env }, fetch: fetchImpl,
-    require: () => ({ __esModule: true, default: nodemailer }),
-  });
-  return module.exports.deliverEmail;
+  return loadTs('apps/web/src/lib/email/deliver.ts', { nodemailer: { __esModule: true, default: nodemailer } }, {
+    strict: true, globals: { console: { error() {} }, AbortSignal, process: { env }, fetch: fetchImpl },
+  }).deliverEmail;
 }
 const msg = { to: 'a@b.co', subject: 's', html: '<p>x</p>', category: 'c', idempotencyKey: 'k1' };
 
