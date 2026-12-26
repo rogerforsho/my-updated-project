@@ -411,6 +411,28 @@ test('dual-department OJT Coordinator announcements reach the selected departmen
   assert.equal((await announcements.createAnnouncement({ title: 'Update', content: 'News' })).error.code, 'VALIDATION_FAILURE');
 });
 
+test('department announcements reach that department\'s Supervisors and Advisors only', async () => {
+  const people = ['ics-student', 'ibe-student', 'ics-supervisor', 'ibe-supervisor', 'ics-advisor', 'ibe-advisor'];
+  const fixture = workflowFixture('Coordinator', { tables: {
+    users: [{ user_id: 'actor', role: 'Coordinator', account_status: 'active' },
+      ...people.map(user_id => ({ user_id, role: user_id.split('-')[1].replace(/^./, c => c.toUpperCase()), account_status: 'active' }))],
+    staff_capability_grants: [{ user_id: 'actor', capability: 'academic_workflows', department_scope: 'IBE', revoked_at: null }],
+    students: [{ student_id: 's-ics', user_id: 'ics-student', course: 'BSIT' }, { student_id: 's-ibe', user_id: 'ibe-student', course: 'BSENTREP' }],
+    student_assignments: [
+      { student_id: 's-ics', assignment_status: 'active', supervisors: { user_id: 'ics-supervisor' } },
+      { student_id: 's-ibe', assignment_status: 'active', supervisors: { user_id: 'ibe-supervisor' } },
+    ],
+    advisors: [{ user_id: 'ics-advisor', department: 'ICS' }, { user_id: 'ibe-advisor', department: 'IBE' }],
+    advisor_students: [],
+  } });
+  const announcements = fixture.module('announcements');
+  assert.equal((await announcements.createAnnouncement({ title: 'Update', content: 'News', target_department: 'IBE' })).error, null);
+  assert.deepEqual(fixture.tables.notifications.map(row => row.receiver_user_id).sort(), ['actor', 'ibe-advisor', 'ibe-student', 'ibe-supervisor']);
+  fixture.tables.notifications = [];
+  assert.equal((await announcements.createAnnouncement({ title: 'Mentors', content: 'News', target_role: 'Supervisor' })).error, null);
+  assert.deepEqual(fixture.tables.notifications.map(row => row.receiver_user_id), ['ibe-supervisor']);
+});
+
 test('OJT Coordinator and Super Admin announcement writes go through the service role after role checks', async () => {
   const fail = (table, op, serviceOnly) => table === 'announcements' && op !== 'select' && !serviceOnly ? 'permission denied' : null;
   const coordinator = workflowFixture('Coordinator', { fail, tables: {
